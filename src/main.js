@@ -8252,6 +8252,10 @@ function bookNoteFiles(app) {
 }
 function resolveBookNote(app, name) {
   if (!name) return null;
+  if (name.includes("/")) {
+    const exact = app.vault.getAbstractFileByPath(erPath(name.endsWith(".md") ? name : `${name}.md`));
+    if (exact instanceof TFile) return exact;
+  }
   const byLink = app.metadataCache.getFirstLinkpathDest ? app.metadataCache.getFirstLinkpathDest(name, "") : null;
   if (byLink instanceof TFile) return byLink;
   const base = bookNotesFolderPath(app);
@@ -9951,6 +9955,9 @@ function erAutoMatchBookNote(app, plugin, file) {
   const s = plugin.settings;
   if (!s.bookNoteLinks) s.bookNoteLinks = {};
   if (s.bookNoteLinks[file.path]) return true;
+  // Honor a prior "Read without a note" / dismissed choice instead of silently
+  // attaching a note on later opens.
+  if (s.bookNotePrompted && s.bookNotePrompted[file.path]) return false;
   // Respect an existing explicit frontmatter binding (`book` / `annotation-target`)
   // instead of guessing another note by ID/title and overriding it in settings.
   if (bookNoteFromFrontmatter(plugin, file)) return true;
@@ -9958,7 +9965,19 @@ function erAutoMatchBookNote(app, plugin, file) {
   if (!files.length) return false;
   const fmOf = (f) => (app.metadataCache && typeof app.metadataCache.getFileCache === "function"
     ? app.metadataCache.getFileCache(f)?.frontmatter : null);
-  const boundElsewhere = (fm) => !!(fm && (String(fm.book ?? "").trim() || String(fm["annotation-target"] ?? "").trim()));
+  const linkedPaths = new Set();
+  for (const [bPath, noteRef] of Object.entries(s.bookNoteLinks)) {
+    if (bPath === file.path || !noteRef) continue;
+    const cleanRef = String(noteRef).trim().replace(/^\[\[|\]\]$/g, "").split("|")[0].trim();
+    if (!cleanRef) continue;
+    const resolved = resolveBookNote(app, cleanRef);
+    if (resolved) linkedPaths.add(resolved.path);
+    else linkedPaths.add(erPath(cleanRef.replace(/\.md$/i, "")).toLowerCase());
+  }
+  const boundElsewhere = (f, fm) => {
+    if (linkedPaths.has(f.path) || linkedPaths.has(f.path.replace(/\.md$/i, "").toLowerCase())) return true;
+    return !!(fm && (String(fm.book ?? "").trim() || String(fm["annotation-target"] ?? "").trim()));
+  };
   const m = file.basename.match(/\[([0-9a-f]{8,16})\]$/i);
   const idPrefix = m ? m[1].toLowerCase() : "";
   const cleanTitle = file.basename.replace(/\s*\[[0-9a-f]{8,16}\]$/i, "").trim().toLowerCase();
@@ -9966,7 +9985,7 @@ function erAutoMatchBookNote(app, plugin, file) {
   if (idPrefix) {
     match = files.find((f) => {
       const fm = fmOf(f);
-      if (boundElsewhere(fm)) return false;
+      if (boundElsewhere(f, fm)) return false;
       const bid = fm?.bookId;
       return typeof bid === "string" && bid.toLowerCase().startsWith(idPrefix);
     }) || null;
@@ -9975,7 +9994,7 @@ function erAutoMatchBookNote(app, plugin, file) {
     match = files.find((f) => {
       if (f.basename.trim().toLowerCase() !== cleanTitle) return false;
       const fm = fmOf(f);
-      if (boundElsewhere(fm)) return false;
+      if (boundElsewhere(f, fm)) return false;
       if (idPrefix && fm && typeof fm.bookId === "string" && fm.bookId.trim() && !fm.bookId.toLowerCase().startsWith(idPrefix)) {
         return false;
       }
@@ -9983,7 +10002,9 @@ function erAutoMatchBookNote(app, plugin, file) {
     }) || null;
   }
   if (!match) return false;
-  s.bookNoteLinks[file.path] = match.basename;
+  // Store vault-relative path (without .md) so resolveBookNote() always resolves
+  // to the exact matched note even if another note shares the same basename.
+  s.bookNoteLinks[file.path] = match.path.replace(/\.md$/i, "");
   if (!s.bookNotePrompted) s.bookNotePrompted = {};
   s.bookNotePrompted[file.path] = true;
   plugin.saveAll();
