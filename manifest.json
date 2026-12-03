@@ -1,9 +1,9 @@
 {
   "id": "elton-reader-books",
   "name": "Book Reader",
-  "version": "4.1.1",
+  "version": "5.0.0",
   "minAppVersion": "1.4.0",
-  "description": "Read EPUB, FB2 and PDF books with highlights, notes and vault-synced reading progress.",
+  "description": "Read EPUB, FB2 (also zipped) and PDF books with highlights, notes and vault-synced reading progress.",
   "author": "Elton",
   "authorUrl": "https://eltonlabs.org/en/book-reader",
   "isDesktopOnly": false

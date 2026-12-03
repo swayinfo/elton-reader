@@ -42,10 +42,14 @@ img.er-pdf-lazy:not([data-loaded="1"]) { background:color-mix(in srgb,var(--er-t
 .er-lightbox.er-lightbox-on { opacity:1; }
 .er-lightbox img { margin:auto; display:block; width:auto; height:auto; max-width:calc(100vw - 40px); max-height:calc(100vh - 40px); border-radius:8px; background:#fff; box-shadow:0 24px 90px rgba(0,0,0,.6); cursor:zoom-in; }
 .er-lightbox img.er-lightbox-zoom { max-width:none; max-height:none; width:auto; height:auto; cursor:zoom-out; border-radius:0; }
+.er-lightbox.er-lightbox-tf { overflow:hidden; touch-action:none; }
+.er-lightbox.er-lightbox-tf img { transform-origin:0 0; will-change:transform; -webkit-user-select:none; user-select:none; -webkit-user-drag:none; }
+.er-lightbox.er-lightbox-tf img.er-lightbox-zoomed { cursor:grab; border-radius:0; box-shadow:none; }
+.er-lightbox.er-lightbox-tf img.er-lightbox-zoomed:active { cursor:grabbing; }
 .er-lightbox-close { position:fixed; top:14px; right:16px; width:42px; height:42px; border-radius:50%; background:rgba(255,255,255,.16); color:#fff; font-size:20px; line-height:42px; text-align:center; cursor:pointer; z-index:2; -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px); transition:background .14s,transform .1s; }
 .er-lightbox-close:hover { background:rgba(255,255,255,.3); }
 .er-lightbox-close:active { transform:scale(.9); }
-.er-lightbox-hint { position:fixed; bottom:16px; left:0; right:0; text-align:center; color:rgba(255,255,255,.6); font-size:12px; font-family:'Inter',system-ui,sans-serif; pointer-events:none; }
+.er-lightbox-hint { position:fixed; bottom:16px; left:50%; transform:translateX(-50%); max-width:calc(100vw - 32px); padding:5px 12px; border-radius:999px; background:rgba(0,0,0,.55); text-align:center; color:rgba(255,255,255,.8); font-size:12px; font-family:'Inter',system-ui,sans-serif; pointer-events:none; z-index:2; }
 /* A page that spent its whole render budget twice and still did not finish. The
    space stays reserved so the book does not reflow under the reader; the alt
    text the loader sets is what shows inside it. */
@@ -386,6 +390,18 @@ body:not(.is-mobile) .er-bot {
 /* Yes/no confirm dialog (e.g. after exporting quotes to the book note) */
 .er-confirm-modal .er-confirm-title { font-size:1.05em; font-weight:700; margin-bottom:8px; }
 .er-confirm-modal .er-confirm-body { opacity:.85; line-height:1.5; margin-bottom:18px; }
+.er-confirm-modal .er-confirm-check { display:flex; align-items:center; gap:8px; margin:-6px 0 16px; font-size:.9em; opacity:.85; cursor:pointer; }
+.er-confirm-modal .er-confirm-check input { margin:0; }
+/* «Сменить обложку…» */
+.er-cover-modal { max-width:min(520px, 94vw); }
+.er-cover-modal .er-confirm-title { font-size:1.05em; font-weight:700; margin-bottom:4px; }
+.er-cover-modal .er-cover-where { font-size:.85em; color:var(--text-muted); margin-bottom:8px; }
+.er-cover-modal .setting-item { padding:10px 0; }
+.er-cover-modal .setting-item-control input[type="text"] { min-width:0; width:100%; }
+.er-img-sugg { display:flex; align-items:center; gap:10px; }
+.er-img-sugg-thumb { width:34px; height:48px; object-fit:cover; border-radius:4px; flex:none; background:var(--background-modifier-border); }
+.er-img-sugg-text { min-width:0; }
+.er-img-sugg-path { font-size:.8em; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .er-confirm-modal .er-confirm-btns { display:flex; justify-content:flex-end; gap:10px; }
 .er-confirm-modal .er-confirm-yes { background:var(--interactive-accent); color:var(--text-on-accent); font-weight:600; }
 .er-confirm-modal .er-confirm-no { background:var(--background-modifier-border); }
@@ -2264,6 +2280,9 @@ body:not(.is-phone) .er-lib { container-type: inline-size; container-name: erlib
   font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; cursor: pointer; user-select: none;
   color: var(--er-accent); background: color-mix(in srgb, var(--er-accent) 12%, transparent); flex-shrink: 0; }
 .er-tts-rate.er-tts-rate-on { display: inline-flex; }
+.er-ibtn.er-tts-stop { display: none; }
+.er-ibtn.er-tts-stop.er-tts-stop-on { display: flex; }
+.er-ibtn.er-tts-stop svg { width: 14px; height: 14px; }
 .er-tts-rate:active { transform: scale(.94); }
 ::highlight(er-tts) { background-color: rgba(85, 72, 217, 0.13); }
 ::highlight(er-tts-word) { background-color: rgba(255, 196, 0, 0.55); color: inherit; }
@@ -2434,3 +2453,175 @@ body:not(.is-mobile) .er-ai-modal .modal-content { height: 100%; box-sizing: bor
 .er-topup-modal .er-topup-status { margin-top: 12px; min-height: 1.4em; color: var(--text-muted); font-size: 13px; line-height: 1.45; }
 .er-topup-modal .er-topup-mail { margin: 0 0 14px; }
 .er-topup-modal .er-topup-mail-hint { font-size: 13px; line-height: 1.45; margin-bottom: 8px; }
+
+/* ── 5.0 polish ─────────────────────────────────────────────────────────────
+   Touch screens fire :hover on tap and keep it until the next tap elsewhere:
+   a library card stayed lifted and a colour dot stayed enlarged after a tap
+   on the phone. Hover motion is for a mouse; a finger gets press feedback. */
+@media (hover: none) {
+  .er-lib-card:hover { transform: none; box-shadow: none; border-color: var(--er-lib-border, #ddd9ce); }
+  .er-lib-card:active { transform: scale(.97); }
+  .er-hl-sw:hover, .er-onb-dot:hover { transform: none; }
+  .er-hl-sw:active { transform: scale(.9); }
+}
+/* Stronger ease-out: the bar and the panels answer at once and settle softly,
+   instead of the default curve's slow start. */
+.er-hl-popup { transition: opacity .14s cubic-bezier(.23, 1, .32, 1), transform .16s cubic-bezier(.23, 1, .32, 1); }
+.er-panel.er-panel-open { animation-timing-function: cubic-bezier(.32, .72, 0, 1); }
+.er-lib-card { transition: transform .22s cubic-bezier(.23, 1, .32, 1), box-shadow .22s ease, border-color .22s ease; }
+/* The cover window: buttons answer the press like the rest of the reader. */
+.er-cover-modal button { transition: transform .12s ease-out; }
+.er-cover-modal button:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) {
+  .er-hl-popup { transition: opacity .12s ease; transform: none; }
+  .er-lib-card, .er-lib-card:hover, .er-lib-card:active { transition: box-shadow .15s ease; transform: none; }
+}
+
+/* ── Library: sort/folders menu, folder shelves, moving books (5.0.0) ───────── */
+.er-lib-viewbtn { width:30px; height:30px; display:flex; align-items:center; justify-content:center; border-radius:8px; cursor:pointer; user-select:none;
+  color:var(--er-lib-muted); transition:background .13s, color .13s; }
+.er-lib-viewbtn svg { width:16px; height:16px; }
+.er-lib-viewbtn:hover, .er-lib-viewbtn:focus-visible { outline:none; background:color-mix(in srgb,var(--er-lib-text) 7%,transparent); color:var(--er-lib-text); }
+.er-lib-chip-add { border-style:dashed; gap:4px; }
+.er-lib-chip-add svg { width:12px; height:12px; }
+.er-lib-moving .er-lib-chip-folder { border-style:dashed; border-color:var(--er-lib-accent); }
+.er-lib-chip-folder.er-lib-chip-drop { color:var(--er-lib-accent); border-style:solid; border-color:var(--er-lib-accent);
+  background:color-mix(in srgb,var(--er-lib-accent) 14%,transparent); }
+.er-lib-card[draggable="true"] { -webkit-user-drag:element; }
+.er-name-prompt .er-name-input { width:100%; margin:12px 0 4px; }
+/* Compact header: one slim row — the title, search, add and the view menu. */
+.er-lib-compact .er-lib-hdr { padding:8px 14px; gap:8px; }
+.er-lib-compact .er-lib-logo, .er-lib-compact .er-lib-sub, .er-lib-compact .er-lib-count, .er-lib-compact .er-lib-size, .er-lib-compact .er-lib-add-label { display:none; }
+.er-lib-compact .er-lib-title { font-size:15px; font-family:inherit; font-weight:700; }
+.er-lib-compact .er-lib-search { height:32px; flex:1 1 160px; min-width:120px; }
+.er-lib-compact .er-lib-chips { padding:0 14px; margin:8px 0 6px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; }
+.er-lib-compact .er-lib-chips::-webkit-scrollbar { display:none; }
+.er-lib-compact .er-lib-chip { padding:4px 10px; font-size:12px; }
+/* In a narrow sidebar the compact library keeps its folders: «Библиотека» and
+   the shelves, as asked, instead of covers only. */
+@container erlib (max-width: 360px) {
+  .er-lib-compact .er-lib-hdr { display:flex !important; padding:6px 8px; }
+  .er-lib-compact .er-lib-search { display:none; }
+  .er-lib-compact .er-lib-chips { display:flex !important; padding:0 8px; }
+}
+
+/* ── Changing the ends of a highlight (5.0.0) ───────────────────────────── */
+::highlight(er-reshape) { background-color: rgba(85, 72, 217, 0.32); }
+.er-eink ::highlight(er-reshape) { background-color: rgba(0, 0, 0, 0.25); }
+.er-reshape-bar { position:absolute; left:50%; bottom:calc(16px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%); z-index:60;
+  display:flex; flex-direction:column; gap:10px; padding:12px 14px; border-radius:14px; min-width:280px; max-width:calc(100% - 24px);
+  background:var(--background-primary); color:var(--text-normal); border:1px solid var(--background-modifier-border);
+  box-shadow:0 10px 30px rgba(0,0,0,.22); font-size:13px; }
+.er-reshape-head { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.er-reshape-title { font-weight:700; }
+.er-reshape-len { color:var(--text-muted); font-size:12px; font-variant-numeric:tabular-nums; }
+.er-reshape-row { display:flex; gap:14px; justify-content:space-between; }
+.er-reshape-grp { display:flex; align-items:center; gap:4px; }
+.er-reshape-lbl { min-width:52px; text-align:center; color:var(--text-muted); }
+.er-reshape-btn { width:40px; height:36px; padding:0; display:flex; align-items:center; justify-content:center; }
+.er-reshape-btn svg { width:18px; height:18px; }
+.er-reshape-act { display:flex; justify-content:flex-end; gap:8px; }
+.er-eink .er-reshape-bar { border-radius:0; box-shadow:none; border:2px solid #000; }
+.er-reshape-bar.er-reshape-top { bottom:auto; top:16px; }
+
+/* ── PDF: «вёрстка кривая?» — one-time offer of the original-pages mode ──── */
+.er-pdf-hint { position:absolute; left:50%; bottom:calc(14px + env(safe-area-inset-bottom, 0px)); transform:translate(-50%, 8px); z-index:40;
+  display:flex; align-items:center; gap:10px; padding:8px 8px 8px 14px; border-radius:12px; max-width:calc(100% - 24px);
+  background:var(--background-primary); color:var(--text-normal); border:1px solid var(--background-modifier-border);
+  box-shadow:0 8px 24px rgba(0,0,0,.18); font-size:13px; opacity:0; transition:opacity .2s, transform .2s; }
+.er-pdf-hint.is-on { opacity:1; transform:translate(-50%, 0); }
+.er-pdf-hint button { white-space:nowrap; }
+.er-pdf-hint-x { width:30px; height:30px; padding:0; display:flex; align-items:center; justify-content:center; background:transparent; box-shadow:none; }
+.er-pdf-hint-x svg { width:15px; height:15px; }
+@media (max-width:600px) { .er-pdf-hint { flex-wrap:wrap; justify-content:center; text-align:center; } }
+.er-eink .er-pdf-hint { border-radius:0; box-shadow:none; border:2px solid #000; }
+
+/* ── Book contents docked in the sidebar (5.0.0) ────────────────────────── */
+.er-toc-side { padding:10px 8px 24px !important; overflow-y:auto; }
+.er-toc-side .er-pan-title { padding:4px 8px 10px; font-weight:700; font-size:13px; }
+.er-toc-side .er-toc-find { padding:0 4px 8px; }
+.er-toc-side .er-toc-item { border-radius:6px; }
+.er-toc-dock { margin-left:10px; font-size:11px; font-weight:500; color:var(--text-muted); cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; }
+.er-toc-dock:hover { color:var(--text-accent); }
+.er-toc-side { --er-text: var(--text-normal); --er-accent: var(--text-accent); }
+.er-toc-side .er-toc-item { padding:6px 10px; border-bottom:none; font-size:13px; }
+.er-toc-side .er-toc-item.active { background:var(--background-modifier-hover); }
+
+/* ── «Что нового»: a feature on its own page (5.0.0) ─────────────────────── */
+.er-wn2-row.is-more { grid-template-columns: 34px 1fr 18px; cursor: pointer; border-radius: 12px; margin: -8px -10px; padding: 8px 10px; transition: background .15s; }
+.er-wn2-row.is-more:hover { background: var(--background-modifier-hover); }
+.er-wn2-row.is-more:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 2px; }
+.er-wn2-chev { color: var(--text-faint); align-self: center; }
+.er-wn2-chev svg { width: 18px; height: 18px; }
+.er-wn3-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 12px; min-height: 32px; padding-right: 44px; }
+.er-wn3-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--text-accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.er-wn3-prog { height: 3px; border-radius: 3px; background: var(--background-modifier-border); margin: 0 0 24px; overflow: hidden; flex: none; }
+.er-wn3-prog > div { height: 100%; border-radius: 3px; background: var(--interactive-accent); transition: width .25s ease; }
+.er-wn3-page { animation: er-wn3-in-fwd .22s ease both; touch-action: pan-y; }
+.er-wn3-page.is-back { animation-name: er-wn3-in-back; }
+@keyframes er-wn3-in-fwd { from { opacity: 0; transform: translateX(18px); } }
+@keyframes er-wn3-in-back { from { opacity: 0; transform: translateX(-18px); } }
+.er-wn2-modal button.er-wn3-back { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; font-size: 14px; color: var(--text-accent); padding: 6px 8px; border-radius: 8px; }
+.er-wn2-modal button.er-wn3-back:hover { background: var(--background-modifier-hover); }
+.er-wn2-modal button.er-wn3-back:focus-visible { outline: 2px solid var(--interactive-accent); }
+.er-wn3-back svg { width: 18px; height: 18px; }
+/* clear of the modal's close button, which on iOS/tablets sits lower and wider */
+.er-wn3-count { font-size: 12px; color: var(--text-faint); flex: none; font-variant-numeric: tabular-nums; }
+.er-wn3-head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+.er-wn3-head .er-wn2-icon { padding-top: 0; }
+.er-wn3-title { font-size: 22px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.er-wn3-body { max-height: min(62vh, 560px); overflow-y: auto; margin: 0 -40px; padding: 0 40px; }
+.er-wn3-shot { border-radius: 12px; overflow: hidden; border: 1px solid var(--background-modifier-border); background: var(--background-secondary); margin-bottom: 14px; }
+.er-wn3-shot img { display: block; width: 100%; height: auto; cursor: zoom-in; }
+.er-wn3-shot.is-loading { aspect-ratio: 16 / 10; background: linear-gradient(100deg, var(--background-secondary) 30%, var(--background-modifier-hover) 50%, var(--background-secondary) 70%) 0 0 / 300% 100%; animation: er-wn3-shimmer 1.4s linear infinite; }
+.er-wn3-shot.is-loading img { opacity: 0; }
+.er-wn3-art { display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 7; margin-bottom: 14px; border-radius: 12px;
+  background: radial-gradient(circle at 50% 45%, rgba(var(--color-purple-rgb, 138, 92, 245), .16), transparent 62%), var(--background-secondary);
+  border: 1px solid var(--background-modifier-border); color: var(--interactive-accent); }
+.er-wn3-art svg { width: 72px; height: 72px; stroke-width: 1.5; }
+.is-phone .er-wn3-art { aspect-ratio: 16 / 5; } .is-phone .er-wn3-art svg { width: 48px; height: 48px; }
+.er-wn3-shot.is-failed { padding: 14px; font-size: 12px; color: var(--text-faint); text-align: center; border-style: dashed; }
+@keyframes er-wn3-shimmer { to { background-position: -300% 0; } }
+.er-wn3-p { margin: 0 0 10px; font-size: 14.5px; line-height: 1.55; color: var(--text-normal); }
+/* Captions for the numbers on a «Что нового» picture. The badge colour is the
+   one painted on the pictures, not the theme accent, so ① here is ① there. */
+.er-wn3-marks { list-style: none; margin: -2px 0 16px; padding: 0; display: grid; gap: 7px; }
+.er-wn3-marks li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; color: var(--text-normal); }
+.er-wn3-mark-n { flex: none; width: 21px; height: 21px; margin-top: 0; border-radius: 50%; background: #7c5cff; color: #fff; font-size: 12px; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.er-wn3-where { display: flex; gap: 8px; align-items: flex-start; margin-top: 4px; padding: 10px 12px; border-radius: 10px; background: var(--background-secondary); font-size: 13px; line-height: 1.45; color: var(--text-muted); }
+.er-wn3-where-ic svg { width: 16px; height: 16px; margin-top: 1px; color: var(--interactive-accent); }
+.er-wn3-where-k { font-weight: 600; color: var(--text-normal); }
+.er-wn3-nav { margin-top: 22px; display: flex; gap: 10px; }
+.er-wn2-modal .er-wn3-nav button.er-wn3-prev { flex: 0 0 48px; height: 48px; padding: 0; border-radius: 12px; display: flex; align-items: center; justify-content: center; box-shadow: none; background: var(--background-secondary); color: var(--text-normal); }
+.er-wn2-modal .er-wn3-nav button.er-wn3-prev:disabled { opacity: .35; cursor: default; }
+.er-wn3-nav button.er-wn3-prev svg { width: 20px; height: 20px; }
+.er-wn3-nav .er-wn2-next { flex: 1 1 auto; width: auto; }
+.er-wn3-nav .er-wn2-next { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 14px; }
+@media (prefers-reduced-motion: reduce) { .er-wn3-shot.is-loading, .er-wn3-page { animation: none; } .er-wn3-prog > div { transition: none; } }
+.is-mobile .er-wn3-body { max-height: 58vh; margin: 0 -24px; padding: 0 24px; }
+.er-wn3-ul { margin: 0 0 10px; padding-left: 20px; }
+.er-wn3-ul li { margin: 0 0 8px; font-size: 14px; line-height: 1.5; color: var(--text-normal); }
+.er-wn3-ul li::marker { color: var(--interactive-accent); }
+.er-wn2-row.is-more:focus:not(:focus-visible) { outline: none; }
+/* a feature page is wider: the screenshot has to be readable */
+.modal.er-wn2-modal.er-wn3-detail { width: min(680px, 94vw); transition: width .25s ease; }
+.is-mobile .modal.er-wn2-modal.er-wn3-detail { width: 100%; }
+/* One height for every page, so «Дальше» stays under the finger while paging. */
+.modal.er-wn2-modal.er-wn3-detail { height: min(780px, 90vh); }
+.is-mobile .modal.er-wn2-modal.er-wn3-detail { height: min(780px, 88vh); }
+.er-wn3-detail .modal-content { height: 100%; box-sizing: border-box; min-height: 0; }
+.er-wn3-detail .er-wn3-page { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.er-wn3-detail .er-wn3-body, .is-mobile .er-wn3-detail .er-wn3-body { flex: 1 1 auto; min-height: 0; max-height: none; }
+.er-wn3-detail .er-wn3-nav { flex: 0 0 auto; }
+/* The page owns its spacing. Themes restyle the modal frame as they please —
+   Cupertino, for one, sets the content padding to 4px 24px and pins the ✕ to
+   the very corner — which pressed the story against the top edge. So the frame
+   is reset here and the margins, and the ✕ (level with the top row), are ours. */
+body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail { padding: 0 !important; }
+body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header { display: none !important; }
+body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-content { padding: 32px 40px 30px !important; margin: 0 !important; display: flex; flex-direction: column; }
+body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-close-button,
+body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header-button { position: absolute !important; top: 30px !important; right: 30px !important; inset-inline-end: 30px !important; left: auto !important; margin: 0 !important; width: 36px; height: 36px; padding: 0 !important; border-radius: 50% !important; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+body.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-content { padding: 26px 24px calc(22px + var(--er-safe-bottom, 0px)) !important; }
+body.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-close-button,
+body.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header-button { top: 24px !important; right: 16px !important; inset-inline-end: 16px !important; }

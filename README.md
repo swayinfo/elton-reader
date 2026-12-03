@@ -10,7 +10,8 @@ Works on desktop and on mobile (Android / iOS).
 > **Feedback goes to the Telegram bot [@book_in_obsidian_bot](https://t.me/book_in_obsidian_bot).**
 > Found a bug, missing a feature, something awkward on the phone — send it an
 > ordinary message. No GitHub account, no form. Every message is read, and the
-> next versions are built from them.
+> next versions are built from them. No Telegram? Write to
+> [ceo@eltonlabs.org](mailto:ceo@eltonlabs.org).
 
 ![Book Reader](docs/promo-hero-en.jpg)
 
@@ -91,6 +92,8 @@ until you turn it on or enter a key:
 | Read aloud | Elton AI (`api.eltonlabs.org`, fallback `api.eltonlabs.ru`) | The text being read | **Off** until an Elton AI key is entered |
 | Elton AI balance and top-up | Elton AI (`api.eltonlabs.org` / `.ru` for the balance, `base.eltonlabs.org` for a payment link) | Your Elton AI key and the amount you chose; the payment itself happens on the Prodamus page in your browser | Only when an Elton AI key is in use; a payment only when you press **Top up** |
 | AI about the book, passage breakdown | The service **you** pick — Elton AI (`api.eltonlabs.org`), OpenRouter, OpenAI, or a local Ollama / LM Studio | Your question, the book's title and the passage or the page on screen | **Off** |
+| Change cover → by link | The site in the link you paste | A request for that picture | Only when you paste a link |
+| Screenshots on the *What's new* detail pages | GitHub (`raw.githubusercontent.com`, this repository) | A request for the picture, nothing else | Only when you open such a page; without the internet the page is text only |
 
 They live in *Settings → Features → AI, voice and translation*, and each says
 the same thing in its own description before you enable it. The AI features
@@ -107,6 +110,26 @@ No account is required for the plugin itself, and there is no telemetry, no
 analytics and no ads.
 
 ---
+
+## What's new in 5.0
+
+**Folders and sorting.** The chips above the library are the folders inside your books folder. **+ Folder** makes a new shelf; drag a book onto a chip with the mouse, or pick **⋯ → Move to folder…** on any device. The **⇅** button sorts by last opened, title, date added or progress. Highlights, progress and the book's note move with the book.
+
+<img src="docs/whats-new/5.0.0/en/folders.jpg" alt="Library with folders" width="720">
+
+**Moved outside Obsidian — nothing lost.** A book moved in Explorer, Finder or a cloud drive finds its highlights, progress and settings by itself.
+
+**Pages like a printed book.** “p. 45 of 210” at the foot of the page, the same on the phone and the computer; illustrations count. The daily goal can be set in pages as well as minutes.
+
+**Adjust a highlight's boundaries.** Tap a highlight → **⋯ → Adjust boundaries**: the start and end move word by word, the colour and comment stay, the quote in the book note is updated.
+
+<img src="docs/whats-new/5.0.0/en/reshape.png" alt="Adjusting highlight boundaries" width="720">
+
+**Context around a quote.** The sentence before and after, in italics, in the book note and in copied quotes; the `{before}` and `{after}` fields for your own quote format.
+
+**Contents in the sidebar.** The book's contents in the right sidebar, like the Outline for notes, with sections nested under chapters.
+
+**EPUBs without paragraphs** (Royallib ones, for example) now show all of the text with paragraphs, chapters and contents. Plus a custom cover by link, larger pictures, a pause in read-aloud, sync of settings between devices, and a dozen smaller fixes — the full list is in the plugin under *What's new → All changes*.
 
 ## What's new in 4.1
 
@@ -314,7 +337,7 @@ byte for byte.
 
 MIT — see [LICENSE](LICENSE).
 
-Built by **Elton** · [t.me/eltonlabs](https://t.me/eltonlabs) · feedback: [@book_in_obsidian_bot](https://t.me/book_in_obsidian_bot)
+Built by **Elton** · [t.me/eltonlabs](https://t.me/eltonlabs) · feedback: [@book_in_obsidian_bot](https://t.me/book_in_obsidian_bot) · e-mail: [ceo@eltonlabs.org](mailto:ceo@eltonlabs.org)
 
 ---
 ---
@@ -330,7 +353,8 @@ Built by **Elton** · [t.me/eltonlabs](https://t.me/eltonlabs) · feedback: [@bo
 > **Все пожелания собираются в телеграм-боте [@book_in_obsidian_bot](https://t.me/book_in_obsidian_bot).**
 > Нашли ошибку, не хватает возможности, неудобно на телефоне — просто отправьте
 > боту обычное сообщение. Ни аккаунта на GitHub, ни формы не нужно. Я читаю всё,
-> и следующие версии складываются именно из этих сообщений.
+> и следующие версии складываются именно из этих сообщений. Нет телеграма —
+> пишите на почту [ceo@eltonlabs.org](mailto:ceo@eltonlabs.org).
 
 ![Book Reader](docs/promo-hero.jpg)
 
@@ -412,6 +436,8 @@ Obsidian.
 | Чтение вслух | Elton AI (`api.eltonlabs.org`, запасной `api.eltonlabs.ru`) | Текст, который читается | **Выключено**, пока не введён ключ Elton AI |
 | Баланс и пополнение Elton AI | Elton AI (`api.eltonlabs.org` / `.ru` — баланс, `base.eltonlabs.org` — ссылка на оплату) | Ваш ключ Elton AI и выбранная сумма; сама оплата — на странице Prodamus в браузере | Только при ключе Elton AI; платёж — только по кнопке **Пополнить** |
 | ИИ о книге, разбор фрагмента | Тот сервис, который **вы** выберете — Elton AI (`api.eltonlabs.org`), OpenRouter, OpenAI или локальный Ollama / LM Studio | Ваш вопрос, название книги и фрагмент или страница на экране | **Выключено** |
+| Сменить обложку → по ссылке | Сайт из вставленной ссылки | Запрос этой картинки | Только когда вы вставили ссылку |
+| Скриншоты на подробных страницах «Что нового» | GitHub (`raw.githubusercontent.com`, этот репозиторий) | Запрос картинки, больше ничего | Только когда вы открыли такую страницу; без интернета — только текст |
 
 Всё это — в *Настройки → Функции → ИИ, голос и перевод*, и у каждой функции то
 же самое написано в описании до того, как вы её включите. ИИ вдобавок нужен
@@ -428,6 +454,26 @@ Obsidian.
 Аккаунт для самого плагина не нужен. Ни телеметрии, ни аналитики, ни рекламы.
 
 ---
+
+## Что нового в 5.0
+
+**Папки и сортировка.** Чипы над библиотекой — это папки внутри папки с книгами. **+ Папка** создаёт новую полку; книгу можно перетащить на чип мышью или выбрать **⋯ → Переместить в папку…** на любом устройстве. Кнопка **⇅** сортирует по последнему открытию, названию, дате добавления или прогрессу. Выделения, прогресс и заметка книги переезжают вместе с ней.
+
+<img src="docs/whats-new/5.0.0/folders.jpg" alt="Библиотека с папками" width="720">
+
+**Перенесли — не потерялось.** Книга, перенесённая проводником, Finder или облаком, сама находит свои выделения, прогресс и настройки.
+
+**Страницы как в книге.** «стр. 45 из 210» внизу страницы, одинаково на телефоне и компьютере; иллюстрации учитываются. Дневную цель можно задать не только в минутах, но и в страницах.
+
+**Границы выделения.** Нажмите на выделение → **⋯ → Изменить границы**: начало и конец двигаются по словам, цвет и комментарий остаются, цитата в заметке книги обновляется.
+
+<img src="docs/whats-new/5.0.0/reshape.png" alt="Изменение границ выделения" width="720">
+
+**Контекст цитаты.** Предложение до и после — курсивом, в заметке книги и в скопированной цитате; поля `{before}` и `{after}` для своего формата цитат.
+
+**Содержание сбоку.** Содержание книги в правой панели, как «Структура» у заметок; разделы вложены под главы.
+
+**EPUB без абзацев** (например, с Royallib) теперь показывается целиком — с абзацами, главами и содержанием. А ещё своя обложка по ссылке, крупные картинки, пауза в озвучке, синхронизация настроек между устройствами и десяток мелочей — полный список в плагине: *Что нового → Все изменения*.
 
 ## Что нового в 4.1
 
@@ -629,4 +675,4 @@ localForage. `npm run build` на чистой копии повторяет о�
 
 MIT — см. [LICENSE](LICENSE).
 
-Сделано **Elton** · [t.me/eltonlabs](https://t.me/eltonlabs) · пожелания: [@book_in_obsidian_bot](https://t.me/book_in_obsidian_bot)
+Сделано **Elton** · [t.me/eltonlabs](https://t.me/eltonlabs) · пожелания: [@book_in_obsidian_bot](https://t.me/book_in_obsidian_bot) · почта: [ceo@eltonlabs.org](mailto:ceo@eltonlabs.org)

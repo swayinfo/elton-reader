@@ -8767,9 +8767,9 @@ var require_jszip = __commonJS({
         };
       }, { "../compressions": 3, "./ZipFileWorker": 8 }], 10: [function(require2, module4, exports3) {
         "use strict";
-        function JSZip2() {
-          if (!(this instanceof JSZip2)) {
-            return new JSZip2();
+        function JSZip3() {
+          if (!(this instanceof JSZip3)) {
+            return new JSZip3();
           }
           if (arguments.length) {
             throw new Error("The constructor with parameters has been removed in JSZip 3.0, please check the upgrade guide.");
@@ -8778,7 +8778,7 @@ var require_jszip = __commonJS({
           this.comment = null;
           this.root = "";
           this.clone = function() {
-            var newObj = new JSZip2();
+            var newObj = new JSZip3();
             for (var i in this) {
               if (typeof this[i] !== "function") {
                 newObj[i] = this[i];
@@ -8787,16 +8787,16 @@ var require_jszip = __commonJS({
             return newObj;
           };
         }
-        JSZip2.prototype = require2("./object");
-        JSZip2.prototype.loadAsync = require2("./load");
-        JSZip2.support = require2("./support");
-        JSZip2.defaults = require2("./defaults");
-        JSZip2.version = "3.10.1";
-        JSZip2.loadAsync = function(content, options) {
-          return new JSZip2().loadAsync(content, options);
+        JSZip3.prototype = require2("./object");
+        JSZip3.prototype.loadAsync = require2("./load");
+        JSZip3.support = require2("./support");
+        JSZip3.defaults = require2("./defaults");
+        JSZip3.version = "3.10.1";
+        JSZip3.loadAsync = function(content, options) {
+          return new JSZip3().loadAsync(content, options);
         };
-        JSZip2.external = require2("./external");
-        module4.exports = JSZip2;
+        JSZip3.external = require2("./external");
+        module4.exports = JSZip3;
       }, { "./defaults": 5, "./external": 6, "./load": 11, "./object": 15, "./support": 30 }], 11: [function(require2, module4, exports3) {
         "use strict";
         var utils = require2("./utils");
@@ -15662,6 +15662,2372 @@ var require_jszip = __commonJS({
             attachTo.clearImmediate = clearImmediate;
           })(typeof self === "undefined" ? typeof global2 === "undefined" ? this : global2 : self);
         }).call(this, typeof global !== "undefined" ? global : typeof self !== "undefined" ? self : typeof window !== "undefined" ? window : {});
+      }, {}] }, {}, [10])(10);
+    });
+  }
+});
+
+// node_modules/jszip/dist/jszip.min.js
+var require_jszip_min = __commonJS({
+  "node_modules/jszip/dist/jszip.min.js"(exports, module2) {
+    !(function(e) {
+      if ("object" == typeof exports && "undefined" != typeof module2) module2.exports = e();
+      else if ("function" == typeof define && define.amd) define([], e);
+      else {
+        ("undefined" != typeof window ? window : "undefined" != typeof global ? global : "undefined" != typeof self ? self : this).JSZip = e();
+      }
+    })(function() {
+      return (function s(a, o, h) {
+        function u(r, e2) {
+          if (!o[r]) {
+            if (!a[r]) {
+              var t = "function" == typeof require && require;
+              if (!e2 && t) return t(r, true);
+              if (l) return l(r, true);
+              var n = new Error("Cannot find module '" + r + "'");
+              throw n.code = "MODULE_NOT_FOUND", n;
+            }
+            var i = o[r] = { exports: {} };
+            a[r][0].call(i.exports, function(e3) {
+              var t2 = a[r][1][e3];
+              return u(t2 || e3);
+            }, i, i.exports, s, a, o, h);
+          }
+          return o[r].exports;
+        }
+        for (var l = "function" == typeof require && require, e = 0; e < h.length; e++) u(h[e]);
+        return u;
+      })({ 1: [function(e, t, r) {
+        "use strict";
+        var d = e("./utils"), c = e("./support"), p = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
+        r.encode = function(e2) {
+          for (var t2, r2, n, i, s, a, o, h = [], u = 0, l = e2.length, f = l, c2 = "string" !== d.getTypeOf(e2); u < e2.length; ) f = l - u, n = c2 ? (t2 = e2[u++], r2 = u < l ? e2[u++] : 0, u < l ? e2[u++] : 0) : (t2 = e2.charCodeAt(u++), r2 = u < l ? e2.charCodeAt(u++) : 0, u < l ? e2.charCodeAt(u++) : 0), i = t2 >> 2, s = (3 & t2) << 4 | r2 >> 4, a = 1 < f ? (15 & r2) << 2 | n >> 6 : 64, o = 2 < f ? 63 & n : 64, h.push(p.charAt(i) + p.charAt(s) + p.charAt(a) + p.charAt(o));
+          return h.join("");
+        }, r.decode = function(e2) {
+          var t2, r2, n, i, s, a, o = 0, h = 0, u = "data:";
+          if (e2.substr(0, u.length) === u) throw new Error("Invalid base64 input, it looks like a data url.");
+          var l, f = 3 * (e2 = e2.replace(/[^A-Za-z0-9+/=]/g, "")).length / 4;
+          if (e2.charAt(e2.length - 1) === p.charAt(64) && f--, e2.charAt(e2.length - 2) === p.charAt(64) && f--, f % 1 != 0) throw new Error("Invalid base64 input, bad content length.");
+          for (l = c.uint8array ? new Uint8Array(0 | f) : new Array(0 | f); o < e2.length; ) t2 = p.indexOf(e2.charAt(o++)) << 2 | (i = p.indexOf(e2.charAt(o++))) >> 4, r2 = (15 & i) << 4 | (s = p.indexOf(e2.charAt(o++))) >> 2, n = (3 & s) << 6 | (a = p.indexOf(e2.charAt(o++))), l[h++] = t2, 64 !== s && (l[h++] = r2), 64 !== a && (l[h++] = n);
+          return l;
+        };
+      }, { "./support": 30, "./utils": 32 }], 2: [function(e, t, r) {
+        "use strict";
+        var n = e("./external"), i = e("./stream/DataWorker"), s = e("./stream/Crc32Probe"), a = e("./stream/DataLengthProbe");
+        function o(e2, t2, r2, n2, i2) {
+          this.compressedSize = e2, this.uncompressedSize = t2, this.crc32 = r2, this.compression = n2, this.compressedContent = i2;
+        }
+        o.prototype = { getContentWorker: function() {
+          var e2 = new i(n.Promise.resolve(this.compressedContent)).pipe(this.compression.uncompressWorker()).pipe(new a("data_length")), t2 = this;
+          return e2.on("end", function() {
+            if (this.streamInfo.data_length !== t2.uncompressedSize) throw new Error("Bug : uncompressed data size mismatch");
+          }), e2;
+        }, getCompressedWorker: function() {
+          return new i(n.Promise.resolve(this.compressedContent)).withStreamInfo("compressedSize", this.compressedSize).withStreamInfo("uncompressedSize", this.uncompressedSize).withStreamInfo("crc32", this.crc32).withStreamInfo("compression", this.compression);
+        } }, o.createWorkerFrom = function(e2, t2, r2) {
+          return e2.pipe(new s()).pipe(new a("uncompressedSize")).pipe(t2.compressWorker(r2)).pipe(new a("compressedSize")).withStreamInfo("compression", t2);
+        }, t.exports = o;
+      }, { "./external": 6, "./stream/Crc32Probe": 25, "./stream/DataLengthProbe": 26, "./stream/DataWorker": 27 }], 3: [function(e, t, r) {
+        "use strict";
+        var n = e("./stream/GenericWorker");
+        r.STORE = { magic: "\0\0", compressWorker: function() {
+          return new n("STORE compression");
+        }, uncompressWorker: function() {
+          return new n("STORE decompression");
+        } }, r.DEFLATE = e("./flate");
+      }, { "./flate": 7, "./stream/GenericWorker": 28 }], 4: [function(e, t, r) {
+        "use strict";
+        var n = e("./utils");
+        var o = (function() {
+          for (var e2, t2 = [], r2 = 0; r2 < 256; r2++) {
+            e2 = r2;
+            for (var n2 = 0; n2 < 8; n2++) e2 = 1 & e2 ? 3988292384 ^ e2 >>> 1 : e2 >>> 1;
+            t2[r2] = e2;
+          }
+          return t2;
+        })();
+        t.exports = function(e2, t2) {
+          return void 0 !== e2 && e2.length ? "string" !== n.getTypeOf(e2) ? (function(e3, t3, r2, n2) {
+            var i = o, s = n2 + r2;
+            e3 ^= -1;
+            for (var a = n2; a < s; a++) e3 = e3 >>> 8 ^ i[255 & (e3 ^ t3[a])];
+            return -1 ^ e3;
+          })(0 | t2, e2, e2.length, 0) : (function(e3, t3, r2, n2) {
+            var i = o, s = n2 + r2;
+            e3 ^= -1;
+            for (var a = n2; a < s; a++) e3 = e3 >>> 8 ^ i[255 & (e3 ^ t3.charCodeAt(a))];
+            return -1 ^ e3;
+          })(0 | t2, e2, e2.length, 0) : 0;
+        };
+      }, { "./utils": 32 }], 5: [function(e, t, r) {
+        "use strict";
+        r.base64 = false, r.binary = false, r.dir = false, r.createFolders = true, r.date = null, r.compression = null, r.compressionOptions = null, r.comment = null, r.unixPermissions = null, r.dosPermissions = null;
+      }, {}], 6: [function(e, t, r) {
+        "use strict";
+        var n = null;
+        n = "undefined" != typeof Promise ? Promise : e("lie"), t.exports = { Promise: n };
+      }, { lie: 37 }], 7: [function(e, t, r) {
+        "use strict";
+        var n = "undefined" != typeof Uint8Array && "undefined" != typeof Uint16Array && "undefined" != typeof Uint32Array, i = e("pako"), s = e("./utils"), a = e("./stream/GenericWorker"), o = n ? "uint8array" : "array";
+        function h(e2, t2) {
+          a.call(this, "FlateWorker/" + e2), this._pako = null, this._pakoAction = e2, this._pakoOptions = t2, this.meta = {};
+        }
+        r.magic = "\b\0", s.inherits(h, a), h.prototype.processChunk = function(e2) {
+          this.meta = e2.meta, null === this._pako && this._createPako(), this._pako.push(s.transformTo(o, e2.data), false);
+        }, h.prototype.flush = function() {
+          a.prototype.flush.call(this), null === this._pako && this._createPako(), this._pako.push([], true);
+        }, h.prototype.cleanUp = function() {
+          a.prototype.cleanUp.call(this), this._pako = null;
+        }, h.prototype._createPako = function() {
+          this._pako = new i[this._pakoAction]({ raw: true, level: this._pakoOptions.level || -1 });
+          var t2 = this;
+          this._pako.onData = function(e2) {
+            t2.push({ data: e2, meta: t2.meta });
+          };
+        }, r.compressWorker = function(e2) {
+          return new h("Deflate", e2);
+        }, r.uncompressWorker = function() {
+          return new h("Inflate", {});
+        };
+      }, { "./stream/GenericWorker": 28, "./utils": 32, pako: 38 }], 8: [function(e, t, r) {
+        "use strict";
+        function A(e2, t2) {
+          var r2, n2 = "";
+          for (r2 = 0; r2 < t2; r2++) n2 += String.fromCharCode(255 & e2), e2 >>>= 8;
+          return n2;
+        }
+        function n(e2, t2, r2, n2, i2, s2) {
+          var a, o, h = e2.file, u = e2.compression, l = s2 !== O.utf8encode, f = I.transformTo("string", s2(h.name)), c = I.transformTo("string", O.utf8encode(h.name)), d = h.comment, p = I.transformTo("string", s2(d)), m = I.transformTo("string", O.utf8encode(d)), _ = c.length !== h.name.length, g = m.length !== d.length, b = "", v = "", y = "", w = h.dir, k = h.date, x = { crc32: 0, compressedSize: 0, uncompressedSize: 0 };
+          t2 && !r2 || (x.crc32 = e2.crc32, x.compressedSize = e2.compressedSize, x.uncompressedSize = e2.uncompressedSize);
+          var S = 0;
+          t2 && (S |= 8), l || !_ && !g || (S |= 2048);
+          var z = 0, C = 0;
+          w && (z |= 16), "UNIX" === i2 ? (C = 798, z |= (function(e3, t3) {
+            var r3 = e3;
+            return e3 || (r3 = t3 ? 16893 : 33204), (65535 & r3) << 16;
+          })(h.unixPermissions, w)) : (C = 20, z |= (function(e3) {
+            return 63 & (e3 || 0);
+          })(h.dosPermissions)), a = k.getUTCHours(), a <<= 6, a |= k.getUTCMinutes(), a <<= 5, a |= k.getUTCSeconds() / 2, o = k.getUTCFullYear() - 1980, o <<= 4, o |= k.getUTCMonth() + 1, o <<= 5, o |= k.getUTCDate(), _ && (v = A(1, 1) + A(B(f), 4) + c, b += "up" + A(v.length, 2) + v), g && (y = A(1, 1) + A(B(p), 4) + m, b += "uc" + A(y.length, 2) + y);
+          var E = "";
+          return E += "\n\0", E += A(S, 2), E += u.magic, E += A(a, 2), E += A(o, 2), E += A(x.crc32, 4), E += A(x.compressedSize, 4), E += A(x.uncompressedSize, 4), E += A(f.length, 2), E += A(b.length, 2), { fileRecord: R.LOCAL_FILE_HEADER + E + f + b, dirRecord: R.CENTRAL_FILE_HEADER + A(C, 2) + E + A(p.length, 2) + "\0\0\0\0" + A(z, 4) + A(n2, 4) + f + b + p };
+        }
+        var I = e("../utils"), i = e("../stream/GenericWorker"), O = e("../utf8"), B = e("../crc32"), R = e("../signature");
+        function s(e2, t2, r2, n2) {
+          i.call(this, "ZipFileWorker"), this.bytesWritten = 0, this.zipComment = t2, this.zipPlatform = r2, this.encodeFileName = n2, this.streamFiles = e2, this.accumulate = false, this.contentBuffer = [], this.dirRecords = [], this.currentSourceOffset = 0, this.entriesCount = 0, this.currentFile = null, this._sources = [];
+        }
+        I.inherits(s, i), s.prototype.push = function(e2) {
+          var t2 = e2.meta.percent || 0, r2 = this.entriesCount, n2 = this._sources.length;
+          this.accumulate ? this.contentBuffer.push(e2) : (this.bytesWritten += e2.data.length, i.prototype.push.call(this, { data: e2.data, meta: { currentFile: this.currentFile, percent: r2 ? (t2 + 100 * (r2 - n2 - 1)) / r2 : 100 } }));
+        }, s.prototype.openedSource = function(e2) {
+          this.currentSourceOffset = this.bytesWritten, this.currentFile = e2.file.name;
+          var t2 = this.streamFiles && !e2.file.dir;
+          if (t2) {
+            var r2 = n(e2, t2, false, this.currentSourceOffset, this.zipPlatform, this.encodeFileName);
+            this.push({ data: r2.fileRecord, meta: { percent: 0 } });
+          } else this.accumulate = true;
+        }, s.prototype.closedSource = function(e2) {
+          this.accumulate = false;
+          var t2 = this.streamFiles && !e2.file.dir, r2 = n(e2, t2, true, this.currentSourceOffset, this.zipPlatform, this.encodeFileName);
+          if (this.dirRecords.push(r2.dirRecord), t2) this.push({ data: (function(e3) {
+            return R.DATA_DESCRIPTOR + A(e3.crc32, 4) + A(e3.compressedSize, 4) + A(e3.uncompressedSize, 4);
+          })(e2), meta: { percent: 100 } });
+          else for (this.push({ data: r2.fileRecord, meta: { percent: 0 } }); this.contentBuffer.length; ) this.push(this.contentBuffer.shift());
+          this.currentFile = null;
+        }, s.prototype.flush = function() {
+          for (var e2 = this.bytesWritten, t2 = 0; t2 < this.dirRecords.length; t2++) this.push({ data: this.dirRecords[t2], meta: { percent: 100 } });
+          var r2 = this.bytesWritten - e2, n2 = (function(e3, t3, r3, n3, i2) {
+            var s2 = I.transformTo("string", i2(n3));
+            return R.CENTRAL_DIRECTORY_END + "\0\0\0\0" + A(e3, 2) + A(e3, 2) + A(t3, 4) + A(r3, 4) + A(s2.length, 2) + s2;
+          })(this.dirRecords.length, r2, e2, this.zipComment, this.encodeFileName);
+          this.push({ data: n2, meta: { percent: 100 } });
+        }, s.prototype.prepareNextSource = function() {
+          this.previous = this._sources.shift(), this.openedSource(this.previous.streamInfo), this.isPaused ? this.previous.pause() : this.previous.resume();
+        }, s.prototype.registerPrevious = function(e2) {
+          this._sources.push(e2);
+          var t2 = this;
+          return e2.on("data", function(e3) {
+            t2.processChunk(e3);
+          }), e2.on("end", function() {
+            t2.closedSource(t2.previous.streamInfo), t2._sources.length ? t2.prepareNextSource() : t2.end();
+          }), e2.on("error", function(e3) {
+            t2.error(e3);
+          }), this;
+        }, s.prototype.resume = function() {
+          return !!i.prototype.resume.call(this) && (!this.previous && this._sources.length ? (this.prepareNextSource(), true) : this.previous || this._sources.length || this.generatedError ? void 0 : (this.end(), true));
+        }, s.prototype.error = function(e2) {
+          var t2 = this._sources;
+          if (!i.prototype.error.call(this, e2)) return false;
+          for (var r2 = 0; r2 < t2.length; r2++) try {
+            t2[r2].error(e2);
+          } catch (e3) {
+          }
+          return true;
+        }, s.prototype.lock = function() {
+          i.prototype.lock.call(this);
+          for (var e2 = this._sources, t2 = 0; t2 < e2.length; t2++) e2[t2].lock();
+        }, t.exports = s;
+      }, { "../crc32": 4, "../signature": 23, "../stream/GenericWorker": 28, "../utf8": 31, "../utils": 32 }], 9: [function(e, t, r) {
+        "use strict";
+        var u = e("../compressions"), n = e("./ZipFileWorker");
+        r.generateWorker = function(e2, a, t2) {
+          var o = new n(a.streamFiles, t2, a.platform, a.encodeFileName), h = 0;
+          try {
+            e2.forEach(function(e3, t3) {
+              h++;
+              var r2 = (function(e4, t4) {
+                var r3 = e4 || t4, n3 = u[r3];
+                if (!n3) throw new Error(r3 + " is not a valid compression method !");
+                return n3;
+              })(t3.options.compression, a.compression), n2 = t3.options.compressionOptions || a.compressionOptions || {}, i = t3.dir, s = t3.date;
+              t3._compressWorker(r2, n2).withStreamInfo("file", { name: e3, dir: i, date: s, comment: t3.comment || "", unixPermissions: t3.unixPermissions, dosPermissions: t3.dosPermissions }).pipe(o);
+            }), o.entriesCount = h;
+          } catch (e3) {
+            o.error(e3);
+          }
+          return o;
+        };
+      }, { "../compressions": 3, "./ZipFileWorker": 8 }], 10: [function(e, t, r) {
+        "use strict";
+        function n() {
+          if (!(this instanceof n)) return new n();
+          if (arguments.length) throw new Error("The constructor with parameters has been removed in JSZip 3.0, please check the upgrade guide.");
+          this.files = /* @__PURE__ */ Object.create(null), this.comment = null, this.root = "", this.clone = function() {
+            var e2 = new n();
+            for (var t2 in this) "function" != typeof this[t2] && (e2[t2] = this[t2]);
+            return e2;
+          };
+        }
+        (n.prototype = e("./object")).loadAsync = e("./load"), n.support = e("./support"), n.defaults = e("./defaults"), n.version = "3.10.1", n.loadAsync = function(e2, t2) {
+          return new n().loadAsync(e2, t2);
+        }, n.external = e("./external"), t.exports = n;
+      }, { "./defaults": 5, "./external": 6, "./load": 11, "./object": 15, "./support": 30 }], 11: [function(e, t, r) {
+        "use strict";
+        var u = e("./utils"), i = e("./external"), n = e("./utf8"), s = e("./zipEntries"), a = e("./stream/Crc32Probe"), l = e("./nodejsUtils");
+        function f(n2) {
+          return new i.Promise(function(e2, t2) {
+            var r2 = n2.decompressed.getContentWorker().pipe(new a());
+            r2.on("error", function(e3) {
+              t2(e3);
+            }).on("end", function() {
+              r2.streamInfo.crc32 !== n2.decompressed.crc32 ? t2(new Error("Corrupted zip : CRC32 mismatch")) : e2();
+            }).resume();
+          });
+        }
+        t.exports = function(e2, o) {
+          var h = this;
+          return o = u.extend(o || {}, { base64: false, checkCRC32: false, optimizedBinaryString: false, createFolders: false, decodeFileName: n.utf8decode }), l.isNode && l.isStream(e2) ? i.Promise.reject(new Error("JSZip can't accept a stream when loading a zip file.")) : u.prepareContent("the loaded zip file", e2, true, o.optimizedBinaryString, o.base64).then(function(e3) {
+            var t2 = new s(o);
+            return t2.load(e3), t2;
+          }).then(function(e3) {
+            var t2 = [i.Promise.resolve(e3)], r2 = e3.files;
+            if (o.checkCRC32) for (var n2 = 0; n2 < r2.length; n2++) t2.push(f(r2[n2]));
+            return i.Promise.all(t2);
+          }).then(function(e3) {
+            for (var t2 = e3.shift(), r2 = t2.files, n2 = 0; n2 < r2.length; n2++) {
+              var i2 = r2[n2], s2 = i2.fileNameStr, a2 = u.resolve(i2.fileNameStr);
+              h.file(a2, i2.decompressed, { binary: true, optimizedBinaryString: true, date: i2.date, dir: i2.dir, comment: i2.fileCommentStr.length ? i2.fileCommentStr : null, unixPermissions: i2.unixPermissions, dosPermissions: i2.dosPermissions, createFolders: o.createFolders }), i2.dir || (h.file(a2).unsafeOriginalName = s2);
+            }
+            return t2.zipComment.length && (h.comment = t2.zipComment), h;
+          });
+        };
+      }, { "./external": 6, "./nodejsUtils": 14, "./stream/Crc32Probe": 25, "./utf8": 31, "./utils": 32, "./zipEntries": 33 }], 12: [function(e, t, r) {
+        "use strict";
+        var n = e("../utils"), i = e("../stream/GenericWorker");
+        function s(e2, t2) {
+          i.call(this, "Nodejs stream input adapter for " + e2), this._upstreamEnded = false, this._bindStream(t2);
+        }
+        n.inherits(s, i), s.prototype._bindStream = function(e2) {
+          var t2 = this;
+          (this._stream = e2).pause(), e2.on("data", function(e3) {
+            t2.push({ data: e3, meta: { percent: 0 } });
+          }).on("error", function(e3) {
+            t2.isPaused ? this.generatedError = e3 : t2.error(e3);
+          }).on("end", function() {
+            t2.isPaused ? t2._upstreamEnded = true : t2.end();
+          });
+        }, s.prototype.pause = function() {
+          return !!i.prototype.pause.call(this) && (this._stream.pause(), true);
+        }, s.prototype.resume = function() {
+          return !!i.prototype.resume.call(this) && (this._upstreamEnded ? this.end() : this._stream.resume(), true);
+        }, t.exports = s;
+      }, { "../stream/GenericWorker": 28, "../utils": 32 }], 13: [function(e, t, r) {
+        "use strict";
+        var i = e("readable-stream").Readable;
+        function n(e2, t2, r2) {
+          i.call(this, t2), this._helper = e2;
+          var n2 = this;
+          e2.on("data", function(e3, t3) {
+            n2.push(e3) || n2._helper.pause(), r2 && r2(t3);
+          }).on("error", function(e3) {
+            n2.emit("error", e3);
+          }).on("end", function() {
+            n2.push(null);
+          });
+        }
+        e("../utils").inherits(n, i), n.prototype._read = function() {
+          this._helper.resume();
+        }, t.exports = n;
+      }, { "../utils": 32, "readable-stream": 16 }], 14: [function(e, t, r) {
+        "use strict";
+        t.exports = { isNode: "undefined" != typeof Buffer, newBufferFrom: function(e2, t2) {
+          if (Buffer.from && Buffer.from !== Uint8Array.from) return Buffer.from(e2, t2);
+          if ("number" == typeof e2) throw new Error('The "data" argument must not be a number');
+          return new Buffer(e2, t2);
+        }, allocBuffer: function(e2) {
+          if (Buffer.alloc) return Buffer.alloc(e2);
+          var t2 = new Buffer(e2);
+          return t2.fill(0), t2;
+        }, isBuffer: function(e2) {
+          return Buffer.isBuffer(e2);
+        }, isStream: function(e2) {
+          return e2 && "function" == typeof e2.on && "function" == typeof e2.pause && "function" == typeof e2.resume;
+        } };
+      }, {}], 15: [function(e, t, r) {
+        "use strict";
+        function s(e2, t2, r2) {
+          var n2, i2 = u.getTypeOf(t2), s2 = u.extend(r2 || {}, f);
+          s2.date = s2.date || /* @__PURE__ */ new Date(), null !== s2.compression && (s2.compression = s2.compression.toUpperCase()), "string" == typeof s2.unixPermissions && (s2.unixPermissions = parseInt(s2.unixPermissions, 8)), s2.unixPermissions && 16384 & s2.unixPermissions && (s2.dir = true), s2.dosPermissions && 16 & s2.dosPermissions && (s2.dir = true), s2.dir && (e2 = g(e2)), s2.createFolders && (n2 = _(e2)) && b.call(this, n2, true);
+          var a2 = "string" === i2 && false === s2.binary && false === s2.base64;
+          r2 && void 0 !== r2.binary || (s2.binary = !a2), (t2 instanceof c && 0 === t2.uncompressedSize || s2.dir || !t2 || 0 === t2.length) && (s2.base64 = false, s2.binary = true, t2 = "", s2.compression = "STORE", i2 = "string");
+          var o2 = null;
+          o2 = t2 instanceof c || t2 instanceof l ? t2 : p.isNode && p.isStream(t2) ? new m(e2, t2) : u.prepareContent(e2, t2, s2.binary, s2.optimizedBinaryString, s2.base64);
+          var h2 = new d(e2, o2, s2);
+          this.files[e2] = h2;
+        }
+        var i = e("./utf8"), u = e("./utils"), l = e("./stream/GenericWorker"), a = e("./stream/StreamHelper"), f = e("./defaults"), c = e("./compressedObject"), d = e("./zipObject"), o = e("./generate"), p = e("./nodejsUtils"), m = e("./nodejs/NodejsStreamInputAdapter"), _ = function(e2) {
+          "/" === e2.slice(-1) && (e2 = e2.substring(0, e2.length - 1));
+          var t2 = e2.lastIndexOf("/");
+          return 0 < t2 ? e2.substring(0, t2) : "";
+        }, g = function(e2) {
+          return "/" !== e2.slice(-1) && (e2 += "/"), e2;
+        }, b = function(e2, t2) {
+          return t2 = void 0 !== t2 ? t2 : f.createFolders, e2 = g(e2), this.files[e2] || s.call(this, e2, null, { dir: true, createFolders: t2 }), this.files[e2];
+        };
+        function h(e2) {
+          return "[object RegExp]" === Object.prototype.toString.call(e2);
+        }
+        var n = { load: function() {
+          throw new Error("This method has been removed in JSZip 3.0, please check the upgrade guide.");
+        }, forEach: function(e2) {
+          var t2, r2, n2;
+          for (t2 in this.files) n2 = this.files[t2], (r2 = t2.slice(this.root.length, t2.length)) && t2.slice(0, this.root.length) === this.root && e2(r2, n2);
+        }, filter: function(r2) {
+          var n2 = [];
+          return this.forEach(function(e2, t2) {
+            r2(e2, t2) && n2.push(t2);
+          }), n2;
+        }, file: function(e2, t2, r2) {
+          if (1 !== arguments.length) return e2 = this.root + e2, s.call(this, e2, t2, r2), this;
+          if (h(e2)) {
+            var n2 = e2;
+            return this.filter(function(e3, t3) {
+              return !t3.dir && n2.test(e3);
+            });
+          }
+          var i2 = this.files[this.root + e2];
+          return i2 && !i2.dir ? i2 : null;
+        }, folder: function(r2) {
+          if (!r2) return this;
+          if (h(r2)) return this.filter(function(e3, t3) {
+            return t3.dir && r2.test(e3);
+          });
+          var e2 = this.root + r2, t2 = b.call(this, e2), n2 = this.clone();
+          return n2.root = t2.name, n2;
+        }, remove: function(r2) {
+          r2 = this.root + r2;
+          var e2 = this.files[r2];
+          if (e2 || ("/" !== r2.slice(-1) && (r2 += "/"), e2 = this.files[r2]), e2 && !e2.dir) delete this.files[r2];
+          else for (var t2 = this.filter(function(e3, t3) {
+            return t3.name.slice(0, r2.length) === r2;
+          }), n2 = 0; n2 < t2.length; n2++) delete this.files[t2[n2].name];
+          return this;
+        }, generate: function() {
+          throw new Error("This method has been removed in JSZip 3.0, please check the upgrade guide.");
+        }, generateInternalStream: function(e2) {
+          var t2, r2 = {};
+          try {
+            if ((r2 = u.extend(e2 || {}, { streamFiles: false, compression: "STORE", compressionOptions: null, type: "", platform: "DOS", comment: null, mimeType: "application/zip", encodeFileName: i.utf8encode })).type = r2.type.toLowerCase(), r2.compression = r2.compression.toUpperCase(), "binarystring" === r2.type && (r2.type = "string"), !r2.type) throw new Error("No output type specified.");
+            u.checkSupport(r2.type), "darwin" !== r2.platform && "freebsd" !== r2.platform && "linux" !== r2.platform && "sunos" !== r2.platform || (r2.platform = "UNIX"), "win32" === r2.platform && (r2.platform = "DOS");
+            var n2 = r2.comment || this.comment || "";
+            t2 = o.generateWorker(this, r2, n2);
+          } catch (e3) {
+            (t2 = new l("error")).error(e3);
+          }
+          return new a(t2, r2.type || "string", r2.mimeType);
+        }, generateAsync: function(e2, t2) {
+          return this.generateInternalStream(e2).accumulate(t2);
+        }, generateNodeStream: function(e2, t2) {
+          return (e2 = e2 || {}).type || (e2.type = "nodebuffer"), this.generateInternalStream(e2).toNodejsStream(t2);
+        } };
+        t.exports = n;
+      }, { "./compressedObject": 2, "./defaults": 5, "./generate": 9, "./nodejs/NodejsStreamInputAdapter": 12, "./nodejsUtils": 14, "./stream/GenericWorker": 28, "./stream/StreamHelper": 29, "./utf8": 31, "./utils": 32, "./zipObject": 35 }], 16: [function(e, t, r) {
+        "use strict";
+        t.exports = e("stream");
+      }, { stream: void 0 }], 17: [function(e, t, r) {
+        "use strict";
+        var n = e("./DataReader");
+        function i(e2) {
+          n.call(this, e2);
+          for (var t2 = 0; t2 < this.data.length; t2++) e2[t2] = 255 & e2[t2];
+        }
+        e("../utils").inherits(i, n), i.prototype.byteAt = function(e2) {
+          return this.data[this.zero + e2];
+        }, i.prototype.lastIndexOfSignature = function(e2) {
+          for (var t2 = e2.charCodeAt(0), r2 = e2.charCodeAt(1), n2 = e2.charCodeAt(2), i2 = e2.charCodeAt(3), s = this.length - 4; 0 <= s; --s) if (this.data[s] === t2 && this.data[s + 1] === r2 && this.data[s + 2] === n2 && this.data[s + 3] === i2) return s - this.zero;
+          return -1;
+        }, i.prototype.readAndCheckSignature = function(e2) {
+          var t2 = e2.charCodeAt(0), r2 = e2.charCodeAt(1), n2 = e2.charCodeAt(2), i2 = e2.charCodeAt(3), s = this.readData(4);
+          return t2 === s[0] && r2 === s[1] && n2 === s[2] && i2 === s[3];
+        }, i.prototype.readData = function(e2) {
+          if (this.checkOffset(e2), 0 === e2) return [];
+          var t2 = this.data.slice(this.zero + this.index, this.zero + this.index + e2);
+          return this.index += e2, t2;
+        }, t.exports = i;
+      }, { "../utils": 32, "./DataReader": 18 }], 18: [function(e, t, r) {
+        "use strict";
+        var n = e("../utils");
+        function i(e2) {
+          this.data = e2, this.length = e2.length, this.index = 0, this.zero = 0;
+        }
+        i.prototype = { checkOffset: function(e2) {
+          this.checkIndex(this.index + e2);
+        }, checkIndex: function(e2) {
+          if (this.length < this.zero + e2 || e2 < 0) throw new Error("End of data reached (data length = " + this.length + ", asked index = " + e2 + "). Corrupted zip ?");
+        }, setIndex: function(e2) {
+          this.checkIndex(e2), this.index = e2;
+        }, skip: function(e2) {
+          this.setIndex(this.index + e2);
+        }, byteAt: function() {
+        }, readInt: function(e2) {
+          var t2, r2 = 0;
+          for (this.checkOffset(e2), t2 = this.index + e2 - 1; t2 >= this.index; t2--) r2 = (r2 << 8) + this.byteAt(t2);
+          return this.index += e2, r2;
+        }, readString: function(e2) {
+          return n.transformTo("string", this.readData(e2));
+        }, readData: function() {
+        }, lastIndexOfSignature: function() {
+        }, readAndCheckSignature: function() {
+        }, readDate: function() {
+          var e2 = this.readInt(4);
+          return new Date(Date.UTC(1980 + (e2 >> 25 & 127), (e2 >> 21 & 15) - 1, e2 >> 16 & 31, e2 >> 11 & 31, e2 >> 5 & 63, (31 & e2) << 1));
+        } }, t.exports = i;
+      }, { "../utils": 32 }], 19: [function(e, t, r) {
+        "use strict";
+        var n = e("./Uint8ArrayReader");
+        function i(e2) {
+          n.call(this, e2);
+        }
+        e("../utils").inherits(i, n), i.prototype.readData = function(e2) {
+          this.checkOffset(e2);
+          var t2 = this.data.slice(this.zero + this.index, this.zero + this.index + e2);
+          return this.index += e2, t2;
+        }, t.exports = i;
+      }, { "../utils": 32, "./Uint8ArrayReader": 21 }], 20: [function(e, t, r) {
+        "use strict";
+        var n = e("./DataReader");
+        function i(e2) {
+          n.call(this, e2);
+        }
+        e("../utils").inherits(i, n), i.prototype.byteAt = function(e2) {
+          return this.data.charCodeAt(this.zero + e2);
+        }, i.prototype.lastIndexOfSignature = function(e2) {
+          return this.data.lastIndexOf(e2) - this.zero;
+        }, i.prototype.readAndCheckSignature = function(e2) {
+          return e2 === this.readData(4);
+        }, i.prototype.readData = function(e2) {
+          this.checkOffset(e2);
+          var t2 = this.data.slice(this.zero + this.index, this.zero + this.index + e2);
+          return this.index += e2, t2;
+        }, t.exports = i;
+      }, { "../utils": 32, "./DataReader": 18 }], 21: [function(e, t, r) {
+        "use strict";
+        var n = e("./ArrayReader");
+        function i(e2) {
+          n.call(this, e2);
+        }
+        e("../utils").inherits(i, n), i.prototype.readData = function(e2) {
+          if (this.checkOffset(e2), 0 === e2) return new Uint8Array(0);
+          var t2 = this.data.subarray(this.zero + this.index, this.zero + this.index + e2);
+          return this.index += e2, t2;
+        }, t.exports = i;
+      }, { "../utils": 32, "./ArrayReader": 17 }], 22: [function(e, t, r) {
+        "use strict";
+        var n = e("../utils"), i = e("../support"), s = e("./ArrayReader"), a = e("./StringReader"), o = e("./NodeBufferReader"), h = e("./Uint8ArrayReader");
+        t.exports = function(e2) {
+          var t2 = n.getTypeOf(e2);
+          return n.checkSupport(t2), "string" !== t2 || i.uint8array ? "nodebuffer" === t2 ? new o(e2) : i.uint8array ? new h(n.transformTo("uint8array", e2)) : new s(n.transformTo("array", e2)) : new a(e2);
+        };
+      }, { "../support": 30, "../utils": 32, "./ArrayReader": 17, "./NodeBufferReader": 19, "./StringReader": 20, "./Uint8ArrayReader": 21 }], 23: [function(e, t, r) {
+        "use strict";
+        r.LOCAL_FILE_HEADER = "PK", r.CENTRAL_FILE_HEADER = "PK", r.CENTRAL_DIRECTORY_END = "PK", r.ZIP64_CENTRAL_DIRECTORY_LOCATOR = "PK\x07", r.ZIP64_CENTRAL_DIRECTORY_END = "PK", r.DATA_DESCRIPTOR = "PK\x07\b";
+      }, {}], 24: [function(e, t, r) {
+        "use strict";
+        var n = e("./GenericWorker"), i = e("../utils");
+        function s(e2) {
+          n.call(this, "ConvertWorker to " + e2), this.destType = e2;
+        }
+        i.inherits(s, n), s.prototype.processChunk = function(e2) {
+          this.push({ data: i.transformTo(this.destType, e2.data), meta: e2.meta });
+        }, t.exports = s;
+      }, { "../utils": 32, "./GenericWorker": 28 }], 25: [function(e, t, r) {
+        "use strict";
+        var n = e("./GenericWorker"), i = e("../crc32");
+        function s() {
+          n.call(this, "Crc32Probe"), this.withStreamInfo("crc32", 0);
+        }
+        e("../utils").inherits(s, n), s.prototype.processChunk = function(e2) {
+          this.streamInfo.crc32 = i(e2.data, this.streamInfo.crc32 || 0), this.push(e2);
+        }, t.exports = s;
+      }, { "../crc32": 4, "../utils": 32, "./GenericWorker": 28 }], 26: [function(e, t, r) {
+        "use strict";
+        var n = e("../utils"), i = e("./GenericWorker");
+        function s(e2) {
+          i.call(this, "DataLengthProbe for " + e2), this.propName = e2, this.withStreamInfo(e2, 0);
+        }
+        n.inherits(s, i), s.prototype.processChunk = function(e2) {
+          if (e2) {
+            var t2 = this.streamInfo[this.propName] || 0;
+            this.streamInfo[this.propName] = t2 + e2.data.length;
+          }
+          i.prototype.processChunk.call(this, e2);
+        }, t.exports = s;
+      }, { "../utils": 32, "./GenericWorker": 28 }], 27: [function(e, t, r) {
+        "use strict";
+        var n = e("../utils"), i = e("./GenericWorker");
+        function s(e2) {
+          i.call(this, "DataWorker");
+          var t2 = this;
+          this.dataIsReady = false, this.index = 0, this.max = 0, this.data = null, this.type = "", this._tickScheduled = false, e2.then(function(e3) {
+            t2.dataIsReady = true, t2.data = e3, t2.max = e3 && e3.length || 0, t2.type = n.getTypeOf(e3), t2.isPaused || t2._tickAndRepeat();
+          }, function(e3) {
+            t2.error(e3);
+          });
+        }
+        n.inherits(s, i), s.prototype.cleanUp = function() {
+          i.prototype.cleanUp.call(this), this.data = null;
+        }, s.prototype.resume = function() {
+          return !!i.prototype.resume.call(this) && (!this._tickScheduled && this.dataIsReady && (this._tickScheduled = true, n.delay(this._tickAndRepeat, [], this)), true);
+        }, s.prototype._tickAndRepeat = function() {
+          this._tickScheduled = false, this.isPaused || this.isFinished || (this._tick(), this.isFinished || (n.delay(this._tickAndRepeat, [], this), this._tickScheduled = true));
+        }, s.prototype._tick = function() {
+          if (this.isPaused || this.isFinished) return false;
+          var e2 = null, t2 = Math.min(this.max, this.index + 16384);
+          if (this.index >= this.max) return this.end();
+          switch (this.type) {
+            case "string":
+              e2 = this.data.substring(this.index, t2);
+              break;
+            case "uint8array":
+              e2 = this.data.subarray(this.index, t2);
+              break;
+            case "array":
+            case "nodebuffer":
+              e2 = this.data.slice(this.index, t2);
+          }
+          return this.index = t2, this.push({ data: e2, meta: { percent: this.max ? this.index / this.max * 100 : 0 } });
+        }, t.exports = s;
+      }, { "../utils": 32, "./GenericWorker": 28 }], 28: [function(e, t, r) {
+        "use strict";
+        function n(e2) {
+          this.name = e2 || "default", this.streamInfo = {}, this.generatedError = null, this.extraStreamInfo = {}, this.isPaused = true, this.isFinished = false, this.isLocked = false, this._listeners = { data: [], end: [], error: [] }, this.previous = null;
+        }
+        n.prototype = { push: function(e2) {
+          this.emit("data", e2);
+        }, end: function() {
+          if (this.isFinished) return false;
+          this.flush();
+          try {
+            this.emit("end"), this.cleanUp(), this.isFinished = true;
+          } catch (e2) {
+            this.emit("error", e2);
+          }
+          return true;
+        }, error: function(e2) {
+          return !this.isFinished && (this.isPaused ? this.generatedError = e2 : (this.isFinished = true, this.emit("error", e2), this.previous && this.previous.error(e2), this.cleanUp()), true);
+        }, on: function(e2, t2) {
+          return this._listeners[e2].push(t2), this;
+        }, cleanUp: function() {
+          this.streamInfo = this.generatedError = this.extraStreamInfo = null, this._listeners = [];
+        }, emit: function(e2, t2) {
+          if (this._listeners[e2]) for (var r2 = 0; r2 < this._listeners[e2].length; r2++) this._listeners[e2][r2].call(this, t2);
+        }, pipe: function(e2) {
+          return e2.registerPrevious(this);
+        }, registerPrevious: function(e2) {
+          if (this.isLocked) throw new Error("The stream '" + this + "' has already been used.");
+          this.streamInfo = e2.streamInfo, this.mergeStreamInfo(), this.previous = e2;
+          var t2 = this;
+          return e2.on("data", function(e3) {
+            t2.processChunk(e3);
+          }), e2.on("end", function() {
+            t2.end();
+          }), e2.on("error", function(e3) {
+            t2.error(e3);
+          }), this;
+        }, pause: function() {
+          return !this.isPaused && !this.isFinished && (this.isPaused = true, this.previous && this.previous.pause(), true);
+        }, resume: function() {
+          if (!this.isPaused || this.isFinished) return false;
+          var e2 = this.isPaused = false;
+          return this.generatedError && (this.error(this.generatedError), e2 = true), this.previous && this.previous.resume(), !e2;
+        }, flush: function() {
+        }, processChunk: function(e2) {
+          this.push(e2);
+        }, withStreamInfo: function(e2, t2) {
+          return this.extraStreamInfo[e2] = t2, this.mergeStreamInfo(), this;
+        }, mergeStreamInfo: function() {
+          for (var e2 in this.extraStreamInfo) Object.prototype.hasOwnProperty.call(this.extraStreamInfo, e2) && (this.streamInfo[e2] = this.extraStreamInfo[e2]);
+        }, lock: function() {
+          if (this.isLocked) throw new Error("The stream '" + this + "' has already been used.");
+          this.isLocked = true, this.previous && this.previous.lock();
+        }, toString: function() {
+          var e2 = "Worker " + this.name;
+          return this.previous ? this.previous + " -> " + e2 : e2;
+        } }, t.exports = n;
+      }, {}], 29: [function(e, t, r) {
+        "use strict";
+        var h = e("../utils"), i = e("./ConvertWorker"), s = e("./GenericWorker"), u = e("../base64"), n = e("../support"), a = e("../external"), o = null;
+        if (n.nodestream) try {
+          o = e("../nodejs/NodejsStreamOutputAdapter");
+        } catch (e2) {
+        }
+        function l(e2, o2) {
+          return new a.Promise(function(t2, r2) {
+            var n2 = [], i2 = e2._internalType, s2 = e2._outputType, a2 = e2._mimeType;
+            e2.on("data", function(e3, t3) {
+              n2.push(e3), o2 && o2(t3);
+            }).on("error", function(e3) {
+              n2 = [], r2(e3);
+            }).on("end", function() {
+              try {
+                var e3 = (function(e4, t3, r3) {
+                  switch (e4) {
+                    case "blob":
+                      return h.newBlob(h.transformTo("arraybuffer", t3), r3);
+                    case "base64":
+                      return u.encode(t3);
+                    default:
+                      return h.transformTo(e4, t3);
+                  }
+                })(s2, (function(e4, t3) {
+                  var r3, n3 = 0, i3 = null, s3 = 0;
+                  for (r3 = 0; r3 < t3.length; r3++) s3 += t3[r3].length;
+                  switch (e4) {
+                    case "string":
+                      return t3.join("");
+                    case "array":
+                      return Array.prototype.concat.apply([], t3);
+                    case "uint8array":
+                      for (i3 = new Uint8Array(s3), r3 = 0; r3 < t3.length; r3++) i3.set(t3[r3], n3), n3 += t3[r3].length;
+                      return i3;
+                    case "nodebuffer":
+                      return Buffer.concat(t3);
+                    default:
+                      throw new Error("concat : unsupported type '" + e4 + "'");
+                  }
+                })(i2, n2), a2);
+                t2(e3);
+              } catch (e4) {
+                r2(e4);
+              }
+              n2 = [];
+            }).resume();
+          });
+        }
+        function f(e2, t2, r2) {
+          var n2 = t2;
+          switch (t2) {
+            case "blob":
+            case "arraybuffer":
+              n2 = "uint8array";
+              break;
+            case "base64":
+              n2 = "string";
+          }
+          try {
+            this._internalType = n2, this._outputType = t2, this._mimeType = r2, h.checkSupport(n2), this._worker = e2.pipe(new i(n2)), e2.lock();
+          } catch (e3) {
+            this._worker = new s("error"), this._worker.error(e3);
+          }
+        }
+        f.prototype = { accumulate: function(e2) {
+          return l(this, e2);
+        }, on: function(e2, t2) {
+          var r2 = this;
+          return "data" === e2 ? this._worker.on(e2, function(e3) {
+            t2.call(r2, e3.data, e3.meta);
+          }) : this._worker.on(e2, function() {
+            h.delay(t2, arguments, r2);
+          }), this;
+        }, resume: function() {
+          return h.delay(this._worker.resume, [], this._worker), this;
+        }, pause: function() {
+          return this._worker.pause(), this;
+        }, toNodejsStream: function(e2) {
+          if (h.checkSupport("nodestream"), "nodebuffer" !== this._outputType) throw new Error(this._outputType + " is not supported by this method");
+          return new o(this, { objectMode: "nodebuffer" !== this._outputType }, e2);
+        } }, t.exports = f;
+      }, { "../base64": 1, "../external": 6, "../nodejs/NodejsStreamOutputAdapter": 13, "../support": 30, "../utils": 32, "./ConvertWorker": 24, "./GenericWorker": 28 }], 30: [function(e, t, r) {
+        "use strict";
+        if (r.base64 = true, r.array = true, r.string = true, r.arraybuffer = "undefined" != typeof ArrayBuffer && "undefined" != typeof Uint8Array, r.nodebuffer = "undefined" != typeof Buffer, r.uint8array = "undefined" != typeof Uint8Array, "undefined" == typeof ArrayBuffer) r.blob = false;
+        else {
+          var n = new ArrayBuffer(0);
+          try {
+            r.blob = 0 === new Blob([n], { type: "application/zip" }).size;
+          } catch (e2) {
+            try {
+              var i = new (self.BlobBuilder || self.WebKitBlobBuilder || self.MozBlobBuilder || self.MSBlobBuilder)();
+              i.append(n), r.blob = 0 === i.getBlob("application/zip").size;
+            } catch (e3) {
+              r.blob = false;
+            }
+          }
+        }
+        try {
+          r.nodestream = !!e("readable-stream").Readable;
+        } catch (e2) {
+          r.nodestream = false;
+        }
+      }, { "readable-stream": 16 }], 31: [function(e, t, s) {
+        "use strict";
+        for (var o = e("./utils"), h = e("./support"), r = e("./nodejsUtils"), n = e("./stream/GenericWorker"), u = new Array(256), i = 0; i < 256; i++) u[i] = 252 <= i ? 6 : 248 <= i ? 5 : 240 <= i ? 4 : 224 <= i ? 3 : 192 <= i ? 2 : 1;
+        u[254] = u[254] = 1;
+        function a() {
+          n.call(this, "utf-8 decode"), this.leftOver = null;
+        }
+        function l() {
+          n.call(this, "utf-8 encode");
+        }
+        s.utf8encode = function(e2) {
+          return h.nodebuffer ? r.newBufferFrom(e2, "utf-8") : (function(e3) {
+            var t2, r2, n2, i2, s2, a2 = e3.length, o2 = 0;
+            for (i2 = 0; i2 < a2; i2++) 55296 == (64512 & (r2 = e3.charCodeAt(i2))) && i2 + 1 < a2 && 56320 == (64512 & (n2 = e3.charCodeAt(i2 + 1))) && (r2 = 65536 + (r2 - 55296 << 10) + (n2 - 56320), i2++), o2 += r2 < 128 ? 1 : r2 < 2048 ? 2 : r2 < 65536 ? 3 : 4;
+            for (t2 = h.uint8array ? new Uint8Array(o2) : new Array(o2), i2 = s2 = 0; s2 < o2; i2++) 55296 == (64512 & (r2 = e3.charCodeAt(i2))) && i2 + 1 < a2 && 56320 == (64512 & (n2 = e3.charCodeAt(i2 + 1))) && (r2 = 65536 + (r2 - 55296 << 10) + (n2 - 56320), i2++), r2 < 128 ? t2[s2++] = r2 : (r2 < 2048 ? t2[s2++] = 192 | r2 >>> 6 : (r2 < 65536 ? t2[s2++] = 224 | r2 >>> 12 : (t2[s2++] = 240 | r2 >>> 18, t2[s2++] = 128 | r2 >>> 12 & 63), t2[s2++] = 128 | r2 >>> 6 & 63), t2[s2++] = 128 | 63 & r2);
+            return t2;
+          })(e2);
+        }, s.utf8decode = function(e2) {
+          return h.nodebuffer ? o.transformTo("nodebuffer", e2).toString("utf-8") : (function(e3) {
+            var t2, r2, n2, i2, s2 = e3.length, a2 = new Array(2 * s2);
+            for (t2 = r2 = 0; t2 < s2; ) if ((n2 = e3[t2++]) < 128) a2[r2++] = n2;
+            else if (4 < (i2 = u[n2])) a2[r2++] = 65533, t2 += i2 - 1;
+            else {
+              for (n2 &= 2 === i2 ? 31 : 3 === i2 ? 15 : 7; 1 < i2 && t2 < s2; ) n2 = n2 << 6 | 63 & e3[t2++], i2--;
+              1 < i2 ? a2[r2++] = 65533 : n2 < 65536 ? a2[r2++] = n2 : (n2 -= 65536, a2[r2++] = 55296 | n2 >> 10 & 1023, a2[r2++] = 56320 | 1023 & n2);
+            }
+            return a2.length !== r2 && (a2.subarray ? a2 = a2.subarray(0, r2) : a2.length = r2), o.applyFromCharCode(a2);
+          })(e2 = o.transformTo(h.uint8array ? "uint8array" : "array", e2));
+        }, o.inherits(a, n), a.prototype.processChunk = function(e2) {
+          var t2 = o.transformTo(h.uint8array ? "uint8array" : "array", e2.data);
+          if (this.leftOver && this.leftOver.length) {
+            if (h.uint8array) {
+              var r2 = t2;
+              (t2 = new Uint8Array(r2.length + this.leftOver.length)).set(this.leftOver, 0), t2.set(r2, this.leftOver.length);
+            } else t2 = this.leftOver.concat(t2);
+            this.leftOver = null;
+          }
+          var n2 = (function(e3, t3) {
+            var r3;
+            for ((t3 = t3 || e3.length) > e3.length && (t3 = e3.length), r3 = t3 - 1; 0 <= r3 && 128 == (192 & e3[r3]); ) r3--;
+            return r3 < 0 ? t3 : 0 === r3 ? t3 : r3 + u[e3[r3]] > t3 ? r3 : t3;
+          })(t2), i2 = t2;
+          n2 !== t2.length && (h.uint8array ? (i2 = t2.subarray(0, n2), this.leftOver = t2.subarray(n2, t2.length)) : (i2 = t2.slice(0, n2), this.leftOver = t2.slice(n2, t2.length))), this.push({ data: s.utf8decode(i2), meta: e2.meta });
+        }, a.prototype.flush = function() {
+          this.leftOver && this.leftOver.length && (this.push({ data: s.utf8decode(this.leftOver), meta: {} }), this.leftOver = null);
+        }, s.Utf8DecodeWorker = a, o.inherits(l, n), l.prototype.processChunk = function(e2) {
+          this.push({ data: s.utf8encode(e2.data), meta: e2.meta });
+        }, s.Utf8EncodeWorker = l;
+      }, { "./nodejsUtils": 14, "./stream/GenericWorker": 28, "./support": 30, "./utils": 32 }], 32: [function(e, t, a) {
+        "use strict";
+        var o = e("./support"), h = e("./base64"), r = e("./nodejsUtils"), u = e("./external");
+        function n(e2) {
+          return e2;
+        }
+        function l(e2, t2) {
+          for (var r2 = 0; r2 < e2.length; ++r2) t2[r2] = 255 & e2.charCodeAt(r2);
+          return t2;
+        }
+        e("setimmediate"), a.newBlob = function(t2, r2) {
+          a.checkSupport("blob");
+          try {
+            return new Blob([t2], { type: r2 });
+          } catch (e2) {
+            try {
+              var n2 = new (self.BlobBuilder || self.WebKitBlobBuilder || self.MozBlobBuilder || self.MSBlobBuilder)();
+              return n2.append(t2), n2.getBlob(r2);
+            } catch (e3) {
+              throw new Error("Bug : can't construct the Blob.");
+            }
+          }
+        };
+        var i = { stringifyByChunk: function(e2, t2, r2) {
+          var n2 = [], i2 = 0, s2 = e2.length;
+          if (s2 <= r2) return String.fromCharCode.apply(null, e2);
+          for (; i2 < s2; ) "array" === t2 || "nodebuffer" === t2 ? n2.push(String.fromCharCode.apply(null, e2.slice(i2, Math.min(i2 + r2, s2)))) : n2.push(String.fromCharCode.apply(null, e2.subarray(i2, Math.min(i2 + r2, s2)))), i2 += r2;
+          return n2.join("");
+        }, stringifyByChar: function(e2) {
+          for (var t2 = "", r2 = 0; r2 < e2.length; r2++) t2 += String.fromCharCode(e2[r2]);
+          return t2;
+        }, applyCanBeUsed: { uint8array: (function() {
+          try {
+            return o.uint8array && 1 === String.fromCharCode.apply(null, new Uint8Array(1)).length;
+          } catch (e2) {
+            return false;
+          }
+        })(), nodebuffer: (function() {
+          try {
+            return o.nodebuffer && 1 === String.fromCharCode.apply(null, r.allocBuffer(1)).length;
+          } catch (e2) {
+            return false;
+          }
+        })() } };
+        function s(e2) {
+          var t2 = 65536, r2 = a.getTypeOf(e2), n2 = true;
+          if ("uint8array" === r2 ? n2 = i.applyCanBeUsed.uint8array : "nodebuffer" === r2 && (n2 = i.applyCanBeUsed.nodebuffer), n2) for (; 1 < t2; ) try {
+            return i.stringifyByChunk(e2, r2, t2);
+          } catch (e3) {
+            t2 = Math.floor(t2 / 2);
+          }
+          return i.stringifyByChar(e2);
+        }
+        function f(e2, t2) {
+          for (var r2 = 0; r2 < e2.length; r2++) t2[r2] = e2[r2];
+          return t2;
+        }
+        a.applyFromCharCode = s;
+        var c = {};
+        c.string = { string: n, array: function(e2) {
+          return l(e2, new Array(e2.length));
+        }, arraybuffer: function(e2) {
+          return c.string.uint8array(e2).buffer;
+        }, uint8array: function(e2) {
+          return l(e2, new Uint8Array(e2.length));
+        }, nodebuffer: function(e2) {
+          return l(e2, r.allocBuffer(e2.length));
+        } }, c.array = { string: s, array: n, arraybuffer: function(e2) {
+          return new Uint8Array(e2).buffer;
+        }, uint8array: function(e2) {
+          return new Uint8Array(e2);
+        }, nodebuffer: function(e2) {
+          return r.newBufferFrom(e2);
+        } }, c.arraybuffer = { string: function(e2) {
+          return s(new Uint8Array(e2));
+        }, array: function(e2) {
+          return f(new Uint8Array(e2), new Array(e2.byteLength));
+        }, arraybuffer: n, uint8array: function(e2) {
+          return new Uint8Array(e2);
+        }, nodebuffer: function(e2) {
+          return r.newBufferFrom(new Uint8Array(e2));
+        } }, c.uint8array = { string: s, array: function(e2) {
+          return f(e2, new Array(e2.length));
+        }, arraybuffer: function(e2) {
+          return e2.buffer;
+        }, uint8array: n, nodebuffer: function(e2) {
+          return r.newBufferFrom(e2);
+        } }, c.nodebuffer = { string: s, array: function(e2) {
+          return f(e2, new Array(e2.length));
+        }, arraybuffer: function(e2) {
+          return c.nodebuffer.uint8array(e2).buffer;
+        }, uint8array: function(e2) {
+          return f(e2, new Uint8Array(e2.length));
+        }, nodebuffer: n }, a.transformTo = function(e2, t2) {
+          if (t2 = t2 || "", !e2) return t2;
+          a.checkSupport(e2);
+          var r2 = a.getTypeOf(t2);
+          return c[r2][e2](t2);
+        }, a.resolve = function(e2) {
+          for (var t2 = e2.split("/"), r2 = [], n2 = 0; n2 < t2.length; n2++) {
+            var i2 = t2[n2];
+            "." === i2 || "" === i2 && 0 !== n2 && n2 !== t2.length - 1 || (".." === i2 ? r2.pop() : r2.push(i2));
+          }
+          return r2.join("/");
+        }, a.getTypeOf = function(e2) {
+          return "string" == typeof e2 ? "string" : "[object Array]" === Object.prototype.toString.call(e2) ? "array" : o.nodebuffer && r.isBuffer(e2) ? "nodebuffer" : o.uint8array && e2 instanceof Uint8Array ? "uint8array" : o.arraybuffer && e2 instanceof ArrayBuffer ? "arraybuffer" : void 0;
+        }, a.checkSupport = function(e2) {
+          if (!o[e2.toLowerCase()]) throw new Error(e2 + " is not supported by this platform");
+        }, a.MAX_VALUE_16BITS = 65535, a.MAX_VALUE_32BITS = -1, a.pretty = function(e2) {
+          var t2, r2, n2 = "";
+          for (r2 = 0; r2 < (e2 || "").length; r2++) n2 += "\\x" + ((t2 = e2.charCodeAt(r2)) < 16 ? "0" : "") + t2.toString(16).toUpperCase();
+          return n2;
+        }, a.delay = function(e2, t2, r2) {
+          setImmediate(function() {
+            e2.apply(r2 || null, t2 || []);
+          });
+        }, a.inherits = function(e2, t2) {
+          function r2() {
+          }
+          r2.prototype = t2.prototype, e2.prototype = new r2();
+        }, a.extend = function() {
+          var e2, t2, r2 = {};
+          for (e2 = 0; e2 < arguments.length; e2++) for (t2 in arguments[e2]) Object.prototype.hasOwnProperty.call(arguments[e2], t2) && void 0 === r2[t2] && (r2[t2] = arguments[e2][t2]);
+          return r2;
+        }, a.prepareContent = function(r2, e2, n2, i2, s2) {
+          return u.Promise.resolve(e2).then(function(n3) {
+            return o.blob && (n3 instanceof Blob || -1 !== ["[object File]", "[object Blob]"].indexOf(Object.prototype.toString.call(n3))) && "undefined" != typeof FileReader ? new u.Promise(function(t2, r3) {
+              var e3 = new FileReader();
+              e3.onload = function(e4) {
+                t2(e4.target.result);
+              }, e3.onerror = function(e4) {
+                r3(e4.target.error);
+              }, e3.readAsArrayBuffer(n3);
+            }) : n3;
+          }).then(function(e3) {
+            var t2 = a.getTypeOf(e3);
+            return t2 ? ("arraybuffer" === t2 ? e3 = a.transformTo("uint8array", e3) : "string" === t2 && (s2 ? e3 = h.decode(e3) : n2 && true !== i2 && (e3 = (function(e4) {
+              return l(e4, o.uint8array ? new Uint8Array(e4.length) : new Array(e4.length));
+            })(e3))), e3) : u.Promise.reject(new Error("Can't read the data of '" + r2 + "'. Is it in a supported JavaScript type (String, Blob, ArrayBuffer, etc) ?"));
+          });
+        };
+      }, { "./base64": 1, "./external": 6, "./nodejsUtils": 14, "./support": 30, setimmediate: 54 }], 33: [function(e, t, r) {
+        "use strict";
+        var n = e("./reader/readerFor"), i = e("./utils"), s = e("./signature"), a = e("./zipEntry"), o = e("./support");
+        function h(e2) {
+          this.files = [], this.loadOptions = e2;
+        }
+        h.prototype = { checkSignature: function(e2) {
+          if (!this.reader.readAndCheckSignature(e2)) {
+            this.reader.index -= 4;
+            var t2 = this.reader.readString(4);
+            throw new Error("Corrupted zip or bug: unexpected signature (" + i.pretty(t2) + ", expected " + i.pretty(e2) + ")");
+          }
+        }, isSignature: function(e2, t2) {
+          var r2 = this.reader.index;
+          this.reader.setIndex(e2);
+          var n2 = this.reader.readString(4) === t2;
+          return this.reader.setIndex(r2), n2;
+        }, readBlockEndOfCentral: function() {
+          this.diskNumber = this.reader.readInt(2), this.diskWithCentralDirStart = this.reader.readInt(2), this.centralDirRecordsOnThisDisk = this.reader.readInt(2), this.centralDirRecords = this.reader.readInt(2), this.centralDirSize = this.reader.readInt(4), this.centralDirOffset = this.reader.readInt(4), this.zipCommentLength = this.reader.readInt(2);
+          var e2 = this.reader.readData(this.zipCommentLength), t2 = o.uint8array ? "uint8array" : "array", r2 = i.transformTo(t2, e2);
+          this.zipComment = this.loadOptions.decodeFileName(r2);
+        }, readBlockZip64EndOfCentral: function() {
+          this.zip64EndOfCentralSize = this.reader.readInt(8), this.reader.skip(4), this.diskNumber = this.reader.readInt(4), this.diskWithCentralDirStart = this.reader.readInt(4), this.centralDirRecordsOnThisDisk = this.reader.readInt(8), this.centralDirRecords = this.reader.readInt(8), this.centralDirSize = this.reader.readInt(8), this.centralDirOffset = this.reader.readInt(8), this.zip64ExtensibleData = {};
+          for (var e2, t2, r2, n2 = this.zip64EndOfCentralSize - 44; 0 < n2; ) e2 = this.reader.readInt(2), t2 = this.reader.readInt(4), r2 = this.reader.readData(t2), this.zip64ExtensibleData[e2] = { id: e2, length: t2, value: r2 };
+        }, readBlockZip64EndOfCentralLocator: function() {
+          if (this.diskWithZip64CentralDirStart = this.reader.readInt(4), this.relativeOffsetEndOfZip64CentralDir = this.reader.readInt(8), this.disksCount = this.reader.readInt(4), 1 < this.disksCount) throw new Error("Multi-volumes zip are not supported");
+        }, readLocalFiles: function() {
+          var e2, t2;
+          for (e2 = 0; e2 < this.files.length; e2++) t2 = this.files[e2], this.reader.setIndex(t2.localHeaderOffset), this.checkSignature(s.LOCAL_FILE_HEADER), t2.readLocalPart(this.reader), t2.handleUTF8(), t2.processAttributes();
+        }, readCentralDir: function() {
+          var e2;
+          for (this.reader.setIndex(this.centralDirOffset); this.reader.readAndCheckSignature(s.CENTRAL_FILE_HEADER); ) (e2 = new a({ zip64: this.zip64 }, this.loadOptions)).readCentralPart(this.reader), this.files.push(e2);
+          if (this.centralDirRecords !== this.files.length && 0 !== this.centralDirRecords && 0 === this.files.length) throw new Error("Corrupted zip or bug: expected " + this.centralDirRecords + " records in central dir, got " + this.files.length);
+        }, readEndOfCentral: function() {
+          var e2 = this.reader.lastIndexOfSignature(s.CENTRAL_DIRECTORY_END);
+          if (e2 < 0) throw !this.isSignature(0, s.LOCAL_FILE_HEADER) ? new Error("Can't find end of central directory : is this a zip file ? If it is, see https://stuk.github.io/jszip/documentation/howto/read_zip.html") : new Error("Corrupted zip: can't find end of central directory");
+          this.reader.setIndex(e2);
+          var t2 = e2;
+          if (this.checkSignature(s.CENTRAL_DIRECTORY_END), this.readBlockEndOfCentral(), this.diskNumber === i.MAX_VALUE_16BITS || this.diskWithCentralDirStart === i.MAX_VALUE_16BITS || this.centralDirRecordsOnThisDisk === i.MAX_VALUE_16BITS || this.centralDirRecords === i.MAX_VALUE_16BITS || this.centralDirSize === i.MAX_VALUE_32BITS || this.centralDirOffset === i.MAX_VALUE_32BITS) {
+            if (this.zip64 = true, (e2 = this.reader.lastIndexOfSignature(s.ZIP64_CENTRAL_DIRECTORY_LOCATOR)) < 0) throw new Error("Corrupted zip: can't find the ZIP64 end of central directory locator");
+            if (this.reader.setIndex(e2), this.checkSignature(s.ZIP64_CENTRAL_DIRECTORY_LOCATOR), this.readBlockZip64EndOfCentralLocator(), !this.isSignature(this.relativeOffsetEndOfZip64CentralDir, s.ZIP64_CENTRAL_DIRECTORY_END) && (this.relativeOffsetEndOfZip64CentralDir = this.reader.lastIndexOfSignature(s.ZIP64_CENTRAL_DIRECTORY_END), this.relativeOffsetEndOfZip64CentralDir < 0)) throw new Error("Corrupted zip: can't find the ZIP64 end of central directory");
+            this.reader.setIndex(this.relativeOffsetEndOfZip64CentralDir), this.checkSignature(s.ZIP64_CENTRAL_DIRECTORY_END), this.readBlockZip64EndOfCentral();
+          }
+          var r2 = this.centralDirOffset + this.centralDirSize;
+          this.zip64 && (r2 += 20, r2 += 12 + this.zip64EndOfCentralSize);
+          var n2 = t2 - r2;
+          if (0 < n2) this.isSignature(t2, s.CENTRAL_FILE_HEADER) || (this.reader.zero = n2);
+          else if (n2 < 0) throw new Error("Corrupted zip: missing " + Math.abs(n2) + " bytes.");
+        }, prepareReader: function(e2) {
+          this.reader = n(e2);
+        }, load: function(e2) {
+          this.prepareReader(e2), this.readEndOfCentral(), this.readCentralDir(), this.readLocalFiles();
+        } }, t.exports = h;
+      }, { "./reader/readerFor": 22, "./signature": 23, "./support": 30, "./utils": 32, "./zipEntry": 34 }], 34: [function(e, t, r) {
+        "use strict";
+        var n = e("./reader/readerFor"), s = e("./utils"), i = e("./compressedObject"), a = e("./crc32"), o = e("./utf8"), h = e("./compressions"), u = e("./support");
+        function l(e2, t2) {
+          this.options = e2, this.loadOptions = t2;
+        }
+        l.prototype = { isEncrypted: function() {
+          return 1 == (1 & this.bitFlag);
+        }, useUTF8: function() {
+          return 2048 == (2048 & this.bitFlag);
+        }, readLocalPart: function(e2) {
+          var t2, r2;
+          if (e2.skip(22), this.fileNameLength = e2.readInt(2), r2 = e2.readInt(2), this.fileName = e2.readData(this.fileNameLength), e2.skip(r2), -1 === this.compressedSize || -1 === this.uncompressedSize) throw new Error("Bug or corrupted zip : didn't get enough information from the central directory (compressedSize === -1 || uncompressedSize === -1)");
+          if (null === (t2 = (function(e3) {
+            for (var t3 in h) if (Object.prototype.hasOwnProperty.call(h, t3) && h[t3].magic === e3) return h[t3];
+            return null;
+          })(this.compressionMethod))) throw new Error("Corrupted zip : compression " + s.pretty(this.compressionMethod) + " unknown (inner file : " + s.transformTo("string", this.fileName) + ")");
+          this.decompressed = new i(this.compressedSize, this.uncompressedSize, this.crc32, t2, e2.readData(this.compressedSize));
+        }, readCentralPart: function(e2) {
+          this.versionMadeBy = e2.readInt(2), e2.skip(2), this.bitFlag = e2.readInt(2), this.compressionMethod = e2.readString(2), this.date = e2.readDate(), this.crc32 = e2.readInt(4), this.compressedSize = e2.readInt(4), this.uncompressedSize = e2.readInt(4);
+          var t2 = e2.readInt(2);
+          if (this.extraFieldsLength = e2.readInt(2), this.fileCommentLength = e2.readInt(2), this.diskNumberStart = e2.readInt(2), this.internalFileAttributes = e2.readInt(2), this.externalFileAttributes = e2.readInt(4), this.localHeaderOffset = e2.readInt(4), this.isEncrypted()) throw new Error("Encrypted zip are not supported");
+          e2.skip(t2), this.readExtraFields(e2), this.parseZIP64ExtraField(e2), this.fileComment = e2.readData(this.fileCommentLength);
+        }, processAttributes: function() {
+          this.unixPermissions = null, this.dosPermissions = null;
+          var e2 = this.versionMadeBy >> 8;
+          this.dir = !!(16 & this.externalFileAttributes), 0 == e2 && (this.dosPermissions = 63 & this.externalFileAttributes), 3 == e2 && (this.unixPermissions = this.externalFileAttributes >> 16 & 65535), this.dir || "/" !== this.fileNameStr.slice(-1) || (this.dir = true);
+        }, parseZIP64ExtraField: function() {
+          if (this.extraFields[1]) {
+            var e2 = n(this.extraFields[1].value);
+            this.uncompressedSize === s.MAX_VALUE_32BITS && (this.uncompressedSize = e2.readInt(8)), this.compressedSize === s.MAX_VALUE_32BITS && (this.compressedSize = e2.readInt(8)), this.localHeaderOffset === s.MAX_VALUE_32BITS && (this.localHeaderOffset = e2.readInt(8)), this.diskNumberStart === s.MAX_VALUE_32BITS && (this.diskNumberStart = e2.readInt(4));
+          }
+        }, readExtraFields: function(e2) {
+          var t2, r2, n2, i2 = e2.index + this.extraFieldsLength;
+          for (this.extraFields || (this.extraFields = {}); e2.index + 4 < i2; ) t2 = e2.readInt(2), r2 = e2.readInt(2), n2 = e2.readData(r2), this.extraFields[t2] = { id: t2, length: r2, value: n2 };
+          e2.setIndex(i2);
+        }, handleUTF8: function() {
+          var e2 = u.uint8array ? "uint8array" : "array";
+          if (this.useUTF8()) this.fileNameStr = o.utf8decode(this.fileName), this.fileCommentStr = o.utf8decode(this.fileComment);
+          else {
+            var t2 = this.findExtraFieldUnicodePath();
+            if (null !== t2) this.fileNameStr = t2;
+            else {
+              var r2 = s.transformTo(e2, this.fileName);
+              this.fileNameStr = this.loadOptions.decodeFileName(r2);
+            }
+            var n2 = this.findExtraFieldUnicodeComment();
+            if (null !== n2) this.fileCommentStr = n2;
+            else {
+              var i2 = s.transformTo(e2, this.fileComment);
+              this.fileCommentStr = this.loadOptions.decodeFileName(i2);
+            }
+          }
+        }, findExtraFieldUnicodePath: function() {
+          var e2 = this.extraFields[28789];
+          if (e2) {
+            var t2 = n(e2.value);
+            return 1 !== t2.readInt(1) ? null : a(this.fileName) !== t2.readInt(4) ? null : o.utf8decode(t2.readData(e2.length - 5));
+          }
+          return null;
+        }, findExtraFieldUnicodeComment: function() {
+          var e2 = this.extraFields[25461];
+          if (e2) {
+            var t2 = n(e2.value);
+            return 1 !== t2.readInt(1) ? null : a(this.fileComment) !== t2.readInt(4) ? null : o.utf8decode(t2.readData(e2.length - 5));
+          }
+          return null;
+        } }, t.exports = l;
+      }, { "./compressedObject": 2, "./compressions": 3, "./crc32": 4, "./reader/readerFor": 22, "./support": 30, "./utf8": 31, "./utils": 32 }], 35: [function(e, t, r) {
+        "use strict";
+        function n(e2, t2, r2) {
+          this.name = e2, this.dir = r2.dir, this.date = r2.date, this.comment = r2.comment, this.unixPermissions = r2.unixPermissions, this.dosPermissions = r2.dosPermissions, this._data = t2, this._dataBinary = r2.binary, this.options = { compression: r2.compression, compressionOptions: r2.compressionOptions };
+        }
+        var s = e("./stream/StreamHelper"), i = e("./stream/DataWorker"), a = e("./utf8"), o = e("./compressedObject"), h = e("./stream/GenericWorker");
+        n.prototype = { internalStream: function(e2) {
+          var t2 = null, r2 = "string";
+          try {
+            if (!e2) throw new Error("No output type specified.");
+            var n2 = "string" === (r2 = e2.toLowerCase()) || "text" === r2;
+            "binarystring" !== r2 && "text" !== r2 || (r2 = "string"), t2 = this._decompressWorker();
+            var i2 = !this._dataBinary;
+            i2 && !n2 && (t2 = t2.pipe(new a.Utf8EncodeWorker())), !i2 && n2 && (t2 = t2.pipe(new a.Utf8DecodeWorker()));
+          } catch (e3) {
+            (t2 = new h("error")).error(e3);
+          }
+          return new s(t2, r2, "");
+        }, async: function(e2, t2) {
+          return this.internalStream(e2).accumulate(t2);
+        }, nodeStream: function(e2, t2) {
+          return this.internalStream(e2 || "nodebuffer").toNodejsStream(t2);
+        }, _compressWorker: function(e2, t2) {
+          if (this._data instanceof o && this._data.compression.magic === e2.magic) return this._data.getCompressedWorker();
+          var r2 = this._decompressWorker();
+          return this._dataBinary || (r2 = r2.pipe(new a.Utf8EncodeWorker())), o.createWorkerFrom(r2, e2, t2);
+        }, _decompressWorker: function() {
+          return this._data instanceof o ? this._data.getContentWorker() : this._data instanceof h ? this._data : new i(this._data);
+        } };
+        for (var u = ["asText", "asBinary", "asNodeBuffer", "asUint8Array", "asArrayBuffer"], l = function() {
+          throw new Error("This method has been removed in JSZip 3.0, please check the upgrade guide.");
+        }, f = 0; f < u.length; f++) n.prototype[u[f]] = l;
+        t.exports = n;
+      }, { "./compressedObject": 2, "./stream/DataWorker": 27, "./stream/GenericWorker": 28, "./stream/StreamHelper": 29, "./utf8": 31 }], 36: [function(e, l, t) {
+        (function(t2) {
+          "use strict";
+          var r, n, e2 = t2.MutationObserver || t2.WebKitMutationObserver;
+          if (e2) {
+            var i = 0, s = new e2(u), a = t2.document.createTextNode("");
+            s.observe(a, { characterData: true }), r = function() {
+              a.data = i = ++i % 2;
+            };
+          } else if (t2.setImmediate || void 0 === t2.MessageChannel) r = "document" in t2 && "onreadystatechange" in t2.document.createElement("template") ? function() {
+            var e3 = t2.document.createElement("template");
+            e3.onreadystatechange = function() {
+              u(), e3.onreadystatechange = null, e3.parentNode.removeChild(e3), e3 = null;
+            }, t2.document.documentElement.appendChild(e3);
+          } : function() {
+            setTimeout(u, 0);
+          };
+          else {
+            var o = new t2.MessageChannel();
+            o.port1.onmessage = u, r = function() {
+              o.port2.postMessage(0);
+            };
+          }
+          var h = [];
+          function u() {
+            var e3, t3;
+            n = true;
+            for (var r2 = h.length; r2; ) {
+              for (t3 = h, h = [], e3 = -1; ++e3 < r2; ) t3[e3]();
+              r2 = h.length;
+            }
+            n = false;
+          }
+          l.exports = function(e3) {
+            1 !== h.push(e3) || n || r();
+          };
+        }).call(this, "undefined" != typeof global ? global : "undefined" != typeof self ? self : "undefined" != typeof window ? window : {});
+      }, {}], 37: [function(e, t, r) {
+        "use strict";
+        var i = e("immediate");
+        function u() {
+        }
+        var l = {}, s = ["REJECTED"], a = ["FULFILLED"], n = ["PENDING"];
+        function o(e2) {
+          if ("function" != typeof e2) throw new TypeError("resolver must be a function");
+          this.state = n, this.queue = [], this.outcome = void 0, e2 !== u && d(this, e2);
+        }
+        function h(e2, t2, r2) {
+          this.promise = e2, "function" == typeof t2 && (this.onFulfilled = t2, this.callFulfilled = this.otherCallFulfilled), "function" == typeof r2 && (this.onRejected = r2, this.callRejected = this.otherCallRejected);
+        }
+        function f(t2, r2, n2) {
+          i(function() {
+            var e2;
+            try {
+              e2 = r2(n2);
+            } catch (e3) {
+              return l.reject(t2, e3);
+            }
+            e2 === t2 ? l.reject(t2, new TypeError("Cannot resolve promise with itself")) : l.resolve(t2, e2);
+          });
+        }
+        function c(e2) {
+          var t2 = e2 && e2.then;
+          if (e2 && ("object" == typeof e2 || "function" == typeof e2) && "function" == typeof t2) return function() {
+            t2.apply(e2, arguments);
+          };
+        }
+        function d(t2, e2) {
+          var r2 = false;
+          function n2(e3) {
+            r2 || (r2 = true, l.reject(t2, e3));
+          }
+          function i2(e3) {
+            r2 || (r2 = true, l.resolve(t2, e3));
+          }
+          var s2 = p(function() {
+            e2(i2, n2);
+          });
+          "error" === s2.status && n2(s2.value);
+        }
+        function p(e2, t2) {
+          var r2 = {};
+          try {
+            r2.value = e2(t2), r2.status = "success";
+          } catch (e3) {
+            r2.status = "error", r2.value = e3;
+          }
+          return r2;
+        }
+        (t.exports = o).prototype.finally = function(t2) {
+          if ("function" != typeof t2) return this;
+          var r2 = this.constructor;
+          return this.then(function(e2) {
+            return r2.resolve(t2()).then(function() {
+              return e2;
+            });
+          }, function(e2) {
+            return r2.resolve(t2()).then(function() {
+              throw e2;
+            });
+          });
+        }, o.prototype.catch = function(e2) {
+          return this.then(null, e2);
+        }, o.prototype.then = function(e2, t2) {
+          if ("function" != typeof e2 && this.state === a || "function" != typeof t2 && this.state === s) return this;
+          var r2 = new this.constructor(u);
+          this.state !== n ? f(r2, this.state === a ? e2 : t2, this.outcome) : this.queue.push(new h(r2, e2, t2));
+          return r2;
+        }, h.prototype.callFulfilled = function(e2) {
+          l.resolve(this.promise, e2);
+        }, h.prototype.otherCallFulfilled = function(e2) {
+          f(this.promise, this.onFulfilled, e2);
+        }, h.prototype.callRejected = function(e2) {
+          l.reject(this.promise, e2);
+        }, h.prototype.otherCallRejected = function(e2) {
+          f(this.promise, this.onRejected, e2);
+        }, l.resolve = function(e2, t2) {
+          var r2 = p(c, t2);
+          if ("error" === r2.status) return l.reject(e2, r2.value);
+          var n2 = r2.value;
+          if (n2) d(e2, n2);
+          else {
+            e2.state = a, e2.outcome = t2;
+            for (var i2 = -1, s2 = e2.queue.length; ++i2 < s2; ) e2.queue[i2].callFulfilled(t2);
+          }
+          return e2;
+        }, l.reject = function(e2, t2) {
+          e2.state = s, e2.outcome = t2;
+          for (var r2 = -1, n2 = e2.queue.length; ++r2 < n2; ) e2.queue[r2].callRejected(t2);
+          return e2;
+        }, o.resolve = function(e2) {
+          if (e2 instanceof this) return e2;
+          return l.resolve(new this(u), e2);
+        }, o.reject = function(e2) {
+          var t2 = new this(u);
+          return l.reject(t2, e2);
+        }, o.all = function(e2) {
+          var r2 = this;
+          if ("[object Array]" !== Object.prototype.toString.call(e2)) return this.reject(new TypeError("must be an array"));
+          var n2 = e2.length, i2 = false;
+          if (!n2) return this.resolve([]);
+          var s2 = new Array(n2), a2 = 0, t2 = -1, o2 = new this(u);
+          for (; ++t2 < n2; ) h2(e2[t2], t2);
+          return o2;
+          function h2(e3, t3) {
+            r2.resolve(e3).then(function(e4) {
+              s2[t3] = e4, ++a2 !== n2 || i2 || (i2 = true, l.resolve(o2, s2));
+            }, function(e4) {
+              i2 || (i2 = true, l.reject(o2, e4));
+            });
+          }
+        }, o.race = function(e2) {
+          var t2 = this;
+          if ("[object Array]" !== Object.prototype.toString.call(e2)) return this.reject(new TypeError("must be an array"));
+          var r2 = e2.length, n2 = false;
+          if (!r2) return this.resolve([]);
+          var i2 = -1, s2 = new this(u);
+          for (; ++i2 < r2; ) a2 = e2[i2], t2.resolve(a2).then(function(e3) {
+            n2 || (n2 = true, l.resolve(s2, e3));
+          }, function(e3) {
+            n2 || (n2 = true, l.reject(s2, e3));
+          });
+          var a2;
+          return s2;
+        };
+      }, { immediate: 36 }], 38: [function(e, t, r) {
+        "use strict";
+        var n = {};
+        (0, e("./lib/utils/common").assign)(n, e("./lib/deflate"), e("./lib/inflate"), e("./lib/zlib/constants")), t.exports = n;
+      }, { "./lib/deflate": 39, "./lib/inflate": 40, "./lib/utils/common": 41, "./lib/zlib/constants": 44 }], 39: [function(e, t, r) {
+        "use strict";
+        var a = e("./zlib/deflate"), o = e("./utils/common"), h = e("./utils/strings"), i = e("./zlib/messages"), s = e("./zlib/zstream"), u = Object.prototype.toString, l = 0, f = -1, c = 0, d = 8;
+        function p(e2) {
+          if (!(this instanceof p)) return new p(e2);
+          this.options = o.assign({ level: f, method: d, chunkSize: 16384, windowBits: 15, memLevel: 8, strategy: c, to: "" }, e2 || {});
+          var t2 = this.options;
+          t2.raw && 0 < t2.windowBits ? t2.windowBits = -t2.windowBits : t2.gzip && 0 < t2.windowBits && t2.windowBits < 16 && (t2.windowBits += 16), this.err = 0, this.msg = "", this.ended = false, this.chunks = [], this.strm = new s(), this.strm.avail_out = 0;
+          var r2 = a.deflateInit2(this.strm, t2.level, t2.method, t2.windowBits, t2.memLevel, t2.strategy);
+          if (r2 !== l) throw new Error(i[r2]);
+          if (t2.header && a.deflateSetHeader(this.strm, t2.header), t2.dictionary) {
+            var n2;
+            if (n2 = "string" == typeof t2.dictionary ? h.string2buf(t2.dictionary) : "[object ArrayBuffer]" === u.call(t2.dictionary) ? new Uint8Array(t2.dictionary) : t2.dictionary, (r2 = a.deflateSetDictionary(this.strm, n2)) !== l) throw new Error(i[r2]);
+            this._dict_set = true;
+          }
+        }
+        function n(e2, t2) {
+          var r2 = new p(t2);
+          if (r2.push(e2, true), r2.err) throw r2.msg || i[r2.err];
+          return r2.result;
+        }
+        p.prototype.push = function(e2, t2) {
+          var r2, n2, i2 = this.strm, s2 = this.options.chunkSize;
+          if (this.ended) return false;
+          n2 = t2 === ~~t2 ? t2 : true === t2 ? 4 : 0, "string" == typeof e2 ? i2.input = h.string2buf(e2) : "[object ArrayBuffer]" === u.call(e2) ? i2.input = new Uint8Array(e2) : i2.input = e2, i2.next_in = 0, i2.avail_in = i2.input.length;
+          do {
+            if (0 === i2.avail_out && (i2.output = new o.Buf8(s2), i2.next_out = 0, i2.avail_out = s2), 1 !== (r2 = a.deflate(i2, n2)) && r2 !== l) return this.onEnd(r2), !(this.ended = true);
+            0 !== i2.avail_out && (0 !== i2.avail_in || 4 !== n2 && 2 !== n2) || ("string" === this.options.to ? this.onData(h.buf2binstring(o.shrinkBuf(i2.output, i2.next_out))) : this.onData(o.shrinkBuf(i2.output, i2.next_out)));
+          } while ((0 < i2.avail_in || 0 === i2.avail_out) && 1 !== r2);
+          return 4 === n2 ? (r2 = a.deflateEnd(this.strm), this.onEnd(r2), this.ended = true, r2 === l) : 2 !== n2 || (this.onEnd(l), !(i2.avail_out = 0));
+        }, p.prototype.onData = function(e2) {
+          this.chunks.push(e2);
+        }, p.prototype.onEnd = function(e2) {
+          e2 === l && ("string" === this.options.to ? this.result = this.chunks.join("") : this.result = o.flattenChunks(this.chunks)), this.chunks = [], this.err = e2, this.msg = this.strm.msg;
+        }, r.Deflate = p, r.deflate = n, r.deflateRaw = function(e2, t2) {
+          return (t2 = t2 || {}).raw = true, n(e2, t2);
+        }, r.gzip = function(e2, t2) {
+          return (t2 = t2 || {}).gzip = true, n(e2, t2);
+        };
+      }, { "./utils/common": 41, "./utils/strings": 42, "./zlib/deflate": 46, "./zlib/messages": 51, "./zlib/zstream": 53 }], 40: [function(e, t, r) {
+        "use strict";
+        var c = e("./zlib/inflate"), d = e("./utils/common"), p = e("./utils/strings"), m = e("./zlib/constants"), n = e("./zlib/messages"), i = e("./zlib/zstream"), s = e("./zlib/gzheader"), _ = Object.prototype.toString;
+        function a(e2) {
+          if (!(this instanceof a)) return new a(e2);
+          this.options = d.assign({ chunkSize: 16384, windowBits: 0, to: "" }, e2 || {});
+          var t2 = this.options;
+          t2.raw && 0 <= t2.windowBits && t2.windowBits < 16 && (t2.windowBits = -t2.windowBits, 0 === t2.windowBits && (t2.windowBits = -15)), !(0 <= t2.windowBits && t2.windowBits < 16) || e2 && e2.windowBits || (t2.windowBits += 32), 15 < t2.windowBits && t2.windowBits < 48 && 0 == (15 & t2.windowBits) && (t2.windowBits |= 15), this.err = 0, this.msg = "", this.ended = false, this.chunks = [], this.strm = new i(), this.strm.avail_out = 0;
+          var r2 = c.inflateInit2(this.strm, t2.windowBits);
+          if (r2 !== m.Z_OK) throw new Error(n[r2]);
+          this.header = new s(), c.inflateGetHeader(this.strm, this.header);
+        }
+        function o(e2, t2) {
+          var r2 = new a(t2);
+          if (r2.push(e2, true), r2.err) throw r2.msg || n[r2.err];
+          return r2.result;
+        }
+        a.prototype.push = function(e2, t2) {
+          var r2, n2, i2, s2, a2, o2, h = this.strm, u = this.options.chunkSize, l = this.options.dictionary, f = false;
+          if (this.ended) return false;
+          n2 = t2 === ~~t2 ? t2 : true === t2 ? m.Z_FINISH : m.Z_NO_FLUSH, "string" == typeof e2 ? h.input = p.binstring2buf(e2) : "[object ArrayBuffer]" === _.call(e2) ? h.input = new Uint8Array(e2) : h.input = e2, h.next_in = 0, h.avail_in = h.input.length;
+          do {
+            if (0 === h.avail_out && (h.output = new d.Buf8(u), h.next_out = 0, h.avail_out = u), (r2 = c.inflate(h, m.Z_NO_FLUSH)) === m.Z_NEED_DICT && l && (o2 = "string" == typeof l ? p.string2buf(l) : "[object ArrayBuffer]" === _.call(l) ? new Uint8Array(l) : l, r2 = c.inflateSetDictionary(this.strm, o2)), r2 === m.Z_BUF_ERROR && true === f && (r2 = m.Z_OK, f = false), r2 !== m.Z_STREAM_END && r2 !== m.Z_OK) return this.onEnd(r2), !(this.ended = true);
+            h.next_out && (0 !== h.avail_out && r2 !== m.Z_STREAM_END && (0 !== h.avail_in || n2 !== m.Z_FINISH && n2 !== m.Z_SYNC_FLUSH) || ("string" === this.options.to ? (i2 = p.utf8border(h.output, h.next_out), s2 = h.next_out - i2, a2 = p.buf2string(h.output, i2), h.next_out = s2, h.avail_out = u - s2, s2 && d.arraySet(h.output, h.output, i2, s2, 0), this.onData(a2)) : this.onData(d.shrinkBuf(h.output, h.next_out)))), 0 === h.avail_in && 0 === h.avail_out && (f = true);
+          } while ((0 < h.avail_in || 0 === h.avail_out) && r2 !== m.Z_STREAM_END);
+          return r2 === m.Z_STREAM_END && (n2 = m.Z_FINISH), n2 === m.Z_FINISH ? (r2 = c.inflateEnd(this.strm), this.onEnd(r2), this.ended = true, r2 === m.Z_OK) : n2 !== m.Z_SYNC_FLUSH || (this.onEnd(m.Z_OK), !(h.avail_out = 0));
+        }, a.prototype.onData = function(e2) {
+          this.chunks.push(e2);
+        }, a.prototype.onEnd = function(e2) {
+          e2 === m.Z_OK && ("string" === this.options.to ? this.result = this.chunks.join("") : this.result = d.flattenChunks(this.chunks)), this.chunks = [], this.err = e2, this.msg = this.strm.msg;
+        }, r.Inflate = a, r.inflate = o, r.inflateRaw = function(e2, t2) {
+          return (t2 = t2 || {}).raw = true, o(e2, t2);
+        }, r.ungzip = o;
+      }, { "./utils/common": 41, "./utils/strings": 42, "./zlib/constants": 44, "./zlib/gzheader": 47, "./zlib/inflate": 49, "./zlib/messages": 51, "./zlib/zstream": 53 }], 41: [function(e, t, r) {
+        "use strict";
+        var n = "undefined" != typeof Uint8Array && "undefined" != typeof Uint16Array && "undefined" != typeof Int32Array;
+        r.assign = function(e2) {
+          for (var t2 = Array.prototype.slice.call(arguments, 1); t2.length; ) {
+            var r2 = t2.shift();
+            if (r2) {
+              if ("object" != typeof r2) throw new TypeError(r2 + "must be non-object");
+              for (var n2 in r2) r2.hasOwnProperty(n2) && (e2[n2] = r2[n2]);
+            }
+          }
+          return e2;
+        }, r.shrinkBuf = function(e2, t2) {
+          return e2.length === t2 ? e2 : e2.subarray ? e2.subarray(0, t2) : (e2.length = t2, e2);
+        };
+        var i = { arraySet: function(e2, t2, r2, n2, i2) {
+          if (t2.subarray && e2.subarray) e2.set(t2.subarray(r2, r2 + n2), i2);
+          else for (var s2 = 0; s2 < n2; s2++) e2[i2 + s2] = t2[r2 + s2];
+        }, flattenChunks: function(e2) {
+          var t2, r2, n2, i2, s2, a;
+          for (t2 = n2 = 0, r2 = e2.length; t2 < r2; t2++) n2 += e2[t2].length;
+          for (a = new Uint8Array(n2), t2 = i2 = 0, r2 = e2.length; t2 < r2; t2++) s2 = e2[t2], a.set(s2, i2), i2 += s2.length;
+          return a;
+        } }, s = { arraySet: function(e2, t2, r2, n2, i2) {
+          for (var s2 = 0; s2 < n2; s2++) e2[i2 + s2] = t2[r2 + s2];
+        }, flattenChunks: function(e2) {
+          return [].concat.apply([], e2);
+        } };
+        r.setTyped = function(e2) {
+          e2 ? (r.Buf8 = Uint8Array, r.Buf16 = Uint16Array, r.Buf32 = Int32Array, r.assign(r, i)) : (r.Buf8 = Array, r.Buf16 = Array, r.Buf32 = Array, r.assign(r, s));
+        }, r.setTyped(n);
+      }, {}], 42: [function(e, t, r) {
+        "use strict";
+        var h = e("./common"), i = true, s = true;
+        try {
+          String.fromCharCode.apply(null, [0]);
+        } catch (e2) {
+          i = false;
+        }
+        try {
+          String.fromCharCode.apply(null, new Uint8Array(1));
+        } catch (e2) {
+          s = false;
+        }
+        for (var u = new h.Buf8(256), n = 0; n < 256; n++) u[n] = 252 <= n ? 6 : 248 <= n ? 5 : 240 <= n ? 4 : 224 <= n ? 3 : 192 <= n ? 2 : 1;
+        function l(e2, t2) {
+          if (t2 < 65537 && (e2.subarray && s || !e2.subarray && i)) return String.fromCharCode.apply(null, h.shrinkBuf(e2, t2));
+          for (var r2 = "", n2 = 0; n2 < t2; n2++) r2 += String.fromCharCode(e2[n2]);
+          return r2;
+        }
+        u[254] = u[254] = 1, r.string2buf = function(e2) {
+          var t2, r2, n2, i2, s2, a = e2.length, o = 0;
+          for (i2 = 0; i2 < a; i2++) 55296 == (64512 & (r2 = e2.charCodeAt(i2))) && i2 + 1 < a && 56320 == (64512 & (n2 = e2.charCodeAt(i2 + 1))) && (r2 = 65536 + (r2 - 55296 << 10) + (n2 - 56320), i2++), o += r2 < 128 ? 1 : r2 < 2048 ? 2 : r2 < 65536 ? 3 : 4;
+          for (t2 = new h.Buf8(o), i2 = s2 = 0; s2 < o; i2++) 55296 == (64512 & (r2 = e2.charCodeAt(i2))) && i2 + 1 < a && 56320 == (64512 & (n2 = e2.charCodeAt(i2 + 1))) && (r2 = 65536 + (r2 - 55296 << 10) + (n2 - 56320), i2++), r2 < 128 ? t2[s2++] = r2 : (r2 < 2048 ? t2[s2++] = 192 | r2 >>> 6 : (r2 < 65536 ? t2[s2++] = 224 | r2 >>> 12 : (t2[s2++] = 240 | r2 >>> 18, t2[s2++] = 128 | r2 >>> 12 & 63), t2[s2++] = 128 | r2 >>> 6 & 63), t2[s2++] = 128 | 63 & r2);
+          return t2;
+        }, r.buf2binstring = function(e2) {
+          return l(e2, e2.length);
+        }, r.binstring2buf = function(e2) {
+          for (var t2 = new h.Buf8(e2.length), r2 = 0, n2 = t2.length; r2 < n2; r2++) t2[r2] = e2.charCodeAt(r2);
+          return t2;
+        }, r.buf2string = function(e2, t2) {
+          var r2, n2, i2, s2, a = t2 || e2.length, o = new Array(2 * a);
+          for (r2 = n2 = 0; r2 < a; ) if ((i2 = e2[r2++]) < 128) o[n2++] = i2;
+          else if (4 < (s2 = u[i2])) o[n2++] = 65533, r2 += s2 - 1;
+          else {
+            for (i2 &= 2 === s2 ? 31 : 3 === s2 ? 15 : 7; 1 < s2 && r2 < a; ) i2 = i2 << 6 | 63 & e2[r2++], s2--;
+            1 < s2 ? o[n2++] = 65533 : i2 < 65536 ? o[n2++] = i2 : (i2 -= 65536, o[n2++] = 55296 | i2 >> 10 & 1023, o[n2++] = 56320 | 1023 & i2);
+          }
+          return l(o, n2);
+        }, r.utf8border = function(e2, t2) {
+          var r2;
+          for ((t2 = t2 || e2.length) > e2.length && (t2 = e2.length), r2 = t2 - 1; 0 <= r2 && 128 == (192 & e2[r2]); ) r2--;
+          return r2 < 0 ? t2 : 0 === r2 ? t2 : r2 + u[e2[r2]] > t2 ? r2 : t2;
+        };
+      }, { "./common": 41 }], 43: [function(e, t, r) {
+        "use strict";
+        t.exports = function(e2, t2, r2, n) {
+          for (var i = 65535 & e2 | 0, s = e2 >>> 16 & 65535 | 0, a = 0; 0 !== r2; ) {
+            for (r2 -= a = 2e3 < r2 ? 2e3 : r2; s = s + (i = i + t2[n++] | 0) | 0, --a; ) ;
+            i %= 65521, s %= 65521;
+          }
+          return i | s << 16 | 0;
+        };
+      }, {}], 44: [function(e, t, r) {
+        "use strict";
+        t.exports = { Z_NO_FLUSH: 0, Z_PARTIAL_FLUSH: 1, Z_SYNC_FLUSH: 2, Z_FULL_FLUSH: 3, Z_FINISH: 4, Z_BLOCK: 5, Z_TREES: 6, Z_OK: 0, Z_STREAM_END: 1, Z_NEED_DICT: 2, Z_ERRNO: -1, Z_STREAM_ERROR: -2, Z_DATA_ERROR: -3, Z_BUF_ERROR: -5, Z_NO_COMPRESSION: 0, Z_BEST_SPEED: 1, Z_BEST_COMPRESSION: 9, Z_DEFAULT_COMPRESSION: -1, Z_FILTERED: 1, Z_HUFFMAN_ONLY: 2, Z_RLE: 3, Z_FIXED: 4, Z_DEFAULT_STRATEGY: 0, Z_BINARY: 0, Z_TEXT: 1, Z_UNKNOWN: 2, Z_DEFLATED: 8 };
+      }, {}], 45: [function(e, t, r) {
+        "use strict";
+        var o = (function() {
+          for (var e2, t2 = [], r2 = 0; r2 < 256; r2++) {
+            e2 = r2;
+            for (var n = 0; n < 8; n++) e2 = 1 & e2 ? 3988292384 ^ e2 >>> 1 : e2 >>> 1;
+            t2[r2] = e2;
+          }
+          return t2;
+        })();
+        t.exports = function(e2, t2, r2, n) {
+          var i = o, s = n + r2;
+          e2 ^= -1;
+          for (var a = n; a < s; a++) e2 = e2 >>> 8 ^ i[255 & (e2 ^ t2[a])];
+          return -1 ^ e2;
+        };
+      }, {}], 46: [function(e, t, r) {
+        "use strict";
+        var h, c = e("../utils/common"), u = e("./trees"), d = e("./adler32"), p = e("./crc32"), n = e("./messages"), l = 0, f = 4, m = 0, _ = -2, g = -1, b = 4, i = 2, v = 8, y = 9, s = 286, a = 30, o = 19, w = 2 * s + 1, k = 15, x = 3, S = 258, z = S + x + 1, C = 42, E = 113, A = 1, I = 2, O = 3, B = 4;
+        function R(e2, t2) {
+          return e2.msg = n[t2], t2;
+        }
+        function T(e2) {
+          return (e2 << 1) - (4 < e2 ? 9 : 0);
+        }
+        function D(e2) {
+          for (var t2 = e2.length; 0 <= --t2; ) e2[t2] = 0;
+        }
+        function F(e2) {
+          var t2 = e2.state, r2 = t2.pending;
+          r2 > e2.avail_out && (r2 = e2.avail_out), 0 !== r2 && (c.arraySet(e2.output, t2.pending_buf, t2.pending_out, r2, e2.next_out), e2.next_out += r2, t2.pending_out += r2, e2.total_out += r2, e2.avail_out -= r2, t2.pending -= r2, 0 === t2.pending && (t2.pending_out = 0));
+        }
+        function N(e2, t2) {
+          u._tr_flush_block(e2, 0 <= e2.block_start ? e2.block_start : -1, e2.strstart - e2.block_start, t2), e2.block_start = e2.strstart, F(e2.strm);
+        }
+        function U(e2, t2) {
+          e2.pending_buf[e2.pending++] = t2;
+        }
+        function P(e2, t2) {
+          e2.pending_buf[e2.pending++] = t2 >>> 8 & 255, e2.pending_buf[e2.pending++] = 255 & t2;
+        }
+        function L(e2, t2) {
+          var r2, n2, i2 = e2.max_chain_length, s2 = e2.strstart, a2 = e2.prev_length, o2 = e2.nice_match, h2 = e2.strstart > e2.w_size - z ? e2.strstart - (e2.w_size - z) : 0, u2 = e2.window, l2 = e2.w_mask, f2 = e2.prev, c2 = e2.strstart + S, d2 = u2[s2 + a2 - 1], p2 = u2[s2 + a2];
+          e2.prev_length >= e2.good_match && (i2 >>= 2), o2 > e2.lookahead && (o2 = e2.lookahead);
+          do {
+            if (u2[(r2 = t2) + a2] === p2 && u2[r2 + a2 - 1] === d2 && u2[r2] === u2[s2] && u2[++r2] === u2[s2 + 1]) {
+              s2 += 2, r2++;
+              do {
+              } while (u2[++s2] === u2[++r2] && u2[++s2] === u2[++r2] && u2[++s2] === u2[++r2] && u2[++s2] === u2[++r2] && u2[++s2] === u2[++r2] && u2[++s2] === u2[++r2] && u2[++s2] === u2[++r2] && u2[++s2] === u2[++r2] && s2 < c2);
+              if (n2 = S - (c2 - s2), s2 = c2 - S, a2 < n2) {
+                if (e2.match_start = t2, o2 <= (a2 = n2)) break;
+                d2 = u2[s2 + a2 - 1], p2 = u2[s2 + a2];
+              }
+            }
+          } while ((t2 = f2[t2 & l2]) > h2 && 0 != --i2);
+          return a2 <= e2.lookahead ? a2 : e2.lookahead;
+        }
+        function j(e2) {
+          var t2, r2, n2, i2, s2, a2, o2, h2, u2, l2, f2 = e2.w_size;
+          do {
+            if (i2 = e2.window_size - e2.lookahead - e2.strstart, e2.strstart >= f2 + (f2 - z)) {
+              for (c.arraySet(e2.window, e2.window, f2, f2, 0), e2.match_start -= f2, e2.strstart -= f2, e2.block_start -= f2, t2 = r2 = e2.hash_size; n2 = e2.head[--t2], e2.head[t2] = f2 <= n2 ? n2 - f2 : 0, --r2; ) ;
+              for (t2 = r2 = f2; n2 = e2.prev[--t2], e2.prev[t2] = f2 <= n2 ? n2 - f2 : 0, --r2; ) ;
+              i2 += f2;
+            }
+            if (0 === e2.strm.avail_in) break;
+            if (a2 = e2.strm, o2 = e2.window, h2 = e2.strstart + e2.lookahead, u2 = i2, l2 = void 0, l2 = a2.avail_in, u2 < l2 && (l2 = u2), r2 = 0 === l2 ? 0 : (a2.avail_in -= l2, c.arraySet(o2, a2.input, a2.next_in, l2, h2), 1 === a2.state.wrap ? a2.adler = d(a2.adler, o2, l2, h2) : 2 === a2.state.wrap && (a2.adler = p(a2.adler, o2, l2, h2)), a2.next_in += l2, a2.total_in += l2, l2), e2.lookahead += r2, e2.lookahead + e2.insert >= x) for (s2 = e2.strstart - e2.insert, e2.ins_h = e2.window[s2], e2.ins_h = (e2.ins_h << e2.hash_shift ^ e2.window[s2 + 1]) & e2.hash_mask; e2.insert && (e2.ins_h = (e2.ins_h << e2.hash_shift ^ e2.window[s2 + x - 1]) & e2.hash_mask, e2.prev[s2 & e2.w_mask] = e2.head[e2.ins_h], e2.head[e2.ins_h] = s2, s2++, e2.insert--, !(e2.lookahead + e2.insert < x)); ) ;
+          } while (e2.lookahead < z && 0 !== e2.strm.avail_in);
+        }
+        function Z(e2, t2) {
+          for (var r2, n2; ; ) {
+            if (e2.lookahead < z) {
+              if (j(e2), e2.lookahead < z && t2 === l) return A;
+              if (0 === e2.lookahead) break;
+            }
+            if (r2 = 0, e2.lookahead >= x && (e2.ins_h = (e2.ins_h << e2.hash_shift ^ e2.window[e2.strstart + x - 1]) & e2.hash_mask, r2 = e2.prev[e2.strstart & e2.w_mask] = e2.head[e2.ins_h], e2.head[e2.ins_h] = e2.strstart), 0 !== r2 && e2.strstart - r2 <= e2.w_size - z && (e2.match_length = L(e2, r2)), e2.match_length >= x) if (n2 = u._tr_tally(e2, e2.strstart - e2.match_start, e2.match_length - x), e2.lookahead -= e2.match_length, e2.match_length <= e2.max_lazy_match && e2.lookahead >= x) {
+              for (e2.match_length--; e2.strstart++, e2.ins_h = (e2.ins_h << e2.hash_shift ^ e2.window[e2.strstart + x - 1]) & e2.hash_mask, r2 = e2.prev[e2.strstart & e2.w_mask] = e2.head[e2.ins_h], e2.head[e2.ins_h] = e2.strstart, 0 != --e2.match_length; ) ;
+              e2.strstart++;
+            } else e2.strstart += e2.match_length, e2.match_length = 0, e2.ins_h = e2.window[e2.strstart], e2.ins_h = (e2.ins_h << e2.hash_shift ^ e2.window[e2.strstart + 1]) & e2.hash_mask;
+            else n2 = u._tr_tally(e2, 0, e2.window[e2.strstart]), e2.lookahead--, e2.strstart++;
+            if (n2 && (N(e2, false), 0 === e2.strm.avail_out)) return A;
+          }
+          return e2.insert = e2.strstart < x - 1 ? e2.strstart : x - 1, t2 === f ? (N(e2, true), 0 === e2.strm.avail_out ? O : B) : e2.last_lit && (N(e2, false), 0 === e2.strm.avail_out) ? A : I;
+        }
+        function W(e2, t2) {
+          for (var r2, n2, i2; ; ) {
+            if (e2.lookahead < z) {
+              if (j(e2), e2.lookahead < z && t2 === l) return A;
+              if (0 === e2.lookahead) break;
+            }
+            if (r2 = 0, e2.lookahead >= x && (e2.ins_h = (e2.ins_h << e2.hash_shift ^ e2.window[e2.strstart + x - 1]) & e2.hash_mask, r2 = e2.prev[e2.strstart & e2.w_mask] = e2.head[e2.ins_h], e2.head[e2.ins_h] = e2.strstart), e2.prev_length = e2.match_length, e2.prev_match = e2.match_start, e2.match_length = x - 1, 0 !== r2 && e2.prev_length < e2.max_lazy_match && e2.strstart - r2 <= e2.w_size - z && (e2.match_length = L(e2, r2), e2.match_length <= 5 && (1 === e2.strategy || e2.match_length === x && 4096 < e2.strstart - e2.match_start) && (e2.match_length = x - 1)), e2.prev_length >= x && e2.match_length <= e2.prev_length) {
+              for (i2 = e2.strstart + e2.lookahead - x, n2 = u._tr_tally(e2, e2.strstart - 1 - e2.prev_match, e2.prev_length - x), e2.lookahead -= e2.prev_length - 1, e2.prev_length -= 2; ++e2.strstart <= i2 && (e2.ins_h = (e2.ins_h << e2.hash_shift ^ e2.window[e2.strstart + x - 1]) & e2.hash_mask, r2 = e2.prev[e2.strstart & e2.w_mask] = e2.head[e2.ins_h], e2.head[e2.ins_h] = e2.strstart), 0 != --e2.prev_length; ) ;
+              if (e2.match_available = 0, e2.match_length = x - 1, e2.strstart++, n2 && (N(e2, false), 0 === e2.strm.avail_out)) return A;
+            } else if (e2.match_available) {
+              if ((n2 = u._tr_tally(e2, 0, e2.window[e2.strstart - 1])) && N(e2, false), e2.strstart++, e2.lookahead--, 0 === e2.strm.avail_out) return A;
+            } else e2.match_available = 1, e2.strstart++, e2.lookahead--;
+          }
+          return e2.match_available && (n2 = u._tr_tally(e2, 0, e2.window[e2.strstart - 1]), e2.match_available = 0), e2.insert = e2.strstart < x - 1 ? e2.strstart : x - 1, t2 === f ? (N(e2, true), 0 === e2.strm.avail_out ? O : B) : e2.last_lit && (N(e2, false), 0 === e2.strm.avail_out) ? A : I;
+        }
+        function M(e2, t2, r2, n2, i2) {
+          this.good_length = e2, this.max_lazy = t2, this.nice_length = r2, this.max_chain = n2, this.func = i2;
+        }
+        function H() {
+          this.strm = null, this.status = 0, this.pending_buf = null, this.pending_buf_size = 0, this.pending_out = 0, this.pending = 0, this.wrap = 0, this.gzhead = null, this.gzindex = 0, this.method = v, this.last_flush = -1, this.w_size = 0, this.w_bits = 0, this.w_mask = 0, this.window = null, this.window_size = 0, this.prev = null, this.head = null, this.ins_h = 0, this.hash_size = 0, this.hash_bits = 0, this.hash_mask = 0, this.hash_shift = 0, this.block_start = 0, this.match_length = 0, this.prev_match = 0, this.match_available = 0, this.strstart = 0, this.match_start = 0, this.lookahead = 0, this.prev_length = 0, this.max_chain_length = 0, this.max_lazy_match = 0, this.level = 0, this.strategy = 0, this.good_match = 0, this.nice_match = 0, this.dyn_ltree = new c.Buf16(2 * w), this.dyn_dtree = new c.Buf16(2 * (2 * a + 1)), this.bl_tree = new c.Buf16(2 * (2 * o + 1)), D(this.dyn_ltree), D(this.dyn_dtree), D(this.bl_tree), this.l_desc = null, this.d_desc = null, this.bl_desc = null, this.bl_count = new c.Buf16(k + 1), this.heap = new c.Buf16(2 * s + 1), D(this.heap), this.heap_len = 0, this.heap_max = 0, this.depth = new c.Buf16(2 * s + 1), D(this.depth), this.l_buf = 0, this.lit_bufsize = 0, this.last_lit = 0, this.d_buf = 0, this.opt_len = 0, this.static_len = 0, this.matches = 0, this.insert = 0, this.bi_buf = 0, this.bi_valid = 0;
+        }
+        function G(e2) {
+          var t2;
+          return e2 && e2.state ? (e2.total_in = e2.total_out = 0, e2.data_type = i, (t2 = e2.state).pending = 0, t2.pending_out = 0, t2.wrap < 0 && (t2.wrap = -t2.wrap), t2.status = t2.wrap ? C : E, e2.adler = 2 === t2.wrap ? 0 : 1, t2.last_flush = l, u._tr_init(t2), m) : R(e2, _);
+        }
+        function K(e2) {
+          var t2 = G(e2);
+          return t2 === m && (function(e3) {
+            e3.window_size = 2 * e3.w_size, D(e3.head), e3.max_lazy_match = h[e3.level].max_lazy, e3.good_match = h[e3.level].good_length, e3.nice_match = h[e3.level].nice_length, e3.max_chain_length = h[e3.level].max_chain, e3.strstart = 0, e3.block_start = 0, e3.lookahead = 0, e3.insert = 0, e3.match_length = e3.prev_length = x - 1, e3.match_available = 0, e3.ins_h = 0;
+          })(e2.state), t2;
+        }
+        function Y(e2, t2, r2, n2, i2, s2) {
+          if (!e2) return _;
+          var a2 = 1;
+          if (t2 === g && (t2 = 6), n2 < 0 ? (a2 = 0, n2 = -n2) : 15 < n2 && (a2 = 2, n2 -= 16), i2 < 1 || y < i2 || r2 !== v || n2 < 8 || 15 < n2 || t2 < 0 || 9 < t2 || s2 < 0 || b < s2) return R(e2, _);
+          8 === n2 && (n2 = 9);
+          var o2 = new H();
+          return (e2.state = o2).strm = e2, o2.wrap = a2, o2.gzhead = null, o2.w_bits = n2, o2.w_size = 1 << o2.w_bits, o2.w_mask = o2.w_size - 1, o2.hash_bits = i2 + 7, o2.hash_size = 1 << o2.hash_bits, o2.hash_mask = o2.hash_size - 1, o2.hash_shift = ~~((o2.hash_bits + x - 1) / x), o2.window = new c.Buf8(2 * o2.w_size), o2.head = new c.Buf16(o2.hash_size), o2.prev = new c.Buf16(o2.w_size), o2.lit_bufsize = 1 << i2 + 6, o2.pending_buf_size = 4 * o2.lit_bufsize, o2.pending_buf = new c.Buf8(o2.pending_buf_size), o2.d_buf = 1 * o2.lit_bufsize, o2.l_buf = 3 * o2.lit_bufsize, o2.level = t2, o2.strategy = s2, o2.method = r2, K(e2);
+        }
+        h = [new M(0, 0, 0, 0, function(e2, t2) {
+          var r2 = 65535;
+          for (r2 > e2.pending_buf_size - 5 && (r2 = e2.pending_buf_size - 5); ; ) {
+            if (e2.lookahead <= 1) {
+              if (j(e2), 0 === e2.lookahead && t2 === l) return A;
+              if (0 === e2.lookahead) break;
+            }
+            e2.strstart += e2.lookahead, e2.lookahead = 0;
+            var n2 = e2.block_start + r2;
+            if ((0 === e2.strstart || e2.strstart >= n2) && (e2.lookahead = e2.strstart - n2, e2.strstart = n2, N(e2, false), 0 === e2.strm.avail_out)) return A;
+            if (e2.strstart - e2.block_start >= e2.w_size - z && (N(e2, false), 0 === e2.strm.avail_out)) return A;
+          }
+          return e2.insert = 0, t2 === f ? (N(e2, true), 0 === e2.strm.avail_out ? O : B) : (e2.strstart > e2.block_start && (N(e2, false), e2.strm.avail_out), A);
+        }), new M(4, 4, 8, 4, Z), new M(4, 5, 16, 8, Z), new M(4, 6, 32, 32, Z), new M(4, 4, 16, 16, W), new M(8, 16, 32, 32, W), new M(8, 16, 128, 128, W), new M(8, 32, 128, 256, W), new M(32, 128, 258, 1024, W), new M(32, 258, 258, 4096, W)], r.deflateInit = function(e2, t2) {
+          return Y(e2, t2, v, 15, 8, 0);
+        }, r.deflateInit2 = Y, r.deflateReset = K, r.deflateResetKeep = G, r.deflateSetHeader = function(e2, t2) {
+          return e2 && e2.state ? 2 !== e2.state.wrap ? _ : (e2.state.gzhead = t2, m) : _;
+        }, r.deflate = function(e2, t2) {
+          var r2, n2, i2, s2;
+          if (!e2 || !e2.state || 5 < t2 || t2 < 0) return e2 ? R(e2, _) : _;
+          if (n2 = e2.state, !e2.output || !e2.input && 0 !== e2.avail_in || 666 === n2.status && t2 !== f) return R(e2, 0 === e2.avail_out ? -5 : _);
+          if (n2.strm = e2, r2 = n2.last_flush, n2.last_flush = t2, n2.status === C) if (2 === n2.wrap) e2.adler = 0, U(n2, 31), U(n2, 139), U(n2, 8), n2.gzhead ? (U(n2, (n2.gzhead.text ? 1 : 0) + (n2.gzhead.hcrc ? 2 : 0) + (n2.gzhead.extra ? 4 : 0) + (n2.gzhead.name ? 8 : 0) + (n2.gzhead.comment ? 16 : 0)), U(n2, 255 & n2.gzhead.time), U(n2, n2.gzhead.time >> 8 & 255), U(n2, n2.gzhead.time >> 16 & 255), U(n2, n2.gzhead.time >> 24 & 255), U(n2, 9 === n2.level ? 2 : 2 <= n2.strategy || n2.level < 2 ? 4 : 0), U(n2, 255 & n2.gzhead.os), n2.gzhead.extra && n2.gzhead.extra.length && (U(n2, 255 & n2.gzhead.extra.length), U(n2, n2.gzhead.extra.length >> 8 & 255)), n2.gzhead.hcrc && (e2.adler = p(e2.adler, n2.pending_buf, n2.pending, 0)), n2.gzindex = 0, n2.status = 69) : (U(n2, 0), U(n2, 0), U(n2, 0), U(n2, 0), U(n2, 0), U(n2, 9 === n2.level ? 2 : 2 <= n2.strategy || n2.level < 2 ? 4 : 0), U(n2, 3), n2.status = E);
+          else {
+            var a2 = v + (n2.w_bits - 8 << 4) << 8;
+            a2 |= (2 <= n2.strategy || n2.level < 2 ? 0 : n2.level < 6 ? 1 : 6 === n2.level ? 2 : 3) << 6, 0 !== n2.strstart && (a2 |= 32), a2 += 31 - a2 % 31, n2.status = E, P(n2, a2), 0 !== n2.strstart && (P(n2, e2.adler >>> 16), P(n2, 65535 & e2.adler)), e2.adler = 1;
+          }
+          if (69 === n2.status) if (n2.gzhead.extra) {
+            for (i2 = n2.pending; n2.gzindex < (65535 & n2.gzhead.extra.length) && (n2.pending !== n2.pending_buf_size || (n2.gzhead.hcrc && n2.pending > i2 && (e2.adler = p(e2.adler, n2.pending_buf, n2.pending - i2, i2)), F(e2), i2 = n2.pending, n2.pending !== n2.pending_buf_size)); ) U(n2, 255 & n2.gzhead.extra[n2.gzindex]), n2.gzindex++;
+            n2.gzhead.hcrc && n2.pending > i2 && (e2.adler = p(e2.adler, n2.pending_buf, n2.pending - i2, i2)), n2.gzindex === n2.gzhead.extra.length && (n2.gzindex = 0, n2.status = 73);
+          } else n2.status = 73;
+          if (73 === n2.status) if (n2.gzhead.name) {
+            i2 = n2.pending;
+            do {
+              if (n2.pending === n2.pending_buf_size && (n2.gzhead.hcrc && n2.pending > i2 && (e2.adler = p(e2.adler, n2.pending_buf, n2.pending - i2, i2)), F(e2), i2 = n2.pending, n2.pending === n2.pending_buf_size)) {
+                s2 = 1;
+                break;
+              }
+              s2 = n2.gzindex < n2.gzhead.name.length ? 255 & n2.gzhead.name.charCodeAt(n2.gzindex++) : 0, U(n2, s2);
+            } while (0 !== s2);
+            n2.gzhead.hcrc && n2.pending > i2 && (e2.adler = p(e2.adler, n2.pending_buf, n2.pending - i2, i2)), 0 === s2 && (n2.gzindex = 0, n2.status = 91);
+          } else n2.status = 91;
+          if (91 === n2.status) if (n2.gzhead.comment) {
+            i2 = n2.pending;
+            do {
+              if (n2.pending === n2.pending_buf_size && (n2.gzhead.hcrc && n2.pending > i2 && (e2.adler = p(e2.adler, n2.pending_buf, n2.pending - i2, i2)), F(e2), i2 = n2.pending, n2.pending === n2.pending_buf_size)) {
+                s2 = 1;
+                break;
+              }
+              s2 = n2.gzindex < n2.gzhead.comment.length ? 255 & n2.gzhead.comment.charCodeAt(n2.gzindex++) : 0, U(n2, s2);
+            } while (0 !== s2);
+            n2.gzhead.hcrc && n2.pending > i2 && (e2.adler = p(e2.adler, n2.pending_buf, n2.pending - i2, i2)), 0 === s2 && (n2.status = 103);
+          } else n2.status = 103;
+          if (103 === n2.status && (n2.gzhead.hcrc ? (n2.pending + 2 > n2.pending_buf_size && F(e2), n2.pending + 2 <= n2.pending_buf_size && (U(n2, 255 & e2.adler), U(n2, e2.adler >> 8 & 255), e2.adler = 0, n2.status = E)) : n2.status = E), 0 !== n2.pending) {
+            if (F(e2), 0 === e2.avail_out) return n2.last_flush = -1, m;
+          } else if (0 === e2.avail_in && T(t2) <= T(r2) && t2 !== f) return R(e2, -5);
+          if (666 === n2.status && 0 !== e2.avail_in) return R(e2, -5);
+          if (0 !== e2.avail_in || 0 !== n2.lookahead || t2 !== l && 666 !== n2.status) {
+            var o2 = 2 === n2.strategy ? (function(e3, t3) {
+              for (var r3; ; ) {
+                if (0 === e3.lookahead && (j(e3), 0 === e3.lookahead)) {
+                  if (t3 === l) return A;
+                  break;
+                }
+                if (e3.match_length = 0, r3 = u._tr_tally(e3, 0, e3.window[e3.strstart]), e3.lookahead--, e3.strstart++, r3 && (N(e3, false), 0 === e3.strm.avail_out)) return A;
+              }
+              return e3.insert = 0, t3 === f ? (N(e3, true), 0 === e3.strm.avail_out ? O : B) : e3.last_lit && (N(e3, false), 0 === e3.strm.avail_out) ? A : I;
+            })(n2, t2) : 3 === n2.strategy ? (function(e3, t3) {
+              for (var r3, n3, i3, s3, a3 = e3.window; ; ) {
+                if (e3.lookahead <= S) {
+                  if (j(e3), e3.lookahead <= S && t3 === l) return A;
+                  if (0 === e3.lookahead) break;
+                }
+                if (e3.match_length = 0, e3.lookahead >= x && 0 < e3.strstart && (n3 = a3[i3 = e3.strstart - 1]) === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3]) {
+                  s3 = e3.strstart + S;
+                  do {
+                  } while (n3 === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3] && n3 === a3[++i3] && i3 < s3);
+                  e3.match_length = S - (s3 - i3), e3.match_length > e3.lookahead && (e3.match_length = e3.lookahead);
+                }
+                if (e3.match_length >= x ? (r3 = u._tr_tally(e3, 1, e3.match_length - x), e3.lookahead -= e3.match_length, e3.strstart += e3.match_length, e3.match_length = 0) : (r3 = u._tr_tally(e3, 0, e3.window[e3.strstart]), e3.lookahead--, e3.strstart++), r3 && (N(e3, false), 0 === e3.strm.avail_out)) return A;
+              }
+              return e3.insert = 0, t3 === f ? (N(e3, true), 0 === e3.strm.avail_out ? O : B) : e3.last_lit && (N(e3, false), 0 === e3.strm.avail_out) ? A : I;
+            })(n2, t2) : h[n2.level].func(n2, t2);
+            if (o2 !== O && o2 !== B || (n2.status = 666), o2 === A || o2 === O) return 0 === e2.avail_out && (n2.last_flush = -1), m;
+            if (o2 === I && (1 === t2 ? u._tr_align(n2) : 5 !== t2 && (u._tr_stored_block(n2, 0, 0, false), 3 === t2 && (D(n2.head), 0 === n2.lookahead && (n2.strstart = 0, n2.block_start = 0, n2.insert = 0))), F(e2), 0 === e2.avail_out)) return n2.last_flush = -1, m;
+          }
+          return t2 !== f ? m : n2.wrap <= 0 ? 1 : (2 === n2.wrap ? (U(n2, 255 & e2.adler), U(n2, e2.adler >> 8 & 255), U(n2, e2.adler >> 16 & 255), U(n2, e2.adler >> 24 & 255), U(n2, 255 & e2.total_in), U(n2, e2.total_in >> 8 & 255), U(n2, e2.total_in >> 16 & 255), U(n2, e2.total_in >> 24 & 255)) : (P(n2, e2.adler >>> 16), P(n2, 65535 & e2.adler)), F(e2), 0 < n2.wrap && (n2.wrap = -n2.wrap), 0 !== n2.pending ? m : 1);
+        }, r.deflateEnd = function(e2) {
+          var t2;
+          return e2 && e2.state ? (t2 = e2.state.status) !== C && 69 !== t2 && 73 !== t2 && 91 !== t2 && 103 !== t2 && t2 !== E && 666 !== t2 ? R(e2, _) : (e2.state = null, t2 === E ? R(e2, -3) : m) : _;
+        }, r.deflateSetDictionary = function(e2, t2) {
+          var r2, n2, i2, s2, a2, o2, h2, u2, l2 = t2.length;
+          if (!e2 || !e2.state) return _;
+          if (2 === (s2 = (r2 = e2.state).wrap) || 1 === s2 && r2.status !== C || r2.lookahead) return _;
+          for (1 === s2 && (e2.adler = d(e2.adler, t2, l2, 0)), r2.wrap = 0, l2 >= r2.w_size && (0 === s2 && (D(r2.head), r2.strstart = 0, r2.block_start = 0, r2.insert = 0), u2 = new c.Buf8(r2.w_size), c.arraySet(u2, t2, l2 - r2.w_size, r2.w_size, 0), t2 = u2, l2 = r2.w_size), a2 = e2.avail_in, o2 = e2.next_in, h2 = e2.input, e2.avail_in = l2, e2.next_in = 0, e2.input = t2, j(r2); r2.lookahead >= x; ) {
+            for (n2 = r2.strstart, i2 = r2.lookahead - (x - 1); r2.ins_h = (r2.ins_h << r2.hash_shift ^ r2.window[n2 + x - 1]) & r2.hash_mask, r2.prev[n2 & r2.w_mask] = r2.head[r2.ins_h], r2.head[r2.ins_h] = n2, n2++, --i2; ) ;
+            r2.strstart = n2, r2.lookahead = x - 1, j(r2);
+          }
+          return r2.strstart += r2.lookahead, r2.block_start = r2.strstart, r2.insert = r2.lookahead, r2.lookahead = 0, r2.match_length = r2.prev_length = x - 1, r2.match_available = 0, e2.next_in = o2, e2.input = h2, e2.avail_in = a2, r2.wrap = s2, m;
+        }, r.deflateInfo = "pako deflate (from Nodeca project)";
+      }, { "../utils/common": 41, "./adler32": 43, "./crc32": 45, "./messages": 51, "./trees": 52 }], 47: [function(e, t, r) {
+        "use strict";
+        t.exports = function() {
+          this.text = 0, this.time = 0, this.xflags = 0, this.os = 0, this.extra = null, this.extra_len = 0, this.name = "", this.comment = "", this.hcrc = 0, this.done = false;
+        };
+      }, {}], 48: [function(e, t, r) {
+        "use strict";
+        t.exports = function(e2, t2) {
+          var r2, n, i, s, a, o, h, u, l, f, c, d, p, m, _, g, b, v, y, w, k, x, S, z, C;
+          r2 = e2.state, n = e2.next_in, z = e2.input, i = n + (e2.avail_in - 5), s = e2.next_out, C = e2.output, a = s - (t2 - e2.avail_out), o = s + (e2.avail_out - 257), h = r2.dmax, u = r2.wsize, l = r2.whave, f = r2.wnext, c = r2.window, d = r2.hold, p = r2.bits, m = r2.lencode, _ = r2.distcode, g = (1 << r2.lenbits) - 1, b = (1 << r2.distbits) - 1;
+          e: do {
+            p < 15 && (d += z[n++] << p, p += 8, d += z[n++] << p, p += 8), v = m[d & g];
+            t: for (; ; ) {
+              if (d >>>= y = v >>> 24, p -= y, 0 === (y = v >>> 16 & 255)) C[s++] = 65535 & v;
+              else {
+                if (!(16 & y)) {
+                  if (0 == (64 & y)) {
+                    v = m[(65535 & v) + (d & (1 << y) - 1)];
+                    continue t;
+                  }
+                  if (32 & y) {
+                    r2.mode = 12;
+                    break e;
+                  }
+                  e2.msg = "invalid literal/length code", r2.mode = 30;
+                  break e;
+                }
+                w = 65535 & v, (y &= 15) && (p < y && (d += z[n++] << p, p += 8), w += d & (1 << y) - 1, d >>>= y, p -= y), p < 15 && (d += z[n++] << p, p += 8, d += z[n++] << p, p += 8), v = _[d & b];
+                r: for (; ; ) {
+                  if (d >>>= y = v >>> 24, p -= y, !(16 & (y = v >>> 16 & 255))) {
+                    if (0 == (64 & y)) {
+                      v = _[(65535 & v) + (d & (1 << y) - 1)];
+                      continue r;
+                    }
+                    e2.msg = "invalid distance code", r2.mode = 30;
+                    break e;
+                  }
+                  if (k = 65535 & v, p < (y &= 15) && (d += z[n++] << p, (p += 8) < y && (d += z[n++] << p, p += 8)), h < (k += d & (1 << y) - 1)) {
+                    e2.msg = "invalid distance too far back", r2.mode = 30;
+                    break e;
+                  }
+                  if (d >>>= y, p -= y, (y = s - a) < k) {
+                    if (l < (y = k - y) && r2.sane) {
+                      e2.msg = "invalid distance too far back", r2.mode = 30;
+                      break e;
+                    }
+                    if (S = c, (x = 0) === f) {
+                      if (x += u - y, y < w) {
+                        for (w -= y; C[s++] = c[x++], --y; ) ;
+                        x = s - k, S = C;
+                      }
+                    } else if (f < y) {
+                      if (x += u + f - y, (y -= f) < w) {
+                        for (w -= y; C[s++] = c[x++], --y; ) ;
+                        if (x = 0, f < w) {
+                          for (w -= y = f; C[s++] = c[x++], --y; ) ;
+                          x = s - k, S = C;
+                        }
+                      }
+                    } else if (x += f - y, y < w) {
+                      for (w -= y; C[s++] = c[x++], --y; ) ;
+                      x = s - k, S = C;
+                    }
+                    for (; 2 < w; ) C[s++] = S[x++], C[s++] = S[x++], C[s++] = S[x++], w -= 3;
+                    w && (C[s++] = S[x++], 1 < w && (C[s++] = S[x++]));
+                  } else {
+                    for (x = s - k; C[s++] = C[x++], C[s++] = C[x++], C[s++] = C[x++], 2 < (w -= 3); ) ;
+                    w && (C[s++] = C[x++], 1 < w && (C[s++] = C[x++]));
+                  }
+                  break;
+                }
+              }
+              break;
+            }
+          } while (n < i && s < o);
+          n -= w = p >> 3, d &= (1 << (p -= w << 3)) - 1, e2.next_in = n, e2.next_out = s, e2.avail_in = n < i ? i - n + 5 : 5 - (n - i), e2.avail_out = s < o ? o - s + 257 : 257 - (s - o), r2.hold = d, r2.bits = p;
+        };
+      }, {}], 49: [function(e, t, r) {
+        "use strict";
+        var I = e("../utils/common"), O = e("./adler32"), B = e("./crc32"), R = e("./inffast"), T = e("./inftrees"), D = 1, F = 2, N = 0, U = -2, P = 1, n = 852, i = 592;
+        function L(e2) {
+          return (e2 >>> 24 & 255) + (e2 >>> 8 & 65280) + ((65280 & e2) << 8) + ((255 & e2) << 24);
+        }
+        function s() {
+          this.mode = 0, this.last = false, this.wrap = 0, this.havedict = false, this.flags = 0, this.dmax = 0, this.check = 0, this.total = 0, this.head = null, this.wbits = 0, this.wsize = 0, this.whave = 0, this.wnext = 0, this.window = null, this.hold = 0, this.bits = 0, this.length = 0, this.offset = 0, this.extra = 0, this.lencode = null, this.distcode = null, this.lenbits = 0, this.distbits = 0, this.ncode = 0, this.nlen = 0, this.ndist = 0, this.have = 0, this.next = null, this.lens = new I.Buf16(320), this.work = new I.Buf16(288), this.lendyn = null, this.distdyn = null, this.sane = 0, this.back = 0, this.was = 0;
+        }
+        function a(e2) {
+          var t2;
+          return e2 && e2.state ? (t2 = e2.state, e2.total_in = e2.total_out = t2.total = 0, e2.msg = "", t2.wrap && (e2.adler = 1 & t2.wrap), t2.mode = P, t2.last = 0, t2.havedict = 0, t2.dmax = 32768, t2.head = null, t2.hold = 0, t2.bits = 0, t2.lencode = t2.lendyn = new I.Buf32(n), t2.distcode = t2.distdyn = new I.Buf32(i), t2.sane = 1, t2.back = -1, N) : U;
+        }
+        function o(e2) {
+          var t2;
+          return e2 && e2.state ? ((t2 = e2.state).wsize = 0, t2.whave = 0, t2.wnext = 0, a(e2)) : U;
+        }
+        function h(e2, t2) {
+          var r2, n2;
+          return e2 && e2.state ? (n2 = e2.state, t2 < 0 ? (r2 = 0, t2 = -t2) : (r2 = 1 + (t2 >> 4), t2 < 48 && (t2 &= 15)), t2 && (t2 < 8 || 15 < t2) ? U : (null !== n2.window && n2.wbits !== t2 && (n2.window = null), n2.wrap = r2, n2.wbits = t2, o(e2))) : U;
+        }
+        function u(e2, t2) {
+          var r2, n2;
+          return e2 ? (n2 = new s(), (e2.state = n2).window = null, (r2 = h(e2, t2)) !== N && (e2.state = null), r2) : U;
+        }
+        var l, f, c = true;
+        function j(e2) {
+          if (c) {
+            var t2;
+            for (l = new I.Buf32(512), f = new I.Buf32(32), t2 = 0; t2 < 144; ) e2.lens[t2++] = 8;
+            for (; t2 < 256; ) e2.lens[t2++] = 9;
+            for (; t2 < 280; ) e2.lens[t2++] = 7;
+            for (; t2 < 288; ) e2.lens[t2++] = 8;
+            for (T(D, e2.lens, 0, 288, l, 0, e2.work, { bits: 9 }), t2 = 0; t2 < 32; ) e2.lens[t2++] = 5;
+            T(F, e2.lens, 0, 32, f, 0, e2.work, { bits: 5 }), c = false;
+          }
+          e2.lencode = l, e2.lenbits = 9, e2.distcode = f, e2.distbits = 5;
+        }
+        function Z(e2, t2, r2, n2) {
+          var i2, s2 = e2.state;
+          return null === s2.window && (s2.wsize = 1 << s2.wbits, s2.wnext = 0, s2.whave = 0, s2.window = new I.Buf8(s2.wsize)), n2 >= s2.wsize ? (I.arraySet(s2.window, t2, r2 - s2.wsize, s2.wsize, 0), s2.wnext = 0, s2.whave = s2.wsize) : (n2 < (i2 = s2.wsize - s2.wnext) && (i2 = n2), I.arraySet(s2.window, t2, r2 - n2, i2, s2.wnext), (n2 -= i2) ? (I.arraySet(s2.window, t2, r2 - n2, n2, 0), s2.wnext = n2, s2.whave = s2.wsize) : (s2.wnext += i2, s2.wnext === s2.wsize && (s2.wnext = 0), s2.whave < s2.wsize && (s2.whave += i2))), 0;
+        }
+        r.inflateReset = o, r.inflateReset2 = h, r.inflateResetKeep = a, r.inflateInit = function(e2) {
+          return u(e2, 15);
+        }, r.inflateInit2 = u, r.inflate = function(e2, t2) {
+          var r2, n2, i2, s2, a2, o2, h2, u2, l2, f2, c2, d, p, m, _, g, b, v, y, w, k, x, S, z, C = 0, E = new I.Buf8(4), A = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
+          if (!e2 || !e2.state || !e2.output || !e2.input && 0 !== e2.avail_in) return U;
+          12 === (r2 = e2.state).mode && (r2.mode = 13), a2 = e2.next_out, i2 = e2.output, h2 = e2.avail_out, s2 = e2.next_in, n2 = e2.input, o2 = e2.avail_in, u2 = r2.hold, l2 = r2.bits, f2 = o2, c2 = h2, x = N;
+          e: for (; ; ) switch (r2.mode) {
+            case P:
+              if (0 === r2.wrap) {
+                r2.mode = 13;
+                break;
+              }
+              for (; l2 < 16; ) {
+                if (0 === o2) break e;
+                o2--, u2 += n2[s2++] << l2, l2 += 8;
+              }
+              if (2 & r2.wrap && 35615 === u2) {
+                E[r2.check = 0] = 255 & u2, E[1] = u2 >>> 8 & 255, r2.check = B(r2.check, E, 2, 0), l2 = u2 = 0, r2.mode = 2;
+                break;
+              }
+              if (r2.flags = 0, r2.head && (r2.head.done = false), !(1 & r2.wrap) || (((255 & u2) << 8) + (u2 >> 8)) % 31) {
+                e2.msg = "incorrect header check", r2.mode = 30;
+                break;
+              }
+              if (8 != (15 & u2)) {
+                e2.msg = "unknown compression method", r2.mode = 30;
+                break;
+              }
+              if (l2 -= 4, k = 8 + (15 & (u2 >>>= 4)), 0 === r2.wbits) r2.wbits = k;
+              else if (k > r2.wbits) {
+                e2.msg = "invalid window size", r2.mode = 30;
+                break;
+              }
+              r2.dmax = 1 << k, e2.adler = r2.check = 1, r2.mode = 512 & u2 ? 10 : 12, l2 = u2 = 0;
+              break;
+            case 2:
+              for (; l2 < 16; ) {
+                if (0 === o2) break e;
+                o2--, u2 += n2[s2++] << l2, l2 += 8;
+              }
+              if (r2.flags = u2, 8 != (255 & r2.flags)) {
+                e2.msg = "unknown compression method", r2.mode = 30;
+                break;
+              }
+              if (57344 & r2.flags) {
+                e2.msg = "unknown header flags set", r2.mode = 30;
+                break;
+              }
+              r2.head && (r2.head.text = u2 >> 8 & 1), 512 & r2.flags && (E[0] = 255 & u2, E[1] = u2 >>> 8 & 255, r2.check = B(r2.check, E, 2, 0)), l2 = u2 = 0, r2.mode = 3;
+            case 3:
+              for (; l2 < 32; ) {
+                if (0 === o2) break e;
+                o2--, u2 += n2[s2++] << l2, l2 += 8;
+              }
+              r2.head && (r2.head.time = u2), 512 & r2.flags && (E[0] = 255 & u2, E[1] = u2 >>> 8 & 255, E[2] = u2 >>> 16 & 255, E[3] = u2 >>> 24 & 255, r2.check = B(r2.check, E, 4, 0)), l2 = u2 = 0, r2.mode = 4;
+            case 4:
+              for (; l2 < 16; ) {
+                if (0 === o2) break e;
+                o2--, u2 += n2[s2++] << l2, l2 += 8;
+              }
+              r2.head && (r2.head.xflags = 255 & u2, r2.head.os = u2 >> 8), 512 & r2.flags && (E[0] = 255 & u2, E[1] = u2 >>> 8 & 255, r2.check = B(r2.check, E, 2, 0)), l2 = u2 = 0, r2.mode = 5;
+            case 5:
+              if (1024 & r2.flags) {
+                for (; l2 < 16; ) {
+                  if (0 === o2) break e;
+                  o2--, u2 += n2[s2++] << l2, l2 += 8;
+                }
+                r2.length = u2, r2.head && (r2.head.extra_len = u2), 512 & r2.flags && (E[0] = 255 & u2, E[1] = u2 >>> 8 & 255, r2.check = B(r2.check, E, 2, 0)), l2 = u2 = 0;
+              } else r2.head && (r2.head.extra = null);
+              r2.mode = 6;
+            case 6:
+              if (1024 & r2.flags && (o2 < (d = r2.length) && (d = o2), d && (r2.head && (k = r2.head.extra_len - r2.length, r2.head.extra || (r2.head.extra = new Array(r2.head.extra_len)), I.arraySet(r2.head.extra, n2, s2, d, k)), 512 & r2.flags && (r2.check = B(r2.check, n2, d, s2)), o2 -= d, s2 += d, r2.length -= d), r2.length)) break e;
+              r2.length = 0, r2.mode = 7;
+            case 7:
+              if (2048 & r2.flags) {
+                if (0 === o2) break e;
+                for (d = 0; k = n2[s2 + d++], r2.head && k && r2.length < 65536 && (r2.head.name += String.fromCharCode(k)), k && d < o2; ) ;
+                if (512 & r2.flags && (r2.check = B(r2.check, n2, d, s2)), o2 -= d, s2 += d, k) break e;
+              } else r2.head && (r2.head.name = null);
+              r2.length = 0, r2.mode = 8;
+            case 8:
+              if (4096 & r2.flags) {
+                if (0 === o2) break e;
+                for (d = 0; k = n2[s2 + d++], r2.head && k && r2.length < 65536 && (r2.head.comment += String.fromCharCode(k)), k && d < o2; ) ;
+                if (512 & r2.flags && (r2.check = B(r2.check, n2, d, s2)), o2 -= d, s2 += d, k) break e;
+              } else r2.head && (r2.head.comment = null);
+              r2.mode = 9;
+            case 9:
+              if (512 & r2.flags) {
+                for (; l2 < 16; ) {
+                  if (0 === o2) break e;
+                  o2--, u2 += n2[s2++] << l2, l2 += 8;
+                }
+                if (u2 !== (65535 & r2.check)) {
+                  e2.msg = "header crc mismatch", r2.mode = 30;
+                  break;
+                }
+                l2 = u2 = 0;
+              }
+              r2.head && (r2.head.hcrc = r2.flags >> 9 & 1, r2.head.done = true), e2.adler = r2.check = 0, r2.mode = 12;
+              break;
+            case 10:
+              for (; l2 < 32; ) {
+                if (0 === o2) break e;
+                o2--, u2 += n2[s2++] << l2, l2 += 8;
+              }
+              e2.adler = r2.check = L(u2), l2 = u2 = 0, r2.mode = 11;
+            case 11:
+              if (0 === r2.havedict) return e2.next_out = a2, e2.avail_out = h2, e2.next_in = s2, e2.avail_in = o2, r2.hold = u2, r2.bits = l2, 2;
+              e2.adler = r2.check = 1, r2.mode = 12;
+            case 12:
+              if (5 === t2 || 6 === t2) break e;
+            case 13:
+              if (r2.last) {
+                u2 >>>= 7 & l2, l2 -= 7 & l2, r2.mode = 27;
+                break;
+              }
+              for (; l2 < 3; ) {
+                if (0 === o2) break e;
+                o2--, u2 += n2[s2++] << l2, l2 += 8;
+              }
+              switch (r2.last = 1 & u2, l2 -= 1, 3 & (u2 >>>= 1)) {
+                case 0:
+                  r2.mode = 14;
+                  break;
+                case 1:
+                  if (j(r2), r2.mode = 20, 6 !== t2) break;
+                  u2 >>>= 2, l2 -= 2;
+                  break e;
+                case 2:
+                  r2.mode = 17;
+                  break;
+                case 3:
+                  e2.msg = "invalid block type", r2.mode = 30;
+              }
+              u2 >>>= 2, l2 -= 2;
+              break;
+            case 14:
+              for (u2 >>>= 7 & l2, l2 -= 7 & l2; l2 < 32; ) {
+                if (0 === o2) break e;
+                o2--, u2 += n2[s2++] << l2, l2 += 8;
+              }
+              if ((65535 & u2) != (u2 >>> 16 ^ 65535)) {
+                e2.msg = "invalid stored block lengths", r2.mode = 30;
+                break;
+              }
+              if (r2.length = 65535 & u2, l2 = u2 = 0, r2.mode = 15, 6 === t2) break e;
+            case 15:
+              r2.mode = 16;
+            case 16:
+              if (d = r2.length) {
+                if (o2 < d && (d = o2), h2 < d && (d = h2), 0 === d) break e;
+                I.arraySet(i2, n2, s2, d, a2), o2 -= d, s2 += d, h2 -= d, a2 += d, r2.length -= d;
+                break;
+              }
+              r2.mode = 12;
+              break;
+            case 17:
+              for (; l2 < 14; ) {
+                if (0 === o2) break e;
+                o2--, u2 += n2[s2++] << l2, l2 += 8;
+              }
+              if (r2.nlen = 257 + (31 & u2), u2 >>>= 5, l2 -= 5, r2.ndist = 1 + (31 & u2), u2 >>>= 5, l2 -= 5, r2.ncode = 4 + (15 & u2), u2 >>>= 4, l2 -= 4, 286 < r2.nlen || 30 < r2.ndist) {
+                e2.msg = "too many length or distance symbols", r2.mode = 30;
+                break;
+              }
+              r2.have = 0, r2.mode = 18;
+            case 18:
+              for (; r2.have < r2.ncode; ) {
+                for (; l2 < 3; ) {
+                  if (0 === o2) break e;
+                  o2--, u2 += n2[s2++] << l2, l2 += 8;
+                }
+                r2.lens[A[r2.have++]] = 7 & u2, u2 >>>= 3, l2 -= 3;
+              }
+              for (; r2.have < 19; ) r2.lens[A[r2.have++]] = 0;
+              if (r2.lencode = r2.lendyn, r2.lenbits = 7, S = { bits: r2.lenbits }, x = T(0, r2.lens, 0, 19, r2.lencode, 0, r2.work, S), r2.lenbits = S.bits, x) {
+                e2.msg = "invalid code lengths set", r2.mode = 30;
+                break;
+              }
+              r2.have = 0, r2.mode = 19;
+            case 19:
+              for (; r2.have < r2.nlen + r2.ndist; ) {
+                for (; g = (C = r2.lencode[u2 & (1 << r2.lenbits) - 1]) >>> 16 & 255, b = 65535 & C, !((_ = C >>> 24) <= l2); ) {
+                  if (0 === o2) break e;
+                  o2--, u2 += n2[s2++] << l2, l2 += 8;
+                }
+                if (b < 16) u2 >>>= _, l2 -= _, r2.lens[r2.have++] = b;
+                else {
+                  if (16 === b) {
+                    for (z = _ + 2; l2 < z; ) {
+                      if (0 === o2) break e;
+                      o2--, u2 += n2[s2++] << l2, l2 += 8;
+                    }
+                    if (u2 >>>= _, l2 -= _, 0 === r2.have) {
+                      e2.msg = "invalid bit length repeat", r2.mode = 30;
+                      break;
+                    }
+                    k = r2.lens[r2.have - 1], d = 3 + (3 & u2), u2 >>>= 2, l2 -= 2;
+                  } else if (17 === b) {
+                    for (z = _ + 3; l2 < z; ) {
+                      if (0 === o2) break e;
+                      o2--, u2 += n2[s2++] << l2, l2 += 8;
+                    }
+                    l2 -= _, k = 0, d = 3 + (7 & (u2 >>>= _)), u2 >>>= 3, l2 -= 3;
+                  } else {
+                    for (z = _ + 7; l2 < z; ) {
+                      if (0 === o2) break e;
+                      o2--, u2 += n2[s2++] << l2, l2 += 8;
+                    }
+                    l2 -= _, k = 0, d = 11 + (127 & (u2 >>>= _)), u2 >>>= 7, l2 -= 7;
+                  }
+                  if (r2.have + d > r2.nlen + r2.ndist) {
+                    e2.msg = "invalid bit length repeat", r2.mode = 30;
+                    break;
+                  }
+                  for (; d--; ) r2.lens[r2.have++] = k;
+                }
+              }
+              if (30 === r2.mode) break;
+              if (0 === r2.lens[256]) {
+                e2.msg = "invalid code -- missing end-of-block", r2.mode = 30;
+                break;
+              }
+              if (r2.lenbits = 9, S = { bits: r2.lenbits }, x = T(D, r2.lens, 0, r2.nlen, r2.lencode, 0, r2.work, S), r2.lenbits = S.bits, x) {
+                e2.msg = "invalid literal/lengths set", r2.mode = 30;
+                break;
+              }
+              if (r2.distbits = 6, r2.distcode = r2.distdyn, S = { bits: r2.distbits }, x = T(F, r2.lens, r2.nlen, r2.ndist, r2.distcode, 0, r2.work, S), r2.distbits = S.bits, x) {
+                e2.msg = "invalid distances set", r2.mode = 30;
+                break;
+              }
+              if (r2.mode = 20, 6 === t2) break e;
+            case 20:
+              r2.mode = 21;
+            case 21:
+              if (6 <= o2 && 258 <= h2) {
+                e2.next_out = a2, e2.avail_out = h2, e2.next_in = s2, e2.avail_in = o2, r2.hold = u2, r2.bits = l2, R(e2, c2), a2 = e2.next_out, i2 = e2.output, h2 = e2.avail_out, s2 = e2.next_in, n2 = e2.input, o2 = e2.avail_in, u2 = r2.hold, l2 = r2.bits, 12 === r2.mode && (r2.back = -1);
+                break;
+              }
+              for (r2.back = 0; g = (C = r2.lencode[u2 & (1 << r2.lenbits) - 1]) >>> 16 & 255, b = 65535 & C, !((_ = C >>> 24) <= l2); ) {
+                if (0 === o2) break e;
+                o2--, u2 += n2[s2++] << l2, l2 += 8;
+              }
+              if (g && 0 == (240 & g)) {
+                for (v = _, y = g, w = b; g = (C = r2.lencode[w + ((u2 & (1 << v + y) - 1) >> v)]) >>> 16 & 255, b = 65535 & C, !(v + (_ = C >>> 24) <= l2); ) {
+                  if (0 === o2) break e;
+                  o2--, u2 += n2[s2++] << l2, l2 += 8;
+                }
+                u2 >>>= v, l2 -= v, r2.back += v;
+              }
+              if (u2 >>>= _, l2 -= _, r2.back += _, r2.length = b, 0 === g) {
+                r2.mode = 26;
+                break;
+              }
+              if (32 & g) {
+                r2.back = -1, r2.mode = 12;
+                break;
+              }
+              if (64 & g) {
+                e2.msg = "invalid literal/length code", r2.mode = 30;
+                break;
+              }
+              r2.extra = 15 & g, r2.mode = 22;
+            case 22:
+              if (r2.extra) {
+                for (z = r2.extra; l2 < z; ) {
+                  if (0 === o2) break e;
+                  o2--, u2 += n2[s2++] << l2, l2 += 8;
+                }
+                r2.length += u2 & (1 << r2.extra) - 1, u2 >>>= r2.extra, l2 -= r2.extra, r2.back += r2.extra;
+              }
+              r2.was = r2.length, r2.mode = 23;
+            case 23:
+              for (; g = (C = r2.distcode[u2 & (1 << r2.distbits) - 1]) >>> 16 & 255, b = 65535 & C, !((_ = C >>> 24) <= l2); ) {
+                if (0 === o2) break e;
+                o2--, u2 += n2[s2++] << l2, l2 += 8;
+              }
+              if (0 == (240 & g)) {
+                for (v = _, y = g, w = b; g = (C = r2.distcode[w + ((u2 & (1 << v + y) - 1) >> v)]) >>> 16 & 255, b = 65535 & C, !(v + (_ = C >>> 24) <= l2); ) {
+                  if (0 === o2) break e;
+                  o2--, u2 += n2[s2++] << l2, l2 += 8;
+                }
+                u2 >>>= v, l2 -= v, r2.back += v;
+              }
+              if (u2 >>>= _, l2 -= _, r2.back += _, 64 & g) {
+                e2.msg = "invalid distance code", r2.mode = 30;
+                break;
+              }
+              r2.offset = b, r2.extra = 15 & g, r2.mode = 24;
+            case 24:
+              if (r2.extra) {
+                for (z = r2.extra; l2 < z; ) {
+                  if (0 === o2) break e;
+                  o2--, u2 += n2[s2++] << l2, l2 += 8;
+                }
+                r2.offset += u2 & (1 << r2.extra) - 1, u2 >>>= r2.extra, l2 -= r2.extra, r2.back += r2.extra;
+              }
+              if (r2.offset > r2.dmax) {
+                e2.msg = "invalid distance too far back", r2.mode = 30;
+                break;
+              }
+              r2.mode = 25;
+            case 25:
+              if (0 === h2) break e;
+              if (d = c2 - h2, r2.offset > d) {
+                if ((d = r2.offset - d) > r2.whave && r2.sane) {
+                  e2.msg = "invalid distance too far back", r2.mode = 30;
+                  break;
+                }
+                p = d > r2.wnext ? (d -= r2.wnext, r2.wsize - d) : r2.wnext - d, d > r2.length && (d = r2.length), m = r2.window;
+              } else m = i2, p = a2 - r2.offset, d = r2.length;
+              for (h2 < d && (d = h2), h2 -= d, r2.length -= d; i2[a2++] = m[p++], --d; ) ;
+              0 === r2.length && (r2.mode = 21);
+              break;
+            case 26:
+              if (0 === h2) break e;
+              i2[a2++] = r2.length, h2--, r2.mode = 21;
+              break;
+            case 27:
+              if (r2.wrap) {
+                for (; l2 < 32; ) {
+                  if (0 === o2) break e;
+                  o2--, u2 |= n2[s2++] << l2, l2 += 8;
+                }
+                if (c2 -= h2, e2.total_out += c2, r2.total += c2, c2 && (e2.adler = r2.check = r2.flags ? B(r2.check, i2, c2, a2 - c2) : O(r2.check, i2, c2, a2 - c2)), c2 = h2, (r2.flags ? u2 : L(u2)) !== r2.check) {
+                  e2.msg = "incorrect data check", r2.mode = 30;
+                  break;
+                }
+                l2 = u2 = 0;
+              }
+              r2.mode = 28;
+            case 28:
+              if (r2.wrap && r2.flags) {
+                for (; l2 < 32; ) {
+                  if (0 === o2) break e;
+                  o2--, u2 += n2[s2++] << l2, l2 += 8;
+                }
+                if (u2 !== (4294967295 & r2.total)) {
+                  e2.msg = "incorrect length check", r2.mode = 30;
+                  break;
+                }
+                l2 = u2 = 0;
+              }
+              r2.mode = 29;
+            case 29:
+              x = 1;
+              break e;
+            case 30:
+              x = -3;
+              break e;
+            case 31:
+              return -4;
+            case 32:
+            default:
+              return U;
+          }
+          return e2.next_out = a2, e2.avail_out = h2, e2.next_in = s2, e2.avail_in = o2, r2.hold = u2, r2.bits = l2, (r2.wsize || c2 !== e2.avail_out && r2.mode < 30 && (r2.mode < 27 || 4 !== t2)) && Z(e2, e2.output, e2.next_out, c2 - e2.avail_out) ? (r2.mode = 31, -4) : (f2 -= e2.avail_in, c2 -= e2.avail_out, e2.total_in += f2, e2.total_out += c2, r2.total += c2, r2.wrap && c2 && (e2.adler = r2.check = r2.flags ? B(r2.check, i2, c2, e2.next_out - c2) : O(r2.check, i2, c2, e2.next_out - c2)), e2.data_type = r2.bits + (r2.last ? 64 : 0) + (12 === r2.mode ? 128 : 0) + (20 === r2.mode || 15 === r2.mode ? 256 : 0), (0 == f2 && 0 === c2 || 4 === t2) && x === N && (x = -5), x);
+        }, r.inflateEnd = function(e2) {
+          if (!e2 || !e2.state) return U;
+          var t2 = e2.state;
+          return t2.window && (t2.window = null), e2.state = null, N;
+        }, r.inflateGetHeader = function(e2, t2) {
+          var r2;
+          return e2 && e2.state ? 0 == (2 & (r2 = e2.state).wrap) ? U : ((r2.head = t2).done = false, N) : U;
+        }, r.inflateSetDictionary = function(e2, t2) {
+          var r2, n2 = t2.length;
+          return e2 && e2.state ? 0 !== (r2 = e2.state).wrap && 11 !== r2.mode ? U : 11 === r2.mode && O(1, t2, n2, 0) !== r2.check ? -3 : Z(e2, t2, n2, n2) ? (r2.mode = 31, -4) : (r2.havedict = 1, N) : U;
+        }, r.inflateInfo = "pako inflate (from Nodeca project)";
+      }, { "../utils/common": 41, "./adler32": 43, "./crc32": 45, "./inffast": 48, "./inftrees": 50 }], 50: [function(e, t, r) {
+        "use strict";
+        var D = e("../utils/common"), F = [3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131, 163, 195, 227, 258, 0, 0], N = [16, 16, 16, 16, 16, 16, 16, 16, 17, 17, 17, 17, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 20, 21, 21, 21, 21, 16, 72, 78], U = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193, 257, 385, 513, 769, 1025, 1537, 2049, 3073, 4097, 6145, 8193, 12289, 16385, 24577, 0, 0], P = [16, 16, 16, 16, 17, 17, 18, 18, 19, 19, 20, 20, 21, 21, 22, 22, 23, 23, 24, 24, 25, 25, 26, 26, 27, 27, 28, 28, 29, 29, 64, 64];
+        t.exports = function(e2, t2, r2, n, i, s, a, o) {
+          var h, u, l, f, c, d, p, m, _, g = o.bits, b = 0, v = 0, y = 0, w = 0, k = 0, x = 0, S = 0, z = 0, C = 0, E = 0, A = null, I = 0, O = new D.Buf16(16), B = new D.Buf16(16), R = null, T = 0;
+          for (b = 0; b <= 15; b++) O[b] = 0;
+          for (v = 0; v < n; v++) O[t2[r2 + v]]++;
+          for (k = g, w = 15; 1 <= w && 0 === O[w]; w--) ;
+          if (w < k && (k = w), 0 === w) return i[s++] = 20971520, i[s++] = 20971520, o.bits = 1, 0;
+          for (y = 1; y < w && 0 === O[y]; y++) ;
+          for (k < y && (k = y), b = z = 1; b <= 15; b++) if (z <<= 1, (z -= O[b]) < 0) return -1;
+          if (0 < z && (0 === e2 || 1 !== w)) return -1;
+          for (B[1] = 0, b = 1; b < 15; b++) B[b + 1] = B[b] + O[b];
+          for (v = 0; v < n; v++) 0 !== t2[r2 + v] && (a[B[t2[r2 + v]]++] = v);
+          if (d = 0 === e2 ? (A = R = a, 19) : 1 === e2 ? (A = F, I -= 257, R = N, T -= 257, 256) : (A = U, R = P, -1), b = y, c = s, S = v = E = 0, l = -1, f = (C = 1 << (x = k)) - 1, 1 === e2 && 852 < C || 2 === e2 && 592 < C) return 1;
+          for (; ; ) {
+            for (p = b - S, _ = a[v] < d ? (m = 0, a[v]) : a[v] > d ? (m = R[T + a[v]], A[I + a[v]]) : (m = 96, 0), h = 1 << b - S, y = u = 1 << x; i[c + (E >> S) + (u -= h)] = p << 24 | m << 16 | _ | 0, 0 !== u; ) ;
+            for (h = 1 << b - 1; E & h; ) h >>= 1;
+            if (0 !== h ? (E &= h - 1, E += h) : E = 0, v++, 0 == --O[b]) {
+              if (b === w) break;
+              b = t2[r2 + a[v]];
+            }
+            if (k < b && (E & f) !== l) {
+              for (0 === S && (S = k), c += y, z = 1 << (x = b - S); x + S < w && !((z -= O[x + S]) <= 0); ) x++, z <<= 1;
+              if (C += 1 << x, 1 === e2 && 852 < C || 2 === e2 && 592 < C) return 1;
+              i[l = E & f] = k << 24 | x << 16 | c - s | 0;
+            }
+          }
+          return 0 !== E && (i[c + E] = b - S << 24 | 64 << 16 | 0), o.bits = k, 0;
+        };
+      }, { "../utils/common": 41 }], 51: [function(e, t, r) {
+        "use strict";
+        t.exports = { 2: "need dictionary", 1: "stream end", 0: "", "-1": "file error", "-2": "stream error", "-3": "data error", "-4": "insufficient memory", "-5": "buffer error", "-6": "incompatible version" };
+      }, {}], 52: [function(e, t, r) {
+        "use strict";
+        var i = e("../utils/common"), o = 0, h = 1;
+        function n(e2) {
+          for (var t2 = e2.length; 0 <= --t2; ) e2[t2] = 0;
+        }
+        var s = 0, a = 29, u = 256, l = u + 1 + a, f = 30, c = 19, _ = 2 * l + 1, g = 15, d = 16, p = 7, m = 256, b = 16, v = 17, y = 18, w = [0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 5, 0], k = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13], x = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 3, 7], S = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15], z = new Array(2 * (l + 2));
+        n(z);
+        var C = new Array(2 * f);
+        n(C);
+        var E = new Array(512);
+        n(E);
+        var A = new Array(256);
+        n(A);
+        var I = new Array(a);
+        n(I);
+        var O, B, R, T = new Array(f);
+        function D(e2, t2, r2, n2, i2) {
+          this.static_tree = e2, this.extra_bits = t2, this.extra_base = r2, this.elems = n2, this.max_length = i2, this.has_stree = e2 && e2.length;
+        }
+        function F(e2, t2) {
+          this.dyn_tree = e2, this.max_code = 0, this.stat_desc = t2;
+        }
+        function N(e2) {
+          return e2 < 256 ? E[e2] : E[256 + (e2 >>> 7)];
+        }
+        function U(e2, t2) {
+          e2.pending_buf[e2.pending++] = 255 & t2, e2.pending_buf[e2.pending++] = t2 >>> 8 & 255;
+        }
+        function P(e2, t2, r2) {
+          e2.bi_valid > d - r2 ? (e2.bi_buf |= t2 << e2.bi_valid & 65535, U(e2, e2.bi_buf), e2.bi_buf = t2 >> d - e2.bi_valid, e2.bi_valid += r2 - d) : (e2.bi_buf |= t2 << e2.bi_valid & 65535, e2.bi_valid += r2);
+        }
+        function L(e2, t2, r2) {
+          P(e2, r2[2 * t2], r2[2 * t2 + 1]);
+        }
+        function j(e2, t2) {
+          for (var r2 = 0; r2 |= 1 & e2, e2 >>>= 1, r2 <<= 1, 0 < --t2; ) ;
+          return r2 >>> 1;
+        }
+        function Z(e2, t2, r2) {
+          var n2, i2, s2 = new Array(g + 1), a2 = 0;
+          for (n2 = 1; n2 <= g; n2++) s2[n2] = a2 = a2 + r2[n2 - 1] << 1;
+          for (i2 = 0; i2 <= t2; i2++) {
+            var o2 = e2[2 * i2 + 1];
+            0 !== o2 && (e2[2 * i2] = j(s2[o2]++, o2));
+          }
+        }
+        function W(e2) {
+          var t2;
+          for (t2 = 0; t2 < l; t2++) e2.dyn_ltree[2 * t2] = 0;
+          for (t2 = 0; t2 < f; t2++) e2.dyn_dtree[2 * t2] = 0;
+          for (t2 = 0; t2 < c; t2++) e2.bl_tree[2 * t2] = 0;
+          e2.dyn_ltree[2 * m] = 1, e2.opt_len = e2.static_len = 0, e2.last_lit = e2.matches = 0;
+        }
+        function M(e2) {
+          8 < e2.bi_valid ? U(e2, e2.bi_buf) : 0 < e2.bi_valid && (e2.pending_buf[e2.pending++] = e2.bi_buf), e2.bi_buf = 0, e2.bi_valid = 0;
+        }
+        function H(e2, t2, r2, n2) {
+          var i2 = 2 * t2, s2 = 2 * r2;
+          return e2[i2] < e2[s2] || e2[i2] === e2[s2] && n2[t2] <= n2[r2];
+        }
+        function G(e2, t2, r2) {
+          for (var n2 = e2.heap[r2], i2 = r2 << 1; i2 <= e2.heap_len && (i2 < e2.heap_len && H(t2, e2.heap[i2 + 1], e2.heap[i2], e2.depth) && i2++, !H(t2, n2, e2.heap[i2], e2.depth)); ) e2.heap[r2] = e2.heap[i2], r2 = i2, i2 <<= 1;
+          e2.heap[r2] = n2;
+        }
+        function K(e2, t2, r2) {
+          var n2, i2, s2, a2, o2 = 0;
+          if (0 !== e2.last_lit) for (; n2 = e2.pending_buf[e2.d_buf + 2 * o2] << 8 | e2.pending_buf[e2.d_buf + 2 * o2 + 1], i2 = e2.pending_buf[e2.l_buf + o2], o2++, 0 === n2 ? L(e2, i2, t2) : (L(e2, (s2 = A[i2]) + u + 1, t2), 0 !== (a2 = w[s2]) && P(e2, i2 -= I[s2], a2), L(e2, s2 = N(--n2), r2), 0 !== (a2 = k[s2]) && P(e2, n2 -= T[s2], a2)), o2 < e2.last_lit; ) ;
+          L(e2, m, t2);
+        }
+        function Y(e2, t2) {
+          var r2, n2, i2, s2 = t2.dyn_tree, a2 = t2.stat_desc.static_tree, o2 = t2.stat_desc.has_stree, h2 = t2.stat_desc.elems, u2 = -1;
+          for (e2.heap_len = 0, e2.heap_max = _, r2 = 0; r2 < h2; r2++) 0 !== s2[2 * r2] ? (e2.heap[++e2.heap_len] = u2 = r2, e2.depth[r2] = 0) : s2[2 * r2 + 1] = 0;
+          for (; e2.heap_len < 2; ) s2[2 * (i2 = e2.heap[++e2.heap_len] = u2 < 2 ? ++u2 : 0)] = 1, e2.depth[i2] = 0, e2.opt_len--, o2 && (e2.static_len -= a2[2 * i2 + 1]);
+          for (t2.max_code = u2, r2 = e2.heap_len >> 1; 1 <= r2; r2--) G(e2, s2, r2);
+          for (i2 = h2; r2 = e2.heap[1], e2.heap[1] = e2.heap[e2.heap_len--], G(e2, s2, 1), n2 = e2.heap[1], e2.heap[--e2.heap_max] = r2, e2.heap[--e2.heap_max] = n2, s2[2 * i2] = s2[2 * r2] + s2[2 * n2], e2.depth[i2] = (e2.depth[r2] >= e2.depth[n2] ? e2.depth[r2] : e2.depth[n2]) + 1, s2[2 * r2 + 1] = s2[2 * n2 + 1] = i2, e2.heap[1] = i2++, G(e2, s2, 1), 2 <= e2.heap_len; ) ;
+          e2.heap[--e2.heap_max] = e2.heap[1], (function(e3, t3) {
+            var r3, n3, i3, s3, a3, o3, h3 = t3.dyn_tree, u3 = t3.max_code, l2 = t3.stat_desc.static_tree, f2 = t3.stat_desc.has_stree, c2 = t3.stat_desc.extra_bits, d2 = t3.stat_desc.extra_base, p2 = t3.stat_desc.max_length, m2 = 0;
+            for (s3 = 0; s3 <= g; s3++) e3.bl_count[s3] = 0;
+            for (h3[2 * e3.heap[e3.heap_max] + 1] = 0, r3 = e3.heap_max + 1; r3 < _; r3++) p2 < (s3 = h3[2 * h3[2 * (n3 = e3.heap[r3]) + 1] + 1] + 1) && (s3 = p2, m2++), h3[2 * n3 + 1] = s3, u3 < n3 || (e3.bl_count[s3]++, a3 = 0, d2 <= n3 && (a3 = c2[n3 - d2]), o3 = h3[2 * n3], e3.opt_len += o3 * (s3 + a3), f2 && (e3.static_len += o3 * (l2[2 * n3 + 1] + a3)));
+            if (0 !== m2) {
+              do {
+                for (s3 = p2 - 1; 0 === e3.bl_count[s3]; ) s3--;
+                e3.bl_count[s3]--, e3.bl_count[s3 + 1] += 2, e3.bl_count[p2]--, m2 -= 2;
+              } while (0 < m2);
+              for (s3 = p2; 0 !== s3; s3--) for (n3 = e3.bl_count[s3]; 0 !== n3; ) u3 < (i3 = e3.heap[--r3]) || (h3[2 * i3 + 1] !== s3 && (e3.opt_len += (s3 - h3[2 * i3 + 1]) * h3[2 * i3], h3[2 * i3 + 1] = s3), n3--);
+            }
+          })(e2, t2), Z(s2, u2, e2.bl_count);
+        }
+        function X(e2, t2, r2) {
+          var n2, i2, s2 = -1, a2 = t2[1], o2 = 0, h2 = 7, u2 = 4;
+          for (0 === a2 && (h2 = 138, u2 = 3), t2[2 * (r2 + 1) + 1] = 65535, n2 = 0; n2 <= r2; n2++) i2 = a2, a2 = t2[2 * (n2 + 1) + 1], ++o2 < h2 && i2 === a2 || (o2 < u2 ? e2.bl_tree[2 * i2] += o2 : 0 !== i2 ? (i2 !== s2 && e2.bl_tree[2 * i2]++, e2.bl_tree[2 * b]++) : o2 <= 10 ? e2.bl_tree[2 * v]++ : e2.bl_tree[2 * y]++, s2 = i2, u2 = (o2 = 0) === a2 ? (h2 = 138, 3) : i2 === a2 ? (h2 = 6, 3) : (h2 = 7, 4));
+        }
+        function V(e2, t2, r2) {
+          var n2, i2, s2 = -1, a2 = t2[1], o2 = 0, h2 = 7, u2 = 4;
+          for (0 === a2 && (h2 = 138, u2 = 3), n2 = 0; n2 <= r2; n2++) if (i2 = a2, a2 = t2[2 * (n2 + 1) + 1], !(++o2 < h2 && i2 === a2)) {
+            if (o2 < u2) for (; L(e2, i2, e2.bl_tree), 0 != --o2; ) ;
+            else 0 !== i2 ? (i2 !== s2 && (L(e2, i2, e2.bl_tree), o2--), L(e2, b, e2.bl_tree), P(e2, o2 - 3, 2)) : o2 <= 10 ? (L(e2, v, e2.bl_tree), P(e2, o2 - 3, 3)) : (L(e2, y, e2.bl_tree), P(e2, o2 - 11, 7));
+            s2 = i2, u2 = (o2 = 0) === a2 ? (h2 = 138, 3) : i2 === a2 ? (h2 = 6, 3) : (h2 = 7, 4);
+          }
+        }
+        n(T);
+        var q = false;
+        function J(e2, t2, r2, n2) {
+          P(e2, (s << 1) + (n2 ? 1 : 0), 3), (function(e3, t3, r3, n3) {
+            M(e3), n3 && (U(e3, r3), U(e3, ~r3)), i.arraySet(e3.pending_buf, e3.window, t3, r3, e3.pending), e3.pending += r3;
+          })(e2, t2, r2, true);
+        }
+        r._tr_init = function(e2) {
+          q || ((function() {
+            var e3, t2, r2, n2, i2, s2 = new Array(g + 1);
+            for (n2 = r2 = 0; n2 < a - 1; n2++) for (I[n2] = r2, e3 = 0; e3 < 1 << w[n2]; e3++) A[r2++] = n2;
+            for (A[r2 - 1] = n2, n2 = i2 = 0; n2 < 16; n2++) for (T[n2] = i2, e3 = 0; e3 < 1 << k[n2]; e3++) E[i2++] = n2;
+            for (i2 >>= 7; n2 < f; n2++) for (T[n2] = i2 << 7, e3 = 0; e3 < 1 << k[n2] - 7; e3++) E[256 + i2++] = n2;
+            for (t2 = 0; t2 <= g; t2++) s2[t2] = 0;
+            for (e3 = 0; e3 <= 143; ) z[2 * e3 + 1] = 8, e3++, s2[8]++;
+            for (; e3 <= 255; ) z[2 * e3 + 1] = 9, e3++, s2[9]++;
+            for (; e3 <= 279; ) z[2 * e3 + 1] = 7, e3++, s2[7]++;
+            for (; e3 <= 287; ) z[2 * e3 + 1] = 8, e3++, s2[8]++;
+            for (Z(z, l + 1, s2), e3 = 0; e3 < f; e3++) C[2 * e3 + 1] = 5, C[2 * e3] = j(e3, 5);
+            O = new D(z, w, u + 1, l, g), B = new D(C, k, 0, f, g), R = new D(new Array(0), x, 0, c, p);
+          })(), q = true), e2.l_desc = new F(e2.dyn_ltree, O), e2.d_desc = new F(e2.dyn_dtree, B), e2.bl_desc = new F(e2.bl_tree, R), e2.bi_buf = 0, e2.bi_valid = 0, W(e2);
+        }, r._tr_stored_block = J, r._tr_flush_block = function(e2, t2, r2, n2) {
+          var i2, s2, a2 = 0;
+          0 < e2.level ? (2 === e2.strm.data_type && (e2.strm.data_type = (function(e3) {
+            var t3, r3 = 4093624447;
+            for (t3 = 0; t3 <= 31; t3++, r3 >>>= 1) if (1 & r3 && 0 !== e3.dyn_ltree[2 * t3]) return o;
+            if (0 !== e3.dyn_ltree[18] || 0 !== e3.dyn_ltree[20] || 0 !== e3.dyn_ltree[26]) return h;
+            for (t3 = 32; t3 < u; t3++) if (0 !== e3.dyn_ltree[2 * t3]) return h;
+            return o;
+          })(e2)), Y(e2, e2.l_desc), Y(e2, e2.d_desc), a2 = (function(e3) {
+            var t3;
+            for (X(e3, e3.dyn_ltree, e3.l_desc.max_code), X(e3, e3.dyn_dtree, e3.d_desc.max_code), Y(e3, e3.bl_desc), t3 = c - 1; 3 <= t3 && 0 === e3.bl_tree[2 * S[t3] + 1]; t3--) ;
+            return e3.opt_len += 3 * (t3 + 1) + 5 + 5 + 4, t3;
+          })(e2), i2 = e2.opt_len + 3 + 7 >>> 3, (s2 = e2.static_len + 3 + 7 >>> 3) <= i2 && (i2 = s2)) : i2 = s2 = r2 + 5, r2 + 4 <= i2 && -1 !== t2 ? J(e2, t2, r2, n2) : 4 === e2.strategy || s2 === i2 ? (P(e2, 2 + (n2 ? 1 : 0), 3), K(e2, z, C)) : (P(e2, 4 + (n2 ? 1 : 0), 3), (function(e3, t3, r3, n3) {
+            var i3;
+            for (P(e3, t3 - 257, 5), P(e3, r3 - 1, 5), P(e3, n3 - 4, 4), i3 = 0; i3 < n3; i3++) P(e3, e3.bl_tree[2 * S[i3] + 1], 3);
+            V(e3, e3.dyn_ltree, t3 - 1), V(e3, e3.dyn_dtree, r3 - 1);
+          })(e2, e2.l_desc.max_code + 1, e2.d_desc.max_code + 1, a2 + 1), K(e2, e2.dyn_ltree, e2.dyn_dtree)), W(e2), n2 && M(e2);
+        }, r._tr_tally = function(e2, t2, r2) {
+          return e2.pending_buf[e2.d_buf + 2 * e2.last_lit] = t2 >>> 8 & 255, e2.pending_buf[e2.d_buf + 2 * e2.last_lit + 1] = 255 & t2, e2.pending_buf[e2.l_buf + e2.last_lit] = 255 & r2, e2.last_lit++, 0 === t2 ? e2.dyn_ltree[2 * r2]++ : (e2.matches++, t2--, e2.dyn_ltree[2 * (A[r2] + u + 1)]++, e2.dyn_dtree[2 * N(t2)]++), e2.last_lit === e2.lit_bufsize - 1;
+        }, r._tr_align = function(e2) {
+          P(e2, 2, 3), L(e2, m, z), (function(e3) {
+            16 === e3.bi_valid ? (U(e3, e3.bi_buf), e3.bi_buf = 0, e3.bi_valid = 0) : 8 <= e3.bi_valid && (e3.pending_buf[e3.pending++] = 255 & e3.bi_buf, e3.bi_buf >>= 8, e3.bi_valid -= 8);
+          })(e2);
+        };
+      }, { "../utils/common": 41 }], 53: [function(e, t, r) {
+        "use strict";
+        t.exports = function() {
+          this.input = null, this.next_in = 0, this.avail_in = 0, this.total_in = 0, this.output = null, this.next_out = 0, this.avail_out = 0, this.total_out = 0, this.msg = "", this.state = null, this.data_type = 2, this.adler = 0;
+        };
+      }, {}], 54: [function(e, t, r) {
+        (function(e2) {
+          !(function(r2, n) {
+            "use strict";
+            if (!r2.setImmediate) {
+              var i, s, t2, a, o = 1, h = {}, u = false, l = r2.document, e3 = Object.getPrototypeOf && Object.getPrototypeOf(r2);
+              e3 = e3 && e3.setTimeout ? e3 : r2, i = "[object process]" === {}.toString.call(r2.process) ? function(e4) {
+                process.nextTick(function() {
+                  c(e4);
+                });
+              } : (function() {
+                if (r2.postMessage && !r2.importScripts) {
+                  var e4 = true, t3 = r2.onmessage;
+                  return r2.onmessage = function() {
+                    e4 = false;
+                  }, r2.postMessage("", "*"), r2.onmessage = t3, e4;
+                }
+              })() ? (a = "setImmediate$" + Math.random() + "$", r2.addEventListener ? r2.addEventListener("message", d, false) : r2.attachEvent("onmessage", d), function(e4) {
+                r2.postMessage(a + e4, "*");
+              }) : r2.MessageChannel ? ((t2 = new MessageChannel()).port1.onmessage = function(e4) {
+                c(e4.data);
+              }, function(e4) {
+                t2.port2.postMessage(e4);
+              }) : l && "onreadystatechange" in l.createElement("script") ? (s = l.documentElement, function(e4) {
+                var t3 = l.createElement("script");
+                t3.onreadystatechange = function() {
+                  c(e4), t3.onreadystatechange = null, s.removeChild(t3), t3 = null;
+                }, s.appendChild(t3);
+              }) : function(e4) {
+                setTimeout(c, 0, e4);
+              }, e3.setImmediate = function(e4) {
+                "function" != typeof e4 && (e4 = new Function("" + e4));
+                for (var t3 = new Array(arguments.length - 1), r3 = 0; r3 < t3.length; r3++) t3[r3] = arguments[r3 + 1];
+                var n2 = { callback: e4, args: t3 };
+                return h[o] = n2, i(o), o++;
+              }, e3.clearImmediate = f;
+            }
+            function f(e4) {
+              delete h[e4];
+            }
+            function c(e4) {
+              if (u) setTimeout(c, 0, e4);
+              else {
+                var t3 = h[e4];
+                if (t3) {
+                  u = true;
+                  try {
+                    !(function(e5) {
+                      var t4 = e5.callback, r3 = e5.args;
+                      switch (r3.length) {
+                        case 0:
+                          t4();
+                          break;
+                        case 1:
+                          t4(r3[0]);
+                          break;
+                        case 2:
+                          t4(r3[0], r3[1]);
+                          break;
+                        case 3:
+                          t4(r3[0], r3[1], r3[2]);
+                          break;
+                        default:
+                          t4.apply(n, r3);
+                      }
+                    })(t3);
+                  } finally {
+                    f(e4), u = false;
+                  }
+                }
+              }
+            }
+            function d(e4) {
+              e4.source === r2 && "string" == typeof e4.data && 0 === e4.data.indexOf(a) && c(+e4.data.slice(a.length));
+            }
+          })("undefined" == typeof self ? void 0 === e2 ? this : e2 : self);
+        }).call(this, "undefined" != typeof global ? global : "undefined" != typeof self ? self : "undefined" != typeof window ? window : {});
       }, {}] }, {}, [10])(10);
     });
   }
@@ -58833,6 +61199,7 @@ var epub_default = ePub;
 var src_default = epub_default;
 
 // src/main.js
+var import_jszip2 = __toESM(require_jszip_min(), 1);
 var __erEN = { "\u041F\u0443\u043D\u043A\u0442 \xAB\u0412 \u0441\u043B\u043E\u0432\u0430\u0440\u044C\xBB \u0432 \u043C\u0435\u043D\u044E \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F: \u0441\u043B\u043E\u0432\u043E \u0441 \u043F\u0435\u0440\u0435\u0432\u043E\u0434\u043E\u043C (\u0438\u043B\u0438 \u0441 \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435\u043C \u0438\u0437 \u043A\u043D\u0438\u0433\u0438) \u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0441\u044F \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u043E\u0439 \u0434\u043B\u044F \u043F\u043E\u0432\u0442\u043E\u0440\u0435\u043D\u0438\u044F.": "An \u201CAdd to vocabulary\u201D item in the selection menu: the word with its translation (or the sentence from the book) becomes a review card.", "\u041A\u0443\u0434\u0430 \u043A\u043B\u0430\u0441\u0442\u044C \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0438": "Where cards go", "\u0410\u0432\u0442\u043E \u2014 \u0432 FSRS, \u0435\u0441\u043B\u0438 \u043E\u043D \u0435\u0441\u0442\u044C \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435, \u0438\u043D\u0430\u0447\u0435 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443-\u0441\u043B\u043E\u0432\u0430\u0440\u044C \u0434\u043B\u044F Spaced Repetition.": "Auto \u2014 into FSRS if it is in the vault, otherwise into a vocabulary note for Spaced Repetition.", "\u0410\u0432\u0442\u043E": "Auto", "\u0417\u0430\u043C\u0435\u0442\u043A\u0430-\u0441\u043B\u043E\u0432\u0430\u0440\u044C (Spaced Repetition)": "Vocabulary note (Spaced Repetition)", "FSRS": "FSRS", "\u041F\u0443\u0441\u0442\u043E \u2014 \xAB\u0421\u043B\u043E\u0432\u0430\u0440\u044C\xBB \u0432 \u043A\u043E\u0440\u043D\u0435 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430.": "Empty \u2014 \u201CVocabulary\u201D in the vault root.", "\u0444\u0430\u0439\u043B FSRS \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D": "FSRS file not found", "\u0431\u043B\u043E\u043A \u0434\u0430\u043D\u043D\u044B\u0445 FSRS \u043F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D \u2014 \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 FSRS, \u043E\u043D \u0435\u0433\u043E \u043F\u043E\u0447\u0438\u043D\u0438\u0442": "the FSRS data block is damaged \u2014 open FSRS, it will repair it", "\u0423\u0436\u0435 \u0432 FSRS: {0}": "Already in FSRS: {0}", "\u0412 FSRS: {0}": "Added to FSRS: {0}", "\u0423\u0436\u0435 \u0432 \u0441\u043B\u043E\u0432\u0430\u0440\u0435: {0}": "Already in the vocabulary: {0}", "\u041F\u043E\u0436\u0435\u043B\u0430\u043D\u0438\u044F \u0438 \u043E\u0448\u0438\u0431\u043A\u0438 \u2014 \u0432 \u0442\u0435\u043B\u0435\u0433\u0440\u0430\u043C-\u0431\u043E\u0442\u0430": "Feedback and bugs \u2014 in the Telegram bot", "\u0412\u0441\u0451, \u0447\u0442\u043E \u0445\u043E\u0447\u0435\u0442\u0441\u044F \u043F\u043E\u043C\u0435\u043D\u044F\u0442\u044C \u0438\u043B\u0438 \u043F\u043E\u0447\u0438\u043D\u0438\u0442\u044C, \u0442\u0435\u043F\u0435\u0440\u044C \u0441\u043E\u0431\u0438\u0440\u0430\u0435\u0442\u0441\u044F \u0432 \u043E\u0434\u043D\u043E\u043C \u043C\u0435\u0441\u0442\u0435 \u2014 \u0432 \u0442\u0435\u043B\u0435\u0433\u0440\u0430\u043C-\u0431\u043E\u0442\u0435 @book_in_obsidian_bot.": "Everything you would like changed or fixed is now collected in one place \u2014 the Telegram bot @book_in_obsidian_bot.", "\u041D\u0438 \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0430 \u043D\u0430 GitHub, \u043D\u0438 \u0444\u043E\u0440\u043C\u044B \u043D\u0435 \u043D\u0443\u0436\u043D\u043E: \u0437\u0430\u043C\u0435\u0442\u0438\u043B\u0438 \u043E\u0448\u0438\u0431\u043A\u0443, \u043D\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u0432\u043E\u0437\u043C\u043E\u0436\u043D\u043E\u0441\u0442\u0438, \u043D\u0435\u0443\u0434\u043E\u0431\u043D\u043E \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435 \u2014 \u043F\u0440\u043E\u0441\u0442\u043E \u043E\u0442\u043F\u0440\u0430\u0432\u044C\u0442\u0435 \u0431\u043E\u0442\u0443 \u043E\u0431\u044B\u0447\u043D\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435.": "No GitHub account and no form needed: found a bug, missing a feature, something awkward on the phone \u2014 just send the bot an ordinary message.", "\u0427\u0438\u0442\u0430\u044E \u0432\u0441\u0451 \u043F\u043E\u0434\u0440\u044F\u0434; \u0438\u0437 \u044D\u0442\u0438\u0445 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0439 \u0438 \u0441\u043A\u043B\u0430\u0434\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0441\u043F\u0438\u0441\u043E\u043A \u0442\u043E\u0433\u043E, \u0447\u0442\u043E \u0434\u0435\u043B\u0430\u0442\u044C \u0434\u0430\u043B\u044C\u0448\u0435.": "I read every one of them, and that is what the plan for the next versions is made of.", "\u041F\u043E\u0436\u0435\u043B\u0430\u043D\u0438\u044F \u0438 \u043E\u0448\u0438\u0431\u043A\u0438": "Feedback and bugs", "\u0412\u0441\u0451, \u0447\u0442\u043E \u0445\u043E\u0447\u0435\u0442\u0441\u044F \u043F\u043E\u043C\u0435\u043D\u044F\u0442\u044C \u0438\u043B\u0438 \u043F\u043E\u0447\u0438\u043D\u0438\u0442\u044C, \u0441\u043E\u0431\u0438\u0440\u0430\u0435\u0442\u0441\u044F \u0432 \u0442\u0435\u043B\u0435\u0433\u0440\u0430\u043C-\u0431\u043E\u0442\u0435 @book_in_obsidian_bot. \u041D\u0430\u043F\u0438\u0448\u0438\u0442\u0435 \u0435\u043C\u0443 \u043E\u0431\u044B\u0447\u043D\u044B\u043C \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435\u043C \u2014 \u043D\u0438 \u0430\u043A\u043A\u0430\u0443\u043D\u0442\u0430 \u043D\u0430 GitHub, \u043D\u0438 \u0444\u043E\u0440\u043C\u044B \u043D\u0435 \u043D\u0443\u0436\u043D\u043E.": "Everything you would like changed or fixed is collected in the Telegram bot @book_in_obsidian_bot. Send it an ordinary message \u2014 no GitHub account and no form needed.", "\u041D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0432 \u0431\u043E\u0442\u0430": "Message the bot", "\u041E\u0431\u0440\u0430\u0442\u043D\u0430\u044F \u0441\u0432\u044F\u0437\u044C: ": "Feedback: ", " \u2014 \u0432\u0435\u0440\u0441\u0438\u044F {0}. \u0410\u0432\u0442\u043E\u0440: Elton.": " \u2014 version {0}. Author: Elton.", "\u041F\u043E\u0436\u0435\u043B\u0430\u043D\u0438\u044F \u0438 \u043E\u0448\u0438\u0431\u043A\u0438 \u0442\u0435\u043F\u0435\u0440\u044C \u0441\u043E\u0431\u0438\u0440\u0430\u044E\u0442\u0441\u044F \u0432 \u0442\u0435\u043B\u0435\u0433\u0440\u0430\u043C-\u0431\u043E\u0442\u0435 @book_in_obsidian_bot \u2014 \u043F\u0440\u043E\u0441\u0442\u043E \u043D\u0430\u043F\u0438\u0448\u0438\u0442\u0435 \u0435\u043C\u0443 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435": "Feedback and bugs are now collected in the Telegram bot @book_in_obsidian_bot \u2014 just send it a message", "\u0420\u0430\u0437\u0431\u043E\u0440 \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442\u0430 \u0441\u0442\u0430\u043B \u0434\u0438\u0430\u043B\u043E\u0433\u043E\u043C: \u0441\u0432\u043E\u0439 \u0432\u043E\u043F\u0440\u043E\u0441, \u0441\u0432\u043E\u0439 \u0441\u0438\u0441\u0442\u0435\u043C\u043D\u044B\u0439 \u043F\u0440\u043E\u043C\u043F\u0442, \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u0443\u0445\u043E\u0434\u0438\u0442 \u0444\u043E\u043D\u043E\u043C": "Explaining a passage is a conversation now: your own question, your own system prompt, and the book's title is sent as background context", "\u0427\u0438\u0442\u0430\u043B\u043A\u0430 \u043F\u043E\u0434\u0441\u0442\u0440\u0430\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u043F\u043E\u0434 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u043E: \u0443 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0430, \u043F\u043B\u0430\u043D\u0448\u0435\u0442\u0430 \u0438 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0430 \u0441\u0432\u043E\u044F \u0440\u0430\u0441\u043A\u043B\u0430\u0434\u043A\u0430": "The reader adapts to the device: phone, tablet and desktop each get their own layout", "\u0422\u0435\u043C\u0430 \u0447\u0438\u0442\u0430\u043B\u043A\u0438 \u0438 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0438 \u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F \u043C\u0433\u043D\u043E\u0432\u0435\u043D\u043D\u043E, \u043F\u043E\u044F\u0432\u0438\u043B\u0430\u0441\u044C \u043F\u043E\u0434\u0441\u0442\u0440\u043E\u0439\u043A\u0430 \u043F\u043E\u0434 \u0442\u0435\u043C\u0443 Obsidian": "Reader and library themes switch instantly, and can follow your Obsidian theme", "\u0414\u0432\u0438\u0436\u043E\u043A PDF \u043E\u0431\u043D\u043E\u0432\u043B\u0451\u043D \u2014 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0435 \u043A\u043D\u0438\u0433 \u0441\u0442\u0430\u043B\u043E \u043D\u0430\u0434\u0451\u0436\u043D\u0435\u0435": "The PDF engine has been updated \u2014 opening books is more reliable", "\u0441\u0442\u0440. {0}": "p. {0}", "\u0440\u0430\u0437\u0432. {0}": "spr. {0}", "\u0412\u0432\u0435\u0434\u0438\u0442\u0435 \u0445\u043E\u0442\u044F \u0431\u044B \u0434\u0432\u0430 \u0441\u0438\u043C\u0432\u043E\u043B\u0430": "Type at least two characters", "\u0427\u0442\u043E \u043D\u0430\u0439\u0442\u0438 \u0432 \u043A\u043D\u0438\u0433\u0435\u2026": "What to find in the book\u2026", "\u0424\u0438\u043B\u044C\u0442\u0440 \u043F\u043E \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044E\u2026": "Filter by title\u2026", "\u0412 \u044D\u0442\u043E\u0439 \u043A\u043D\u0438\u0433\u0435 \u043D\u0435 \u043D\u0430\u0448\u043B\u043E\u0441\u044C \u043D\u0438 \u043E\u0433\u043B\u0430\u0432\u043B\u0435\u043D\u0438\u044F, \u043D\u0438 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u0432.": "No contents and no headings were found in this book.", "\u041A\u0430\u043A\u0438\u043C \u0446\u0432\u0435\u0442\u043E\u043C \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u0438\u0442\u044C \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442, \u0435\u0441\u043B\u0438 \u0432\u044B \u043D\u0430\u043F\u0438\u0441\u0430\u043B\u0438 \u043A \u043D\u0435\u043C\u0443 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439, \u043D\u0435 \u0432\u044B\u0431\u0440\u0430\u0432 \u0446\u0432\u0435\u0442 \u0432\u0440\u0443\u0447\u043D\u0443\u044E. \u041A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u043C\u043E\u0436\u0435\u0442 \u0445\u0440\u0430\u043D\u0438\u0442\u044C\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E \u043F\u0440\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0438, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043E\u043D\u043E \u0441\u043E\u0437\u0434\u0430\u0451\u0442\u0441\u044F \u0441\u0430\u043C\u043E.": "Which colour to use when you comment on a passage without picking a colour first. A comment can only be stored on a highlight, so one is created for you.", "\u0426\u0432\u0435\u0442 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E": "Default highlight colour", "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439": "Could not save the comment", "\u041D\u0430\u0439\u0434\u0435\u043D\u043E: {0}. \u0421\u043B\u043E\u0432\u043E \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0435\u043D\u043E \u0432 \u0442\u0435\u043A\u0441\u0442\u0435.": "Found: {0}. The word is highlighted in the text.", "\u0421\u043D\u044F\u0442\u044C \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u043A\u0443": "Clear highlight", "\u042D\u0442\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u0441\u043B\u0438\u0448\u043A\u043E\u043C \u0442\u044F\u0436\u0451\u043B\u0430\u044F, \u0447\u0442\u043E\u0431\u044B \u043D\u0430\u0440\u0438\u0441\u043E\u0432\u0430\u0442\u044C \u0435\u0451": "This page is too heavy to draw", "\u041D\u0430\u0439\u0434\u0435\u043D\u043D\u043E\u0435 \u0441\u043B\u043E\u0432\u043E \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u043F\u0440\u044F\u043C\u043E \u0432 \u0442\u0435\u043A\u0441\u0442\u0435, \u0447\u0442\u043E\u0431\u044B \u043D\u0435 \u0438\u0441\u043A\u0430\u0442\u044C \u0435\u0433\u043E \u0433\u043B\u0430\u0437\u0430\u043C\u0438 \u0432 \u0430\u0431\u0437\u0430\u0446\u0435": "The matched word is painted right in the text, so you don't have to hunt for it in the paragraph", "\u041D\u0430\u0439\u0434\u0435\u043D\u043D\u043E\u0435 \u0441\u043B\u043E\u0432\u043E \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u0436\u0451\u043B\u0442\u044B\u043C \u043F\u0440\u044F\u043C\u043E \u0432 \u0442\u0435\u043A\u0441\u0442\u0435 \u043A\u043D\u0438\u0433\u0438, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u0438\u0441\u043A\u0430\u0442\u044C \u0435\u0433\u043E \u0433\u043B\u0430\u0437\u0430\u043C\u0438 \u0432 \u0430\u0431\u0437\u0430\u0446\u0435 \u043D\u0435 \u043D\u0443\u0436\u043D\u043E. \u0427\u0435\u0440\u0435\u0437 \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0441\u0435\u043A\u0443\u043D\u0434 \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u043A\u0430 \u0433\u0430\u0441\u043D\u0435\u0442 \u0441\u0430\u043C\u0430, \u0447\u0442\u043E\u0431\u044B \u043D\u0435 \u043C\u0435\u0448\u0430\u0442\u044C \u0447\u0442\u0435\u043D\u0438\u044E; \u0443\u0431\u0440\u0430\u0442\u044C \u0441\u0440\u0430\u0437\u0443 \u2014 \xAB\u0421\u043D\u044F\u0442\u044C \u043F\u043E\u0434\u0441\u0432\u0435\u0442\u043A\u0443\xBB \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u043F\u043E\u0438\u0441\u043A\u0430.": `The matched word is painted yellow right in the book's text \u2014 and stays painted after you close the panel, so you don't have to hunt for it in the paragraph. Turn it off with "Clear highlight" in the search panel.`, "\u041F\u043E\u0438\u0441\u043A \u043F\u043E \u0432\u0441\u0435\u043C\u0443 \u0442\u0435\u043A\u0441\u0442\u0443 \u043A\u043D\u0438\u0433\u0438 \u2014 \u0441\u043F\u0438\u0441\u043E\u043A \u0441\u043E\u0432\u043F\u0430\u0434\u0435\u043D\u0438\u0439 \u0441 \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442\u043E\u043C \u0432\u043E\u043A\u0440\u0443\u0433 \u043A\u0430\u0436\u0434\u043E\u0433\u043E, \u043A\u043B\u0438\u043A \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u0438\u0442 \u043A \u043C\u0435\u0441\u0442\u0443.": "Search across the whole book's text \u2014 a list of matches with context around each, click to jump to that spot.", "\u041F\u043E\u0438\u0441\u043A": "Search", "\u042D\u043A\u0441\u043F\u043E\u0440\u0442 \u0446\u0438\u0442\u0430\u0442 \u0433\u0440\u0443\u043F\u043F\u0438\u0440\u0443\u0435\u0442 \u0438\u0445 \u043F\u043E \u0433\u043B\u0430\u0432\u0430\u043C \u0438 \u043F\u043E\u0434\u043F\u0438\u0441\u044B\u0432\u0430\u0435\u0442 \u043D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B": "Quote export now groups by chapter and labels the page number", "\u041E\u0433\u043B\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u043D\u0430\u043A\u043E\u043D\u0435\u0446 \u0440\u0430\u0431\u043E\u0442\u0430\u0435\u0442 \u2014 \u0431\u0440\u0430\u043B\u043E \u0434\u0430\u043D\u043D\u044B\u0435, \u043D\u043E \u043D\u0435 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u043B\u043E \u0438\u0445; \u043F\u043E\u0447\u0438\u043D\u0438\u043B, \u0434\u043E\u0431\u0430\u0432\u0438\u043B \u043D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B, \u0436\u0438\u0432\u043E\u0439 \u043D\u043E\u043C\u0435\u0440 \u0440\u0430\u0437\u0432\u043E\u0440\u043E\u0442\u0430 \u0438 \u0444\u0438\u043B\u044C\u0442\u0440 \u0434\u043B\u044F \u0434\u043B\u0438\u043D\u043D\u044B\u0445 \u0441\u043F\u0438\u0441\u043A\u043E\u0432": "Contents finally works \u2014 it had the data but never showed it; fixed, plus page numbers, a live spread number and a filter for long lists", "\u041A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u043A \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044E \u2014 \u043A\u043E\u0440\u043E\u0442\u043A\u0430\u044F \u043C\u044B\u0441\u043B\u044C \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u043F\u0440\u0438 \u0446\u0438\u0442\u0430\u0442\u0435, \u0430 \u043D\u0435 \u0443\u043B\u0435\u0442\u0430\u0435\u0442 \u0432 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u0439 \u0444\u0430\u0439\u043B": "Comment on a highlight \u2014 a short thought stays with the quote instead of flying into a separate file", "\u041F\u043E\u0438\u0441\u043A \u043F\u043E \u0432\u0441\u0435\u0439 \u043A\u043D\u0438\u0433\u0435 \u2014 \u0437\u043D\u0430\u0447\u043E\u043A \u043B\u0443\u043F\u044B \u0432\u0432\u0435\u0440\u0445\u0443 \u0447\u0438\u0442\u0430\u043B\u043A\u0438, \u0441\u043E \u0441\u043F\u0438\u0441\u043A\u043E\u043C \u0441\u043E\u0432\u043F\u0430\u0434\u0435\u043D\u0438\u0439 \u0438 \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u043E\u043C \u043A \u043C\u0435\u0441\u0442\u0443": "Search the whole book \u2014 magnifier icon at the top, with a match list and jump-to-spot", "\u0415\u0441\u043B\u0438 \u043F\u0443\u043D\u043A\u0442\u043E\u0432 \u043C\u043D\u043E\u0433\u043E (\u0432 \u0442\u0435\u0445\u043D\u0438\u0447\u0435\u0441\u043A\u0438\u0445 \u043A\u043D\u0438\u0433\u0430\u0445 \u0431\u044B\u0432\u0430\u0435\u0442 300\u2013400), \u0441\u0432\u0435\u0440\u0445\u0443 \u043F\u043E\u044F\u0432\u043B\u044F\u0435\u0442\u0441\u044F \u043F\u043E\u043B\u0435 \u0444\u0438\u043B\u044C\u0442\u0440\u0430 \u2014 \u043D\u0430\u0447\u043D\u0438\u0442\u0435 \u043F\u0435\u0447\u0430\u0442\u0430\u0442\u044C \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u0433\u043B\u0430\u0432\u044B.": "When there are many entries (technical books can have 300\u2013400), a filter field appears at the top \u2014 start typing a chapter name.", "\u0423 \u043A\u0430\u0436\u0434\u043E\u0433\u043E \u043F\u0443\u043D\u043A\u0442\u0430 \u2014 \u043D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u043D\u0438\u0433\u0438 \u0438 \u043D\u043E\u043C\u0435\u0440 \u0442\u0435\u043A\u0443\u0449\u0435\u0433\u043E \u0440\u0430\u0437\u0432\u043E\u0440\u043E\u0442\u0430, \u043A\u043E\u0442\u043E\u0440\u044B\u0439 \u043F\u0435\u0440\u0435\u0441\u0447\u0438\u0442\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u043B\u0435\u0442\u0443: \u043E\u043D \u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F \u043F\u0440\u0438 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u0438 \u0448\u0438\u0440\u0438\u043D\u044B \u043E\u043A\u043D\u0430 \u0438\u043B\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0438 \u0431\u043E\u043A\u043E\u0432\u044B\u0445 \u043F\u0430\u043D\u0435\u043B\u0435\u0439, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u0435\u0433\u043E \u043D\u0435\u043B\u044C\u0437\u044F \u043E\u0434\u0438\u043D \u0440\u0430\u0437 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C.": "Each entry shows the book's own page number and the current spread number, recomputed live \u2014 it changes with window width or a sidebar opening, so it can't be stored once and reused.", "\u041F\u043B\u0430\u0433\u0438\u043D \u0438\u0449\u0435\u0442 \u043E\u0433\u043B\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u0432 \u0442\u0430\u043A\u043E\u043C \u043F\u043E\u0440\u044F\u0434\u043A\u0435: \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0435 \u0437\u0430\u043A\u043B\u0430\u0434\u043A\u0438 \u0438\u0437 PDF, \u043F\u043E\u0442\u043E\u043C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u0432 \u0442\u0435\u043A\u0441\u0442\u0435, \u043F\u043E\u0442\u043E\u043C \u043F\u0435\u0447\u0430\u0442\u043D\u043E\u0435 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 (\u0442\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u0441\u043E \u0441\u043F\u0438\u0441\u043A\u043E\u043C \u0433\u043B\u0430\u0432 \u0438 \u0442\u043E\u0447\u043A\u0430\u043C\u0438), \u0438 \u0432 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u044E\u044E \u043E\u0447\u0435\u0440\u0435\u0434\u044C \u2014 \u0436\u0438\u0440\u043D\u044B\u0435 \u0430\u0431\u0437\u0430\u0446\u044B, \u0435\u0441\u043B\u0438 \u0431\u043E\u043B\u044C\u0448\u0435 \u0437\u0430\u0446\u0435\u043F\u0438\u0442\u044C\u0441\u044F \u043D\u0435 \u0437\u0430 \u0447\u0442\u043E.": "The plugin looks for a contents source in this order: real PDF bookmarks first, then headings in the text, then the book's own printed contents page (the one with the dotted leaders), and as a last resort, bold paragraphs if nothing else is there to go on.", "\u041E\u0433\u043B\u0430\u0432\u043B\u0435\u043D\u0438\u0435: \u043E\u0442\u043A\u0443\u0434\u0430 \u043E\u043D\u043E \u0431\u0435\u0440\u0451\u0442\u0441\u044F": "Contents: where it comes from", "\u0418\u0449\u0435\u0442 \u043F\u043E \u0447\u0430\u0441\u0442\u0438 \u0441\u043B\u043E\u0432\u0430: \u0437\u0430\u043F\u0440\u043E\u0441 \xAB\u0441\u0438\u0441\u0442\u0435\u043C\xBB \u043D\u0430\u0439\u0434\u0451\u0442 \u0438 \xAB\u0441\u0438\u0441\u0442\u0435\u043C\u0430\xBB, \u0438 \xAB\u0441\u0438\u0441\u0442\u0435\u043C\u044B\xBB, \u0438 \xAB\u0441\u0438\u0441\u0442\u0435\u043C\u043D\u044B\u0439\xBB.": 'Matches partial words: searching "system" finds "system", "systems" and "systemic".', "\u041A\u043B\u0438\u043A \u043F\u043E \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442\u0443 \u2014 \u043F\u0435\u0440\u0435\u0445\u043E\u0434 \u043F\u0440\u044F\u043C\u043E \u043A \u044D\u0442\u043E\u043C\u0443 \u043C\u0435\u0441\u0442\u0443, \u043D\u0430 \u043B\u044E\u0431\u043E\u043C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435 \u0438 \u043F\u0440\u0438 \u043B\u044E\u0431\u043E\u0439 \u0448\u0438\u0440\u0438\u043D\u0435 \u043E\u043A\u043D\u0430.": "Click a result to jump straight to that spot, on any device and at any window width.", "\u0417\u043D\u0430\u0447\u043E\u043A \u043B\u0443\u043F\u044B \u0432\u0432\u0435\u0440\u0445\u0443 \u0447\u0438\u0442\u0430\u043B\u043A\u0438 (\u0438\u043B\u0438 \u043A\u043E\u043C\u0430\u043D\u0434\u0430 \xAB\u041F\u043E\u0438\u0441\u043A \u043F\u043E \u043A\u043D\u0438\u0433\u0435\xBB) \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 \u043F\u043E\u0438\u0441\u043A \u043F\u043E \u0432\u0441\u0435\u043C\u0443 \u0442\u0435\u043A\u0441\u0442\u0443 \u2014 \u0441\u043E \u0441\u043F\u0438\u0441\u043A\u043E\u043C \u0441\u043E\u0432\u043F\u0430\u0434\u0435\u043D\u0438\u0439 \u0438 \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442\u043E\u043C \u0442\u0435\u043A\u0441\u0442\u0430 \u0432\u043E\u043A\u0440\u0443\u0433 \u043A\u0430\u0436\u0434\u043E\u0433\u043E.": 'The magnifier icon at the top of the reader (or the "Search the book" command) opens full-text search, with a list of matches and surrounding context for each.', "\u041F\u043E\u0438\u0441\u043A \u043F\u043E \u043A\u043D\u0438\u0433\u0435": "Search the book", "\u0421\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u043F\u043E \u043A\u043D\u043E\u043F\u043A\u0435 \u0438\u043B\u0438 Ctrl+Enter. \u0415\u0441\u043B\u0438 \u043E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u043F\u043E\u043B\u0435 \u2014 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u0443\u0434\u0430\u043B\u044F\u0435\u0442\u0441\u044F, \u0441\u0430\u043C\u0430 \u0446\u0438\u0442\u0430\u0442\u0430 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F.": "Saved with the button or Ctrl+Enter. Clearing the field removes the comment; the quote itself stays.", "\u041F\u0440\u0438\u043C\u0435\u0440: \u043F\u043E\u0434\u0447\u0435\u0440\u043A\u043D\u0443\u043B\u0438 \u0441\u043F\u043E\u0440\u043D\u044B\u0439 \u0442\u0435\u0437\u0438\u0441 \u0438 \u043F\u0440\u0438\u043F\u0438\u0441\u0430\u043B\u0438 \xAB\u0430 \u0432\u043E\u0442 \u0442\u0443\u0442 \u043E\u043D \u0441\u0430\u043C \u0441\u0435\u0431\u0435 \u043F\u0440\u043E\u0442\u0438\u0432\u043E\u0440\u0435\u0447\u0438\u0442\xBB \u2014 \u044D\u0442\u0430 \u0441\u0442\u0440\u043E\u043A\u0430 \u0432\u0438\u0434\u043D\u0430 \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \xAB\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F\xBB \u043F\u043E\u0434 \u0446\u0438\u0442\u0430\u0442\u043E\u0439 \u0438 \u043F\u043E\u043F\u0430\u0434\u0430\u0435\u0442 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438 \u043F\u0440\u0438 \u044D\u043A\u0441\u043F\u043E\u0440\u0442\u0435.": 'Example: you highlight a shaky claim and jot "he contradicts himself right here" \u2014 it shows under the quote in the Highlights panel and travels with it on export.', "\u0423 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u043E\u0433\u043E \u0442\u0435\u043A\u0441\u0442\u0430, \u043A\u0440\u043E\u043C\u0435 \xAB\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443\xBB, \u0435\u0441\u0442\u044C \u0437\u043D\u0430\u0447\u043E\u043A \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u044F \u2014 \u043A\u043E\u0440\u043E\u0442\u043A\u0430\u044F \u043C\u044B\u0441\u043B\u044C, \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u041F\u0420\u0418 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0438, \u0430 \u043D\u0435 \u0443\u043B\u0435\u0442\u0430\u0435\u0442 \u0432 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u0439 \u0444\u0430\u0439\u043B.": 'Highlighted text has a comment icon besides "Create a note" \u2014 a short thought that stays WITH the highlight instead of flying off into a separate file.', "\u041A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u043A \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044E": "Comment on a highlight", "\u0412 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u0446\u0438\u0442\u0430\u0442\u044B \u0441\u043E\u0431\u0440\u0430\u043D\u044B \u043F\u043E \u0433\u043B\u0430\u0432\u0430\u043C, \u0443 \u043A\u0430\u0436\u0434\u043E\u0439 \u2014 \u043D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u043D\u0438\u0433\u0438, \u0430 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 (\u0435\u0441\u043B\u0438 \u0432\u044B \u0435\u0433\u043E \u043E\u0441\u0442\u0430\u0432\u0438\u043B\u0438) \u0438\u0434\u0451\u0442 \u043F\u0440\u044F\u043C\u043E \u043F\u043E\u0434 \u0446\u0438\u0442\u0430\u0442\u043E\u0439.": "In the note, quotes are grouped by chapter, each carries the book's page number, and your comment (if you left one) sits right under the quote.", "\u0418\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F \u0432\u044B\u0440\u043E\u0441\u043B\u0430 \u0434\u043E 21 \u044D\u043A\u0440\u0430\u043D\u0430 \u2014 \u0442\u0435\u043F\u0435\u0440\u044C \u0440\u0430\u0437\u0431\u0438\u0440\u0430\u0435\u0442 \u043A\u0430\u0436\u0434\u0443\u044E \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0443 \u0441 \u043F\u0440\u0438\u043C\u0435\u0440\u0430\u043C\u0438": "The guide has grown \u2014 it now walks through every setting with examples", "\u0420\u0435\u0436\u0438\u043C \u0434\u043B\u044F e-ink \u0447\u0438\u0442\u0430\u043B\u043E\u043A: \u0431\u0435\u0437 \u0430\u043D\u0438\u043C\u0430\u0446\u0438\u0439 \u0438 \u0442\u0435\u043D\u0435\u0439, \u0447\u0438\u0441\u0442\u044B\u0439 \u0447\u0451\u0440\u043D\u044B\u0439 \u043D\u0430 \u0431\u0435\u043B\u043E\u043C, \u043A\u0440\u0443\u043F\u043D\u0435\u0435 \u043A\u043D\u043E\u043F\u043A\u0438": "E-ink reader mode: no animations or shadows, pure black on white, bigger buttons", "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043F\u0435\u0440\u0435\u043D\u043E\u0441\u044F\u0442\u0441\u044F \u0432\u044B\u0431\u043E\u0440\u043E\u0447\u043D\u043E: \u0433\u0430\u043B\u043E\u0447\u043A\u0438, \xAB\u0432\u044B\u0434\u0435\u043B\u0438\u0442\u044C \u0432\u0441\u0435\xBB, \xAB\u0442\u043E\u043B\u044C\u043A\u043E \u043D\u043E\u0432\u044B\u0435\xBB \u2014 \u0443\u0436\u0435 \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0451\u043D\u043D\u043E\u0435 \u043D\u0435 \u0437\u0430\u0434\u0432\u0430\u0438\u0432\u0430\u0435\u0442\u0441\u044F": 'Highlights are exported selectively: tick boxes, "select all", "new only" \u2014 nothing already copied gets duplicated', "\u0417\u0430\u043C\u0435\u0442\u043A\u0443 \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043C\u043E\u0436\u043D\u043E \u0441\u0440\u0430\u0437\u0443 \u043F\u043E\u043B\u043E\u0436\u0438\u0442\u044C \u0432 \u043D\u0443\u0436\u043D\u0443\u044E \u043F\u0430\u043F\u043A\u0443 \u0438 \u043F\u0440\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u0442\u0435\u0433\u0438": "A note made from a highlight can go straight into the folder you want, with tags", "\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0438\u0437 \u043A\u043D\u0438\u0433 \u0442\u0435\u043F\u0435\u0440\u044C \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u0441\u0440\u0430\u0437\u0443 \u2014 \u0440\u0430\u043D\u044C\u0448\u0435 \u0438\u0445 \u043F\u0440\u0438\u0445\u043E\u0434\u0438\u043B\u043E\u0441\u044C \u0438\u0441\u043A\u0430\u0442\u044C \u0432 \u0434\u0440\u0443\u0433\u043E\u0439 \u0447\u0438\u0442\u0430\u043B\u043A\u0435": "Pictures now show up straight away \u2014 previously you had to open another reader to find them", "\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0432 \u043A\u043D\u0438\u0433\u0430\u0445": "Pictures in books", "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F: \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435, \u043F\u0430\u043F\u043A\u0430, \u0442\u0435\u0433\u0438": "A note from a highlight: title, folder, tags", "\u041F\u0430\u043F\u043A\u0430 \u0438 \u0442\u0435\u0433\u0438 \u0437\u0430\u043F\u043E\u043C\u043D\u044F\u0442\u0441\u044F \u0434\u043B\u044F \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0435\u0439 \u0437\u0430\u043C\u0435\u0442\u043A\u0438. \u0421\u0430\u043C \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442 \u043F\u043E\u043F\u0430\u0434\u0451\u0442 \u0432 \u0442\u0435\u043A\u0441\u0442 \u0446\u0435\u043B\u0438\u043A\u043E\u043C \u2014 \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u043D\u0430 \u044D\u0442\u043E \u043D\u0435 \u0432\u043B\u0438\u044F\u0435\u0442.": "The folder and tags are remembered for the next note. The passage itself goes into the note in full \u2014 the title does not affect that.", "\u041D\u0430\u043F\u0440\u0438\u043C\u0435\u0440: \u0438\u0434\u0435\u0438, \u043F\u0441\u0438\u0445\u043E\u043B\u043E\u0433\u0438\u044F": "For example: ideas, psychology", "\u0422\u0435\u0433\u0438": "Tags", "\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435": "Title", "\u041D\u043E\u0432\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F": "New note from a highlight", "\u0414\u043B\u044F Obsidian \u043D\u0430 Android-\u0447\u0438\u0442\u0430\u043B\u043A\u0435 \u0441 \u044D\u043B\u0435\u043A\u0442\u0440\u043E\u043D\u043D\u044B\u043C\u0438 \u0447\u0435\u0440\u043D\u0438\u043B\u0430\u043C\u0438. \u0423\u0431\u0438\u0440\u0430\u0435\u0442 \u0430\u043D\u0438\u043C\u0430\u0446\u0438\u0438, \u043F\u043B\u0430\u0432\u043D\u044B\u0435 \u043F\u0435\u0440\u0435\u0445\u043E\u0434\u044B, \u0442\u0435\u043D\u0438 \u0438 \u0440\u0430\u0437\u043C\u044B\u0442\u0438\u0435 \u2014 \u043E\u043D\u0438 \u043E\u0441\u0442\u0430\u0432\u043B\u044F\u044E\u0442 \u043D\u0430 \u0442\u0430\u043A\u043E\u043C \u044D\u043A\u0440\u0430\u043D\u0435 \u0441\u043B\u0435\u0434\u044B. \u0427\u0438\u0441\u0442\u044B\u0439 \u0447\u0451\u0440\u043D\u044B\u0439 \u043D\u0430 \u0431\u0435\u043B\u043E\u043C, \u0436\u0451\u0441\u0442\u043A\u0438\u0435 \u0440\u0430\u043C\u043A\u0438, \u043A\u0440\u0443\u043F\u043D\u0435\u0435 \u043A\u043D\u043E\u043F\u043A\u0438, \u043B\u0438\u0441\u0442\u0430\u043D\u0438\u0435 \u0431\u0435\u0437 \u0441\u043A\u043E\u043B\u044C\u0436\u0435\u043D\u0438\u044F.": "For Obsidian on an Android e-ink reader. Removes animations, fades, shadows and blur \u2014 they leave ghosting on such a screen. Pure black on white, hard borders, bigger buttons, page turns that jump instead of sliding.", "\u0420\u0435\u0436\u0438\u043C \u0434\u043B\u044F e-ink \u0447\u0438\u0442\u0430\u043B\u043E\u043A": "E-ink reader mode", "\u041F\u0435\u0440\u0435\u043D\u0435\u0441\u0442\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0438": "Move highlights into notes", "\u0418\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F \u043F\u043E \u043F\u043B\u0430\u0433\u0438\u043D\u0443": "Plugin guide", "\u0418\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F: \u0440\u0430\u0437\u0431\u043E\u0440 \u0432\u0441\u0435\u0445 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A \u043F\u043E \u0448\u0430\u0433\u0430\u043C": "Guide: every setting, step by step", "\u041A\u043E\u043C\u0430\u043D\u0434\u044B \u0438 \u0433\u043E\u0440\u044F\u0447\u0438\u0435 \u043A\u043B\u0430\u0432\u0438\u0448\u0438": "Commands and hotkeys", "\u041A\u0430\u043A \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0442\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0438": "Moving highlights into notes", "\u0412\u043A\u043B\u0430\u0434\u043A\u0430 \xAB\u0414\u0430\u043D\u043D\u044B\u0435\xBB: \u0433\u0434\u0435 \u0447\u0442\u043E \u043B\u0435\u0436\u0438\u0442": "The Data tab: where things live", "\u0412\u043A\u043B\u0430\u0434\u043A\u0430 \xAB\u041F\u0435\u0440\u0435\u0432\u043E\u0434\xBB": "The Translate tab", "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0448\u0430\u0431\u043B\u043E\u043D": "The book note and the template", "\u041A\u0443\u0434\u0430 \u0441\u043A\u043B\u0430\u0434\u044B\u0432\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0438": "Where notes are filed", "\u0412\u043A\u043B\u0430\u0434\u043A\u0430 \xAB\u0417\u0430\u043C\u0435\u0442\u043A\u0438\xBB: \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0438": "The Notes tab: note titles", "\xAB\u041F\u043E\u0433\u0440\u0443\u0436\u0435\u043D\u0438\u0435\xBB \u0438 \u0446\u0435\u043B\u044C \u0447\u0442\u0435\u043D\u0438\u044F": "Immersive mode and the reading goal", "\xAB\u0412\u044B\u0440\u0430\u0432\u043D\u0438\u0432\u0430\u043D\u0438\u0435\xBB \u0438 \xAB\u041F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0442\u0435\u043A\u0441\u0442\u0430\xBB": "Alignment and text position", "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430 \xAB\u041B\u0438\u0441\u0442\u0430\u043D\u0438\u0435 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\xBB": 'The "Turning pages" setting', "\u0412\u043A\u043B\u0430\u0434\u043A\u0430 \xAB\u0427\u0442\u0435\u043D\u0438\u0435\xBB: \u0441\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043A\u0430": "The Reading tab: statistics", "\u0414\u0430\u043B\u044C\u0448\u0435 \u2014 \u0440\u0430\u0437\u0431\u043E\u0440 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A": "Next: a tour of the settings", "\u0427\u0442\u043E \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0442\u0438 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443": "What to copy into the note", "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \xAB{0}\xBB \u2014 {1} \u0443\u0436\u0435 \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0435\u043D\u043E, \u043E\u0442\u043C\u0435\u0447\u0435\u043D\u043E {2} \u043D\u043E\u0432\u044B\u0445": 'Note "{0}" \u2014 {1} already there, {2} new ones ticked', "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \xAB{0}\xBB \u2014 \u0432\u0441\u0435 {1} \u0435\u0449\u0451 \u043D\u0435 \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0435\u043D\u044B": 'Note "{0}" \u2014 none of the {1} are there yet', "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u043A\u043D\u0438\u0433\u0438 \u043D\u0435 \u043F\u0440\u0438\u0432\u044F\u0437\u0430\u043D\u0430 \u2014 \u0434\u043E\u0441\u0442\u0443\u043F\u043D\u044B \u0442\u043E\u043B\u044C\u043A\u043E \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0438": "No book note linked \u2014 separate notes only", "\u0412\u044B\u0434\u0435\u043B\u0438\u0442\u044C \u0432\u0441\u0435": "Select all", "\u0421\u043D\u044F\u0442\u044C \u0432\u0441\u0435": "Clear all", "\u0422\u043E\u043B\u044C\u043A\u043E \u043D\u043E\u0432\u044B\u0435": "New only", "\u0443\u0436\u0435 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435": "already in the note", "\u041E\u0442\u043C\u0435\u0447\u0435\u043D\u043E: {0} \u0438\u0437 {1}": "Ticked: {0} of {1}", "\u0412 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438": "Into the book note", "\u041E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u043C\u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0430\u043C\u0438": "As separate notes", "\u042D\u0442\u0430 \u0446\u0438\u0442\u0430\u0442\u0430 \u0443\u0436\u0435 \u0435\u0441\u0442\u044C \u0432 \xAB{0}\xBB": 'That quote is already in "{0}"', "\u0412\u0441\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u044B\u0435 \u0446\u0438\u0442\u0430\u0442\u044B \u0443\u0436\u0435 \u0435\u0441\u0442\u044C \u0432 \xAB{0}\xBB": 'All the selected quotes are already in "{0}"', "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0432 \xAB{0}\xBB: {1}, \u043F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043E \u0443\u0436\u0435 \u0438\u043C\u0435\u0432\u0448\u0438\u0445\u0441\u044F: {2}": 'Added to "{0}": {1}; skipped as already present: {2}', "\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u043F\u043E\u0434\u0431\u0438\u0440\u0430\u0435\u0442\u0441\u044F \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438: \u043F\u0435\u0440\u0432\u043E\u0435 \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442\u0430 \u0438\u043B\u0438 \u0435\u0433\u043E \u043D\u0430\u0447\u0430\u043B\u043E \u043F\u043E \u0433\u0440\u0430\u043D\u0438\u0446\u0435 \u0441\u043B\u043E\u0432\u0430. \u0412\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u043E \u2014 \u0432 \u0438\u043C\u044F \u0444\u0430\u0439\u043B\u0430 \u0438\u0434\u0451\u0442 \u0432\u0435\u0441\u044C \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442, \u043A\u0430\u043A \u0440\u0430\u043D\u044C\u0448\u0435.": "The title is chosen automatically: the passage's first sentence, or its opening cut on a word boundary. Off \u2014 the whole passage goes into the filename, as before.", "\u041A\u043E\u0440\u043E\u0442\u043A\u0438\u0435 \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044F \u0431\u0435\u0437 \u0432\u043E\u043F\u0440\u043E\u0441\u043E\u0432": "Short titles, no questions", "\u041F\u0435\u0440\u0435\u0434 \u0441\u043E\u0437\u0434\u0430\u043D\u0438\u0435\u043C \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \u043E\u043A\u043D\u043E \u0441 \u043A\u043E\u0440\u043E\u0442\u043A\u0438\u043C \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435\u043C \u2014 \u0435\u0433\u043E \u043C\u043E\u0436\u043D\u043E \u0438\u0441\u043F\u0440\u0430\u0432\u0438\u0442\u044C \u0438\u043B\u0438 \u043E\u0434\u043D\u043E\u0439 \u043A\u043D\u043E\u043F\u043A\u043E\u0439 \u0432\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442 \u0446\u0435\u043B\u0438\u043A\u043E\u043C. \u0411\u0435\u0437 \u044D\u0442\u043E\u0433\u043E \u0438\u043C\u044F \u0444\u0430\u0439\u043B\u0430 \u0431\u0435\u0440\u0451\u0442\u0441\u044F \u0438\u0437 \u0441\u0430\u043C\u043E\u0433\u043E \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442\u0430 \u0438 \u0432\u044B\u0445\u043E\u0434\u0438\u0442 \u043E\u0447\u0435\u043D\u044C \u0434\u043B\u0438\u043D\u043D\u044B\u043C.": "Before a note is created from a highlight, a dialog offers a short title you can edit, or insert the whole passage with one click. Without it the filename is taken from the passage itself and comes out very long.", "\u0421\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044C \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0438": "Ask for the note title", "\u041E\u0442\u043C\u0435\u043D\u0430": "Cancel", "\u0421\u0430\u043C \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442 \u043F\u043E\u043F\u0430\u0434\u0451\u0442 \u0432 \u0442\u0435\u043A\u0441\u0442 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u0446\u0435\u043B\u0438\u043A\u043E\u043C \u2014 \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u043D\u0430 \u044D\u0442\u043E \u043D\u0435 \u0432\u043B\u0438\u044F\u0435\u0442.": "The passage itself goes into the note in full \u2014 the title does not affect that.", "\u0412\u0437\u044F\u0442\u044C \u0432\u0435\u0441\u044C \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442 \u043A\u0430\u043A \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435": "Use the whole passage as the title", "\u041A\u0430\u043A\u0443\u044E \u043A\u043D\u0438\u0433\u0443 \u043E\u0442\u043A\u0440\u044B\u0442\u044C?": "Which book do you want to open?", "\u041A\u043D\u0438\u0433\u0430 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430: {0}": "Book not found: {0}", "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043A\u043D\u0438\u0433\u0443: {0}": "Open book: {0}", "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043A\u043D\u0438\u0433\u0443\u2026": "Open a book\u2026", "\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u0447\u0442\u0435\u043D\u0438\u0435 (\u043F\u043E\u0441\u043B\u0435\u0434\u043D\u044F\u044F \u043A\u043D\u0438\u0433\u0430)": "Continue reading (last book)", "\u041F\u0435\u0440\u0435\u0441\u0442\u0440\u043E\u0435\u043D\u0438\u0435 \u043F\u0440\u0438 \u0441\u0432\u043E\u0440\u0430\u0447\u0438\u0432\u0430\u043D\u0438\u0438 \u043F\u0430\u043D\u0435\u043B\u0435\u0439 \u0441\u0442\u0430\u043B\u043E \u043F\u043B\u0430\u0432\u043D\u044B\u043C, \u0430 \u043D\u0435 \u0440\u044B\u0432\u043A\u043E\u043C": "Re-layout when sidebars open or close now fades instead of jumping", "\u0421\u0442\u0440\u043E\u043A\u0438 \u0437\u0430\u043F\u043E\u043B\u043D\u044F\u044E\u0442 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443 \u0434\u043E \u043A\u043E\u043D\u0446\u0430 \u2014 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435\u0442 \u043F\u0443\u0441\u0442\u044B\u0445 \u043C\u0435\u0441\u0442 \u0432\u043D\u0438\u0437\u0443 \u043A\u043E\u043B\u043E\u043D\u043A\u0438": "Lines fill the page to the bottom \u2014 no more blank gaps at the foot of a column", "\u041B\u0438\u0441\u0442\u0430\u043D\u0438\u0435 \u0441\u0442\u0440\u043E\u0433\u043E \u0432\u043F\u0440\u0430\u0432\u043E, \u0431\u0435\u0437 \u0441\u044A\u0435\u0437\u0436\u0430\u043D\u0438\u044F \u0432 \u0443\u0433\u043E\u043B, \u0438 \u0442\u0435\u043A\u0441\u0442 \u0441\u0442\u0430\u043B \u0447\u0451\u0442\u043A\u0438\u043C": "Page turns go straight sideways instead of drifting into the corner, and text is sharp", "\u0421\u0442\u0430\u0442\u0438\u0441\u0442\u0438\u043A\u0430 \u0447\u0442\u0435\u043D\u0438\u044F: \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0432\u0441\u0435\u0433\u043E \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u043E, \u0441\u0435\u0440\u0438\u044F \u0434\u043D\u0435\u0439 \u0438 \u0433\u0440\u0430\u0444\u0438\u043A \u0437\u0430 \u0434\u0432\u0435 \u043D\u0435\u0434\u0435\u043B\u0438": "Reading stats: all-time total, day streak and a two-week chart", "\u041A\u043D\u0438\u0433\u0443 \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u043A\u043E\u043C\u0430\u043D\u0434\u043E\u0439 \u2014 \u0441\u0432\u043E\u044F \u043A\u043E\u043C\u0430\u043D\u0434\u0430 \u0438 \u0433\u043E\u0440\u044F\u0447\u0430\u044F \u043A\u043B\u0430\u0432\u0438\u0448\u0430 \u043D\u0430 \u043A\u0430\u0436\u0434\u0443\u044E \u043A\u043D\u0438\u0433\u0443": "Open a book by command \u2014 each book gets its own command and hotkey", "\u0421\u043A\u043E\u043B\u044C\u043A\u043E \u043C\u0438\u043D\u0443\u0442 \u0432 \u0434\u0435\u043D\u044C \u0432\u044B \u0445\u043E\u0442\u0438\u0442\u0435 \u0447\u0438\u0442\u0430\u0442\u044C. \u041F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0437\u0430 \u0441\u0435\u0433\u043E\u0434\u043D\u044F \u2014 \u0432 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0435 \u0432\u0432\u0435\u0440\u0445\u0443 \u044D\u0442\u043E\u0439 \u0432\u043A\u043B\u0430\u0434\u043A\u0438.": "How many minutes a day you want to read. Today's progress is in the card at the top of this tab.", "\u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u043D\u0438\u0433\u0443 \u0438 \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u0435 \u0442\u0430\u0439\u043C\u0435\u0440 \u25B6 \u2014 \u0437\u0434\u0435\u0441\u044C \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \u0438\u0441\u0442\u043E\u0440\u0438\u044F \u0447\u0442\u0435\u043D\u0438\u044F.": "Open a book and start the timer \u25B6 \u2014 your reading history will appear here.", "14 \u0434\u043D\u0435\u0439 \u043D\u0430\u0437\u0430\u0434": "14 days ago", "\u043B\u0443\u0447\u0448\u0438\u0439 \u0434\u0435\u043D\u044C": "best day", "\u0432 \u0441\u0440\u0435\u0434\u043D\u0435\u043C \u0437\u0430 \u0434\u0435\u043D\u044C": "daily average", "\u0434\u043D\u0435\u0439 \u0441 \u043A\u043D\u0438\u0433\u043E\u0439": "days with a book", "\u0441\u0435\u0433\u043E\u0434\u043D\u044F": "today", "{0} \u0434\u043D. \u043F\u043E\u0434\u0440\u044F\u0434": "{0}-day streak", "\u0437\u0430 \u0432\u0441\u0451 \u0432\u0440\u0435\u043C\u044F \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438": "all-time with books", "{0} \u0434": "{0} d", "{0} \u0434 {1} \u0447": "{0} d {1} h", "{0} \u0447": "{0} h", "\u043C\u0435\u043D\u044C\u0448\u0435 \u043C\u0438\u043D\u0443\u0442\u044B": "less than a minute", "\u041F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u043D\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435": "Position on the page", "\u041F\u043E\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0442\u0435\u043A\u0441\u0442\u0430 \u043D\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435": "Text position on the page", "\u0421\u0432\u0435\u0440\u0445\u0443": "Top", "\u0421\u043D\u0438\u0437\u0443": "Bottom", "\u041A\u0443\u0434\u0430 \u043F\u0440\u0438\u0436\u0438\u043C\u0430\u0442\u044C \u0442\u0435\u043A\u0441\u0442, \u0435\u0441\u043B\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u0437\u0430\u043F\u043E\u043B\u043D\u0435\u043D\u0430 \u043D\u0435 \u0434\u043E \u043A\u043E\u043D\u0446\u0430 \u2014 \u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0432 \u043A\u043E\u043D\u0446\u0435 \u0433\u043B\u0430\u0432\u044B.": "Where to place the text when a page isn't filled \u2014 at the end of a chapter, for instance.", "\u0415\u0441\u043B\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u0437\u0430\u043F\u043E\u043B\u043D\u0435\u043D\u0430 \u043D\u0435 \u0434\u043E \u043A\u043E\u043D\u0446\u0430 (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0432 \u043A\u043E\u043D\u0446\u0435 \u0433\u043B\u0430\u0432\u044B), \u0442\u0435\u043A\u0441\u0442 \u043C\u043E\u0436\u043D\u043E \u043D\u0435 \u043E\u0441\u0442\u0430\u0432\u043B\u044F\u0442\u044C \u043F\u0440\u0438\u0436\u0430\u0442\u044B\u043C \u043A \u0432\u0435\u0440\u0445\u0443. \u041C\u0435\u043D\u044F\u0435\u0442\u0441\u044F \u0438 \u043D\u0430 \u043B\u0435\u0442\u0443 \u2014 \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A \u0447\u0442\u0435\u043D\u0438\u044F.": "When a page isn't filled (at the end of a chapter, for instance), the text needn't stay pinned to the top. Can also be changed on the fly from the reading-settings panel.", "\u0427\u0442\u0435\u043D\u0438\u0435": "Reading", "\u0417\u0430\u043C\u0435\u0442\u043A\u0438": "Notes", "\u0414\u0430\u043D\u043D\u044B\u0435": "Data", "\u041E \u043F\u043B\u0430\u0433\u0438\u043D\u0435": "About", "\u041E\u0447\u0438\u0441\u0442\u043A\u0430": "Cleanup", "\u0428\u0430\u0431\u043B\u043E\u043D": "Template", "\u0426\u0435\u043B\u044C \u0447\u0442\u0435\u043D\u0438\u044F": "Reading goal", "\u0427\u0442\u043E \u043D\u043E\u0432\u043E\u0433\u043E": "What's new", "\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C": "Show", "\u0421\u043F\u0438\u0441\u043E\u043A \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u0439 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0438\u0445 \u0432\u0435\u0440\u0441\u0438\u0439.": "Changes from recent versions.", "<b>Book Reader</b> \u2014 \u0432\u0435\u0440\u0441\u0438\u044F {0}. \u0410\u0432\u0442\u043E\u0440: Elton Labs.": "<b>Book Reader</b> \u2014 version {0}. By Elton Labs.", "\u0428\u0440\u0438\u0444\u0442, \u0440\u0430\u0437\u043C\u0435\u0440 \u0438 \u043C\u0435\u0436\u0441\u0442\u0440\u043E\u0447\u043D\u044B\u0439 \u0438\u043D\u0442\u0435\u0440\u0432\u0430\u043B \u043D\u0430\u0441\u0442\u0440\u0430\u0438\u0432\u0430\u044E\u0442\u0441\u044F \u043F\u0440\u044F\u043C\u043E \u0432 \u043A\u043D\u0438\u0433\u0435 \u2014 \u0438\u043A\u043E\u043D\u043A\u0430 \u043F\u043E\u043B\u0437\u0443\u043D\u043A\u043E\u0432 \u0432\u0432\u0435\u0440\u0445\u0443 \u0447\u0438\u0442\u0430\u043B\u043A\u0438.": "Font, size and line spacing are set inside the book \u2014 the sliders icon at the top of the reader.", "\u0414\u043E\u043F. \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438": "More settings", "\u041F\u0430\u043C\u044F\u0442\u044C \u043E \u043A\u043D\u0438\u0433\u0430\u0445": "What the reader remembers", "\u0417\u0430\u0431\u044B\u0442\u044C \u0432\u0441\u0435 \u043A\u043D\u0438\u0433\u0438": "Forget all books", "\u0422\u043E\u0447\u043D\u043E \u0437\u0430\u0431\u044B\u0442\u044C?": "Really forget?", "\u0413\u043E\u0442\u043E\u0432\u043E \u2014 \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u0441\u043D\u043E\u0432\u0430 \u0441\u043F\u0440\u043E\u0441\u0438\u0442 \u043F\u0440\u043E \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043F\u0440\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0438 \u043A\u043D\u0438\u0433\u0438": "Done \u2014 the reader will ask about a note again when you open a book", "\u0417\u0430\u0431\u044B\u0442\u044C \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u044D\u0442\u043E\u0439 \u043A\u043D\u0438\u0433\u0438": "Forget this book's settings", "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u0441\u0431\u0440\u043E\u0448\u0435\u043D\u044B \u2014 \u043E\u043A\u043D\u043E \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \u043F\u0440\u0438 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0435\u043C \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0438": "Book settings cleared \u2014 the setup screen will appear next time you open it", "\u041A\u043D\u0438\u0433: {0}. \u041F\u0440\u0438\u0432\u044F\u0437\u0430\u043D\u043D\u044B\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0438, \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u0438, \u0448\u0430\u0431\u043B\u043E\u043D\u044B \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u0445 \u043A\u043D\u0438\u0433 \u0438 \u043E\u0442\u043C\u0435\u0442\u043A\u0438 \xAB\u043F\u0440\u043E \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0443\u0436\u0435 \u0441\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u043B\u0438\xBB. \u0421\u0430\u043C\u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u041D\u0415 \u0443\u0434\u0430\u043B\u044F\u044E\u0442\u0441\u044F \u2014 \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u043F\u0440\u043E\u0441\u0442\u043E \u0437\u0430\u0431\u044B\u0432\u0430\u0435\u0442 \u0441\u0432\u044F\u0437\u0438 \u0438 \u0441\u043F\u0440\u043E\u0441\u0438\u0442 \u043F\u0440\u043E \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0437\u0430\u043D\u043E\u0432\u043E \u043F\u0440\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0438 \u043A\u0430\u0436\u0434\u043E\u0439 \u043A\u043D\u0438\u0433\u0438.": 'Books: {0}. Linked notes, categories, per-book templates and the "already asked about a note" marks. The notes themselves are NOT deleted \u2014 the reader just forgets the links and will ask about a note again when you open each book.', "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u043A\u043D\u0438\u0433\u0438 \u0434\u043B\u044F \u0441\u0441\u044B\u043B\u043E\u043A": "Book note for links", "\u0428\u0430\u0431\u043B\u043E\u043D \u0434\u043B\u044F \u044D\u0442\u043E\u0439 \u043A\u043D\u0438\u0433\u0438": "Template for this book", "Book Reader \u043E\u0431\u043D\u043E\u0432\u043B\u0451\u043D \u0434\u043E {0}": "Book Reader updated to {0}", "\u041F\u043E\u043D\u044F\u0442\u043D\u043E": "Got it", "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0438\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044E": "Open the guide", "\u0420\u0430\u0441\u0448\u0438\u0440\u0435\u043D\u043D\u044B\u0435": "Advanced", "\u041A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u044F": "Category", "\u041D\u0430\u043F\u0440\u0438\u043C\u0435\u0440: \u041F\u0441\u0438\u0445\u043E\u043B\u043E\u0433\u0438\u044F, \u0411\u0438\u0437\u043D\u0435\u0441": "e.g. Psychology, Business", "\u0416\u0430\u043D\u0440 \u0438\u043B\u0438 \u0442\u0435\u043C\u0430 \u2014 \u043F\u043E \u043D\u0435\u0439 \u043A\u043D\u0438\u0433\u0438 \u0433\u0440\u0443\u043F\u043F\u0438\u0440\u0443\u044E\u0442\u0441\u044F \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435. \u041D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u2014 \u0447\u0435\u0440\u0435\u0437 \u0437\u0430\u043F\u044F\u0442\u0443\u044E. \u041C\u043E\u0436\u043D\u043E \u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u043F\u0443\u0441\u0442\u044B\u043C.": "Genre or topic \u2014 books are grouped by it in the library. Separate several with commas. Can be left empty.", "\u0416\u0430\u043D\u0440 \u0438\u043B\u0438 \u0442\u0435\u043C\u0430 \u2014 \u043F\u043E \u043D\u0435\u0439 \u043A\u043D\u0438\u0433\u0438 \u0433\u0440\u0443\u043F\u043F\u0438\u0440\u0443\u044E\u0442\u0441\u044F \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435. \u041D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u2014 \u0447\u0435\u0440\u0435\u0437 \u0437\u0430\u043F\u044F\u0442\u0443\u044E. \u041F\u0443\u0441\u0442\u043E \u2014 \u0431\u0435\u0437 \u043A\u0430\u0442\u0435\u0433\u043E\u0440\u0438\u0438.": "Genre or topic \u2014 books are grouped by it in the library. Separate several with commas. Empty means no category.", "\u0426\u0438\u0442\u0430\u0442\u044B \u0438 \u043C\u044B\u0441\u043B\u0438 \u0438\u0437 \u043A\u043D\u0438\u0433\u0438 \u0431\u0443\u0434\u0443\u0442 \u0441\u0441\u044B\u043B\u0430\u0442\u044C\u0441\u044F \u043D\u0430 \u044D\u0442\u0443 \u0437\u0430\u043C\u0435\u0442\u043A\u0443.": "Quotes and thoughts from this book will link to this note.", "\u041F\u043E\u0438\u0441\u043A \u0437\u0430\u043C\u0435\u0442\u043A\u0438\u2026": "Search notes\u2026", "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443\u2026": "Create a note\u2026", "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443": "Create note", "\u2190 \u041D\u0430\u0437\u0430\u0434": "\u2190 Back", "\u0412 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442 \u0437\u0430\u043C\u0435\u0442\u043E\u043A \u2014 \u0441\u043E\u0437\u0434\u0430\u0439\u0442\u0435 \u043D\u043E\u0432\u0443\u044E \u043D\u0438\u0436\u0435": "No notes in the vault yet \u2014 create one below", "\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E": "Nothing found", "\u0412\u0441\u0435": "All", "\u0427\u0438\u0442\u0430\u044E": "Reading", "\u041D\u0435 \u043D\u0430\u0447\u0430\u0442\u044B\u0435": "Not started", "\u041F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u043E": "Finished", "\u0411\u0435\u0437 \u043F\u0430\u043F\u043A\u0438": "No folder", "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u0434\u043B\u044F \u043A\u043D\u0438\u0433\u0438": "A note for this book", "\u041A\u0443\u0434\u0430 \u0441\u043E\u0431\u0438\u0440\u0430\u0442\u044C \u0446\u0438\u0442\u0430\u0442\u044B \u0438 \u043C\u044B\u0441\u043B\u0438 \u0438\u0437 \u044D\u0442\u043E\u0439 \u043A\u043D\u0438\u0433\u0438? \u0412\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u044B\u0435 \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442\u044B \u0431\u0443\u0434\u0443\u0442 \u0441\u0441\u044B\u043B\u0430\u0442\u044C\u0441\u044F \u043D\u0430 \u044D\u0442\u0443 \u0437\u0430\u043C\u0435\u0442\u043A\u0443.": "Where should quotes and thoughts from this book go? Highlights will link back to this note.", "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0434\u043B\u044F \u043A\u043D\u0438\u0433\u0438": "Create a note for this book", "\u041D\u0430\u0437\u0432\u0430\u043D\u0438\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0438": "Note name", "\u041F\u0430\u043F\u043A\u0430": "Folder", "\u041A\u043E\u0440\u0435\u043D\u044C \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430": "Vault root", "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0438 \u043D\u0430\u0447\u0430\u0442\u044C \u0447\u0438\u0442\u0430\u0442\u044C": "Create and start reading", "\u0438\u043B\u0438": "or", "\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u0441\u0443\u0449\u0435\u0441\u0442\u0432\u0443\u044E\u0449\u0443\u044E \u0437\u0430\u043C\u0435\u0442\u043A\u0443": "Pick an existing note", "\u0427\u0438\u0442\u0430\u0442\u044C \u0431\u0435\u0437 \u0437\u0430\u043C\u0435\u0442\u043A\u0438": "Read without a note", "\u0412 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u043F\u043E\u043A\u0430 \u043D\u0435\u0442 \u0437\u0430\u043C\u0435\u0442\u043E\u043A \u2014 \u0441\u043E\u0437\u0434\u0430\u0439\u0442\u0435 \u043D\u043E\u0432\u0443\u044E": "There are no notes in the vault yet \u2014 create one", "\u0411\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0441\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044C \u2014 \u0441\u043E\u0437\u0434\u0430\u0432\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0434\u043B\u044F \u043A\u0430\u0436\u0434\u043E\u0439 \u043A\u043D\u0438\u0433\u0438 \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438": "Don't ask again \u2014 create a note for every book automatically", "\u042D\u0442\u043E \u0432\u0441\u0435\u0433\u0434\u0430 \u043C\u043E\u0436\u043D\u043E \u043F\u043E\u043C\u0435\u043D\u044F\u0442\u044C \u043F\u043E\u0442\u043E\u043C \u2014 \u043A\u043D\u043E\u043F\u043A\u0430 (i) \u0432\u0432\u0435\u0440\u0445\u0443 \u0447\u0438\u0442\u0430\u043B\u043A\u0438 \u0438\u043B\u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043F\u043B\u0430\u0433\u0438\u043D\u0430.": "You can change this later \u2014 the (i) button at the top of the reader, or the plugin settings.", "+ \u0421\u043E\u0437\u0434\u0430\u0442\u044C \u043D\u043E\u0432\u0443\u044E": "+ Create new", "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u0441 \u044D\u0442\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B": "Note from this page", "{0} \u2014 \u0441\u0442\u0440. {1}": "{0} \u2014 p. {1}", "\u2014 \u0438\u0437 [[{0}]], \u0441\u0442\u0440. {1}": "\u2014 from [[{0}]], p. {1}", "> *(\u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430-\u0441\u043A\u0430\u043D \u2014 \u0442\u0435\u043A\u0441\u0442\u0430 \u0434\u043B\u044F \u0446\u0438\u0442\u0430\u0442\u044B \u043D\u0435\u0442, \u0432\u043F\u0438\u0448\u0438\u0442\u0435 \u0441\u0432\u043E\u0438\u043C\u0438 \u0441\u043B\u043E\u0432\u0430\u043C\u0438)*": "> *(scanned page \u2014 no text to quote, write it in your own words)*", "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u0441\u043E\u0437\u0434\u0430\u043D\u0430: {0}": "Note created: {0}", "\u041F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0442\u044C \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0438\u0437 \u043A\u043D\u0438\u0433\u0438": "Show pictures from the book", "\u041F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E \u0412\u042B\u041A\u041B: \u0435\u0441\u043B\u0438 \u0438\u0437 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0438\u0437\u0432\u043B\u0435\u043A\u0430\u0435\u0442\u0441\u044F \u0442\u0435\u043A\u0441\u0442 \u2014 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E \u0447\u0438\u0441\u0442\u044B\u0439 \u0442\u0435\u043A\u0441\u0442. \u0412\u043A\u043B\u044E\u0447\u0438\u0442\u0435, \u0447\u0442\u043E\u0431\u044B \u043D\u0430\u0434 \u0442\u0435\u043A\u0441\u0442\u043E\u043C \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u043B\u0438\u0441\u044C \u0438\u043B\u043B\u044E\u0441\u0442\u0440\u0430\u0446\u0438\u0438, \u0441\u0445\u0435\u043C\u044B \u0438 \u0433\u0440\u0430\u0444\u0438\u043A\u0438: \u0432\u044B\u0440\u0435\u0437\u0430\u044E\u0442\u0441\u044F \u0441\u0430\u043C\u0438 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0438, \u0430 \u043D\u0435 \u0441\u043A\u0440\u0438\u043D\u0448\u043E\u0442 \u0432\u0441\u0435\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B. \u041D\u0430 \u0441\u043A\u0430\u043D\u0430\u0445 (\u0433\u0434\u0435 \u0442\u0435\u043A\u0441\u0442 \u0438\u0437\u0432\u043B\u0435\u0447\u044C \u043D\u0435\u043B\u044C\u0437\u044F) \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u043F\u043E-\u043F\u0440\u0435\u0436\u043D\u0435\u043C\u0443 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0446\u0435\u043B\u0438\u043A\u043E\u043C. \u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u043D\u0438\u0433\u0443 \u0437\u0430\u043D\u043E\u0432\u043E, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C.": "Off by default: when a page yields text, only the clean text is shown. Turn this on to also show the book's illustrations, diagrams and charts above the text \u2014 the pictures themselves are cropped out, not a screenshot of the whole page. Scanned pages (where no text can be extracted) are still shown in full. Reopen the book to apply.", "\u041F\u0435\u0440\u0435\u0432\u043E\u0434": "Translation", "\u041F\u0435\u0440\u0435\u0432\u043E\u0434 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u043E\u0433\u043E": "Translating a selection", "\u041E\u0440\u0438\u0433\u0438\u043D\u0430\u043B": "Original", "\u041F\u0435\u0440\u0435\u0432\u043E\u0434\u0438\u043C\u2026": "Translating\u2026", "\u041F\u0435\u0440\u0435\u0432\u0435\u0441\u0442\u0438": "Translate", "\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043F\u0435\u0440\u0435\u0432\u043E\u0434": "Copy translation", "\u0412 \u0437\u0430\u043C\u0435\u0442\u043A\u0443": "To a note", "\u041F\u0443\u0441\u0442\u043E\u0439 \u043E\u0442\u0432\u0435\u0442 \u043F\u0435\u0440\u0435\u0432\u043E\u0434\u0447\u0438\u043A\u0430": "The translator returned nothing", "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0435\u0440\u0435\u0432\u0435\u0441\u0442\u0438. \u041D\u0443\u0436\u0435\u043D \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442 \u2014 \u043F\u0435\u0440\u0435\u0432\u043E\u0434 \u0438\u0434\u0451\u0442 \u0447\u0435\u0440\u0435\u0437 Google Translate, \u0438 \u0443 \u043D\u0435\u0433\u043E \u0435\u0441\u0442\u044C \u043B\u0438\u043C\u0438\u0442\u044B \u043D\u0430 \u0447\u0430\u0441\u0442\u044B\u0435 \u0437\u0430\u043F\u0440\u043E\u0441\u044B.": "Could not translate. An internet connection is required \u2014 translation goes through Google Translate, which rate-limits frequent requests.", "\u041A\u043D\u043E\u043F\u043A\u0430 \u043F\u0435\u0440\u0435\u0432\u043E\u0434\u0430 \u0432 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0438": "Translate button in the selection popup", "\u0414\u043E\u0431\u0430\u0432\u043B\u044F\u0435\u0442 \u043A\u043D\u043E\u043F\u043A\u0443 \u043F\u0435\u0440\u0435\u0432\u043E\u0434\u0430 \u0432 \u043F\u0430\u043D\u0435\u043B\u044C\u043A\u0443, \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u043F\u043E\u044F\u0432\u043B\u044F\u0435\u0442\u0441\u044F \u043F\u0440\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0438 \u0442\u0435\u043A\u0441\u0442\u0430. \u041F\u0435\u0440\u0435\u0432\u043E\u0434 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0440\u044F\u0434\u043E\u043C \u0441 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u043E\u043C, \u0435\u0433\u043E \u043C\u043E\u0436\u043D\u043E \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0438\u043B\u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043F\u043E\u0434 \u0446\u0438\u0442\u0430\u0442\u043E\u0439. \u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u043D\u0438\u0433\u0443 \u0437\u0430\u043D\u043E\u0432\u043E, \u0447\u0442\u043E\u0431\u044B \u043A\u043D\u043E\u043F\u043A\u0430 \u043F\u043E\u044F\u0432\u0438\u043B\u0430\u0441\u044C.": "Adds a translate button to the popup that appears when you select text. The translation is shown next to the original; you can copy it or save it into a note under the quote. Reopen the book for the button to appear.", "\u042D\u0442\u043E \u043F\u0435\u0440\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \u0444\u0443\u043D\u043A\u0446\u0438\u0438. \u041F\u0435\u0440\u0435\u0432\u043E\u0434 \u0438\u0434\u0451\u0442 \u0447\u0435\u0440\u0435\u0437 \u0431\u0435\u0441\u043F\u043B\u0430\u0442\u043D\u044B\u0439 Google Translate: \u043D\u0443\u0436\u0435\u043D \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442, \u0435\u0441\u0442\u044C \u043B\u0438\u043C\u0438\u0442\u044B \u043D\u0430 \u0447\u0430\u0441\u0442\u044B\u0435 \u0437\u0430\u043F\u0440\u043E\u0441\u044B, \u0430 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u044B\u0439 \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442 \u0443\u0445\u043E\u0434\u0438\u0442 \u043D\u0430 \u0441\u0435\u0440\u0432\u0435\u0440\u044B Google. \u0414\u043B\u044F \u0431\u043E\u043B\u044C\u0448\u0438\u0445 \u043E\u0431\u044A\u0451\u043C\u043E\u0432 \u043F\u043E\u043A\u0430 \u043D\u0435 \u0440\u0430\u0441\u0441\u0447\u0438\u0442\u0430\u043D\u043E.": "This is an early version of the feature. Translation uses the free Google Translate: it needs internet, is rate-limited, and the selected fragment is sent to Google's servers. Not intended for large volumes yet.", "\u041F\u0435\u0440\u0435\u0432\u043E\u0434\u0438\u0442\u044C \u043D\u0430 \u044F\u0437\u044B\u043A": "Translate into", "\u042F\u0437\u044B\u043A, \u043D\u0430 \u043A\u043E\u0442\u043E\u0440\u044B\u0439 \u043F\u0435\u0440\u0435\u0432\u043E\u0434\u0438\u0442\u044C \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u044B\u0439 \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442. \u0418\u0441\u0445\u043E\u0434\u043D\u044B\u0439 \u044F\u0437\u044B\u043A \u043E\u043F\u0440\u0435\u0434\u0435\u043B\u044F\u0435\u0442\u0441\u044F \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438.": "The language to translate the selected fragment into. The source language is detected automatically.", "\u0420\u0443\u0441\u0441\u043A\u0438\u0439": "Russian", "\u041F\u0435\u0440\u0435\u0432\u043E\u0434 \u2014 \u044D\u0442\u043E \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u0439 \u0441\u0435\u0442\u0435\u0432\u043E\u0439 \u0437\u0430\u043F\u0440\u043E\u0441 \u043A Google. \u0415\u0441\u043B\u0438 \u0432\u0430\u043C \u0432\u0430\u0436\u043D\u043E, \u0447\u0442\u043E\u0431\u044B \u0442\u0435\u043A\u0441\u0442 \u043A\u043D\u0438\u0433\u0438 \u043D\u0438\u043A\u0443\u0434\u0430 \u043D\u0435 \u0443\u0445\u043E\u0434\u0438\u043B, \u043E\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u0444\u0443\u043D\u043A\u0446\u0438\u044E \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u043D\u043E\u0439: \u0432\u0441\u0451 \u043E\u0441\u0442\u0430\u043B\u044C\u043D\u043E\u0435 \u0432 \u0447\u0438\u0442\u0430\u043B\u043A\u0435 \u0440\u0430\u0431\u043E\u0442\u0430\u0435\u0442 \u043F\u043E\u043B\u043D\u043E\u0441\u0442\u044C\u044E \u043E\u0444\u043B\u0430\u0439\u043D.": "Translation is a separate network request to Google. If you need the book's text to stay on your device, leave this off: everything else in the reader works fully offline.", "\n\n**\u041F\u0435\u0440\u0435\u0432\u043E\u0434:**\n{0}": "\n\n**Translation:**\n{0}", "\u0427\u0438\u0442\u0430\u043B\u043A\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 \u0442\u0440\u0438 \u0444\u043E\u0440\u043C\u0430\u0442\u0430: EPUB (.epub), FB2 (.fb2) \u0438 PDF (.pdf).": "The reader opens three formats: EPUB (.epub), FB2 (.fb2) and PDF (.pdf).", "1. \u041A\u043B\u0430\u0434\u0451\u0442\u0435 \u0444\u0430\u0439\u043B \u043A\u043D\u0438\u0433\u0438 (.epub, .fb2 \u0438\u043B\u0438 .pdf) \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u0438 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0435 \u0435\u0433\u043E \u043A\u043B\u0438\u043A\u043E\u043C.": "1. Put the book file (.epub, .fb2 or .pdf) in your vault and open it with a click.", "\u042D\u0442\u043E\u0442 FB2 \u0443\u043F\u0430\u043A\u043E\u0432\u0430\u043D \u0432 ZIP. \u0420\u0430\u0441\u043F\u0430\u043A\u0443\u0439\u0442\u0435 \u0430\u0440\u0445\u0438\u0432 \u0438 \u043F\u043E\u043B\u043E\u0436\u0438\u0442\u0435 \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u0441\u0430\u043C \u0444\u0430\u0439\u043B .fb2.": "This FB2 is packed in a ZIP. Unpack the archive and put the .fb2 file itself into your vault.", "\u0412\u044B\u0440\u0430\u0432\u043D\u0438\u0432\u0430\u043D\u0438\u0435 \u0442\u0435\u043A\u0441\u0442\u0430": "Text alignment", "\u0421\u043B\u0435\u0432\u0430": "Left", "\u041F\u043E \u0448\u0438\u0440\u0438\u043D\u0435": "Justify", "\u041F\u043E \u0446\u0435\u043D\u0442\u0440\u0443": "Center", "\u0421\u043F\u0440\u0430\u0432\u0430": "Right", "{0} \u0447 {1} \u043C\u0438\u043D": "{0} h {1} min", "{0} \u043C\u0438\u043D": "{0} min", "\u0421\u0432\u043E\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u043D\u0430 \u043A\u0430\u0436\u0434\u0443\u044E \u043A\u043D\u0438\u0433\u0443": "A separate note per book", "\u041F\u0440\u0438 \u043F\u0435\u0440\u0432\u043E\u043C \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0438 \u043A\u043D\u0438\u0433\u0438 \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438 \u0441\u043E\u0437\u0434\u0430\u0451\u0442\u0441\u044F \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u0441 \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435\u043C \u043A\u043D\u0438\u0433\u0438 (\u0432 \xAB\u041F\u0430\u043F\u043A\u0435 \u0437\u0430\u043C\u0435\u0442\u043E\u043A-\u043A\u043D\u0438\u0433\xBB, \u0438\u043D\u0430\u0447\u0435 \u0432 \xAB\u041F\u0430\u043F\u043A\u0435 \u0434\u043B\u044F \u043D\u043E\u0432\u044B\u0445 \u0437\u0430\u043C\u0435\u0442\u043E\u043A\xBB) \u0438 \u043F\u0440\u0438\u0432\u044F\u0437\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043A \u043D\u0435\u0439. \u0414\u0430\u043B\u044C\u0448\u0435 \u0432\u0441\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0438\u0437 \u044D\u0442\u043E\u0439 \u043A\u043D\u0438\u0433\u0438 \u0438\u0434\u0443\u0442 \u0432 \u0435\u0451 \u0437\u0430\u043C\u0435\u0442\u043A\u0443. \u0412\u044B\u043A\u043B\u044E\u0447\u0435\u043D\u043E \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E.": `On a book's first open, a dedicated note titled after the book is created (in the "Book notes folder", otherwise the "New notes folder") and linked to it. From then on every highlight from this book goes into its note. Off by default.`, "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u043A\u043D\u0438\u0433\u0438 \u0441\u043E\u0437\u0434\u0430\u043D\u0430: {0}": "Book note created: {0}", "\u042D\u0442\u043E \u043F\u0435\u0440\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F \u0444\u0443\u043D\u043A\u0446\u0438\u0438 \u2014 \u043F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u0440\u0435\u0437\u0443\u043B\u044C\u0442\u0430\u0442 \u043D\u0430 \u043F\u0430\u0440\u0435 \u043A\u043D\u0438\u0433. \u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u0441\u043E\u0437\u0434\u0430\u0451\u0442\u0441\u044F \u043E\u0434\u0438\u043D \u0440\u0430\u0437 \u043F\u0440\u0438 \u043F\u0435\u0440\u0432\u043E\u043C \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0438 \u043A\u043D\u0438\u0433\u0438.": "This is an early version of the feature \u2014 check the result on a couple of books first. The note is created once, on a book's first open.", "\u041A\u0430\u043A \u0432\u044B\u0440\u0430\u0432\u043D\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u0442\u0435\u043A\u0441\u0442 \u0432 \u043A\u043E\u043B\u043E\u043D\u043A\u0435 \u0447\u0442\u0435\u043D\u0438\u044F. \u041C\u043E\u0436\u043D\u043E \u043C\u0435\u043D\u044F\u0442\u044C \u0438 \u043D\u0430 \u043B\u0435\u0442\u0443 \u2014 \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A \u0447\u0442\u0435\u043D\u0438\u044F (\u0438\u043A\u043E\u043D\u043A\u0430 \u043F\u043E\u043B\u0437\u0443\u043D\u043A\u043E\u0432) \u0432 \u0441\u0430\u043C\u043E\u0439 \u043A\u043D\u0438\u0433\u0435. \u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u043D\u0438\u0433\u0443 \u0437\u0430\u043D\u043E\u0432\u043E, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C.": "How text is aligned in the reading column. You can also change it on the fly from the reading-settings panel (sliders icon) inside a book. Reopen the book to apply.", "\u0421\u0435\u0433\u043E\u0434\u043D\u044F \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u043E: {0} \u043C\u0438\u043D. \u0412\u0441\u0435\u0433\u043E \u0437\u0430 \u0432\u0441\u0451 \u0432\u0440\u0435\u043C\u044F: {1}. \u041A\u043D\u043E\u043F\u043A\u0430 \u25B6 \u0432\u0432\u0435\u0440\u0445\u0443 \u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0435\u0442 \u043E\u0431\u0440\u0430\u0442\u043D\u044B\u0439 \u043E\u0442\u0441\u0447\u0451\u0442 \u0434\u043E \u0446\u0435\u043B\u0438 (\u043F\u0430\u0443\u0437\u0430 \u2014 \u23F8).": "Read today: {0} min. All-time total: {1}. The \u25B6 button at the top starts the countdown toward the goal (pause \u2014 \u23F8).", "\u0421\u0435\u0433\u043E\u0434\u043D\u044F \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u043E: {0} \u043C\u0438\u043D. \u0412\u0441\u0435\u0433\u043E \u0437\u0430 \u0432\u0441\u0451 \u0432\u0440\u0435\u043C\u044F: {1} \u043C\u0438\u043D.": "Read today: {0} min. All-time total: {1} min.", "\u0416\u0451\u043B\u0442\u044B\u0439": "Yellow", "\u0417\u0435\u043B\u0451\u043D\u044B\u0439": "Green", "\u0413\u043E\u043B\u0443\u0431\u043E\u0439": "Blue", "\u0420\u043E\u0437\u043E\u0432\u044B\u0439": "Pink", "\u0426\u0435\u043B\u044C \u0447\u0442\u0435\u043D\u0438\u044F \u043D\u0430 \u0441\u0435\u0433\u043E\u0434\u043D\u044F \u0434\u043E\u0441\u0442\u0438\u0433\u043D\u0443\u0442\u0430 \u{1F389}": "Today's reading goal reached \u{1F389}", "\u0422\u0430\u0439\u043C\u0435\u0440 \u0432\u044B\u043A\u043B\u044E\u0447\u0435\u043D \u2014 \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u0435 \u0435\u0433\u043E \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u0447\u0442\u0435\u043D\u0438\u044F": "Timer is off \u2014 enable it in reading settings", "\u0422\u0430\u0439\u043C\u0435\u0440 \u0441\u0431\u0440\u043E\u0448\u0435\u043D": "Timer reset", "\u041B\u0438\u0441\u0442\u0430\u043D\u0438\u0435": "Page turning", "\u041A\u043D\u043E\u043F\u043A\u0430\u043C\u0438": "Buttons", "\u041F\u043E \u043A\u043B\u0438\u043A\u0443": "By click", "\xAB\u041F\u043E \u043A\u043B\u0438\u043A\u0443\xBB: \u043A\u043B\u0438\u043A \u043F\u043E \u043B\u0435\u0432\u043E\u0439 \u0447\u0430\u0441\u0442\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u2014 \u043D\u0430\u0437\u0430\u0434, \u043F\u043E \u043F\u0440\u0430\u0432\u043E\u0439 \u2014 \u0432\u043F\u0435\u0440\u0451\u0434. \u0426\u0435\u043D\u0442\u0440 \u0441\u0432\u043E\u0431\u043E\u0434\u0435\u043D \u0434\u043B\u044F \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0442\u0435\u043A\u0441\u0442\u0430.": '"By click": clicking the left part of the page goes back, the right part goes forward. The center stays free for selecting text.', "\u0412\u043A\u043B": "On", "\u0412\u044B\u043A\u043B": "Off", "\u0422\u0430\u043F \u043F\u043E \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0435 \u2014 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C \xB7 \u0444\u043E\u043D \u0438\u043B\u0438 \u2715 \u2014 \u0437\u0430\u043A\u0440\u044B\u0442\u044C": "Tap the image to zoom \xB7 background or \u2715 to close", "Elton Reader: \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u043C pdf.worker.js \u0438\u0437 CDN (\u043D\u0443\u0436\u0435\u043D \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442). \u041F\u0440\u0438\u0447\u0438\u043D\u0430:": "Elton Reader: using pdf.worker.js from the CDN (internet required). Reason:", "Elton Reader: could not register .pdf, use right-click \u2192 \u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0432 Elton Reader": "Elton Reader: could not register .pdf, use right-click \u2192 Open in Elton Reader", "Book Reader \u2014 \u0411\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0430": "Book Reader \u2014 Library", "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0443": "Open library", "\u041E\u0442\u043A\u0440\u044B\u0442\u044C PDF \u0432 Book Reader": "Open PDF in Book Reader", "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043F\u043E\u0437\u0438\u0446\u0438\u044E \u0447\u0442\u0435\u043D\u0438\u044F": "Save reading position", "\u042D\u043A\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0438": "Export highlights to notes", "\u{1F4D6} \u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0432 Book Reader": "\u{1F4D6} Open in Book Reader", "\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u043F\u0440\u0438\u0432\u0435\u0442\u0441\u0442\u0432\u0438\u0435 (\u043E\u043D\u0431\u043E\u0440\u0434\u0438\u043D\u0433)": "Show welcome (onboarding)", "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u043A\u043D\u0438\u0433\u0438 \u0434\u043B\u044F \u0441\u0441\u044B\u043B\u043E\u043A \u2014 \u043D\u0430\u0447\u043D\u0438\u0442\u0435 \u0432\u0432\u043E\u0434\u0438\u0442\u044C \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u0435\u2026": "Book note for links \u2014 start typing a name\u2026", "\u0428\u0430\u0431\u043B\u043E\u043D \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u2014 \u043D\u0430\u0447\u043D\u0438\u0442\u0435 \u0432\u0432\u043E\u0434\u0438\u0442\u044C \u043F\u0443\u0442\u044C\u2026": "Note template \u2014 start typing a path\u2026", "## \u0417\u0430\u043C\u0435\u0442\u043A\u0438 \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0439": "## Notes from highlights", "\u0417\u0430\u043C\u0435\u0442\u043A\u0430": "Note", "\u041F\u0443\u0441\u0442\u043E\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435": "Empty highlight", "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u0441\u043E\u0437\u0434\u0430\u043D\u0430": "Note created", "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443": "Could not create the note", "\u041D\u0435\u0442 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0439 \u0434\u043B\u044F \u044D\u043A\u0441\u043F\u043E\u0440\u0442\u0430": "No highlights to export", "\u041A\u043D\u0438\u0433\u0430": "Book", "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u044D\u043A\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F": "Could not export highlights", "\u041D\u0435\u0442": "No", "\u0414\u0430": "Yes", "\u0414\u043B\u044F \u043A\u043D\u0438\u0433\u0438 \u043D\u0435 \u043F\u0440\u0438\u0432\u044F\u0437\u0430\u043D\u0430 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u2014 \u0437\u0430\u0434\u0430\u0439\u0442\u0435 \u0435\u0451 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445": "No note is linked to this book \u2014 set it in settings", "## \u0426\u0438\u0442\u0430\u0442\u044B": "## Quotes", "\u0426\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B": "Quotes added", "\u0414\u0430, \u043E\u0442\u043A\u0440\u044B\u0442\u044C": "Yes, open", "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0434\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0446\u0438\u0442\u0430\u0442\u044B \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438": "Could not add quotes to the book note", "\u041A\u0430\u043A \u043F\u043E\u043B\u044C\u0437\u043E\u0432\u0430\u0442\u044C\u0441\u044F Book Reader": "How to use Book Reader", "\u0427\u0442\u043E \u0434\u0435\u043B\u0430\u0435\u0442 \u043A\u0430\u0436\u0434\u0430\u044F \u043A\u043D\u043E\u043F\u043A\u0430 \u0438 \u0437\u0430\u0447\u0435\u043C": "What each button does and why", "\u0412\u0435\u0440\u0445\u043D\u044F\u044F \u043F\u0430\u043D\u0435\u043B\u044C": "Top bar", "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043F\u043E\u0437\u0438\u0446\u0438\u044E": "Save position", "\u0417\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u0435\u0442, \u0433\u0434\u0435 \u0432\u044B \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0438\u0441\u044C, \u0438 \u0441\u0442\u0430\u0432\u0438\u0442 \u0442\u043E\u0447\u043A\u0443 \u0432\u043E\u0437\u0432\u0440\u0430\u0442\u0430 (\u043F\u043E\u043C\u0435\u0447\u0435\u043D\u0430 \u{1F4BE} \u0432 \xAB\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u043A \u043C\u0435\u0441\u0442\u0443\xBB). \u042D\u0442\u043E \u043A\u0430\u043A \xAB\u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u0435\xBB \u0432 \u0438\u0433\u0440\u0435 \u2014 \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \u043F\u0435\u0440\u0435\u0434 \u0437\u0430\u043A\u0440\u044B\u0442\u0438\u0435\u043C \u043A\u043D\u0438\u0433\u0438, \u0435\u0441\u043B\u0438 \u0445\u043E\u0442\u0438\u0442\u0435 \u0431\u044B\u0442\u044C \u0442\u043E\u0447\u043D\u043E \u0443\u0432\u0435\u0440\u0435\u043D\u044B, \u0447\u0442\u043E \u043C\u0435\u0441\u0442\u043E \u043D\u0435 \u043F\u043E\u0442\u0435\u0440\u044F\u0435\u0442\u0441\u044F.": `Remembers where you left off and drops a restore point (marked \u{1F4BE} in "Settings \u2192 Jump back"). It's like a "save" in a game \u2014 press it before closing the book if you want to be completely sure your spot won't be lost.`, "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C": "Refresh", "\u041F\u0435\u0440\u0435\u0441\u0442\u0440\u0430\u0438\u0432\u0430\u0435\u0442 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443 \u0437\u0430\u043D\u043E\u0432\u043E, \u0435\u0441\u043B\u0438 \u0432\u0451\u0440\u0441\u0442\u043A\u0430 \xAB\u043F\u043E\u0435\u0445\u0430\u043B\u0430\xBB \u2014 \u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u043F\u043E\u0441\u043B\u0435 \u0441\u043C\u0435\u043D\u044B \u0440\u0430\u0437\u043C\u0435\u0440\u0430 \u043E\u043A\u043D\u0430 \u0438\u043B\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u044F/\u0437\u0430\u043A\u0440\u044B\u0442\u0438\u044F \u0431\u043E\u043A\u043E\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438 \u0438\u043B\u0438 \u0432\u043A\u043B\u0430\u0434\u043A\u0438 (\u0442\u0435\u043A\u0441\u0442 \u043C\u043E\u0436\u0435\u0442 \u043E\u0442\u043E\u0431\u0440\u0430\u0437\u0438\u0442\u044C\u0441\u044F \u043A\u0440\u0438\u0432\u043E). \u0422\u0435\u043A\u0443\u0449\u0443\u044E \u043F\u043E\u0437\u0438\u0446\u0438\u044E \u043F\u0440\u0438 \u044D\u0442\u043E\u043C \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442.": "Rebuilds the page if the layout breaks \u2014 for example, after resizing the window or opening/closing a sidebar panel or tab (the text may look misaligned). Your current position is preserved.", "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F": "Highlights", "\u041E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 \u0441\u043F\u0438\u0441\u043E\u043A \u0432\u0441\u0435\u0445 \u0432\u0430\u0448\u0438\u0445 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0439 \u0432 \u044D\u0442\u043E\u0439 \u043A\u043D\u0438\u0433\u0435. \u041A\u043B\u0438\u043A \u043F\u043E \u0441\u0442\u0440\u043E\u043A\u0435 \u2014 \u043F\u0435\u0440\u0435\u0445\u043E\u0434 \u043A \u044D\u0442\u043E\u043C\u0443 \u043C\u0435\u0441\u0442\u0443. \u0421\u0432\u0435\u0440\u0445\u0443 \u0441\u043F\u0438\u0441\u043A\u0430 \u2014 \u043A\u043D\u043E\u043F\u043A\u0430 \u044D\u043A\u0441\u043F\u043E\u0440\u0442\u0430 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0438.": "Opens the list of all your highlights in this book. Click a row to jump to that spot. Above the list is the export-to-notes button.", "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435": "Contents", "\u041E\u0433\u043B\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u2014 \u0431\u044B\u0441\u0442\u0440\u044B\u0439 \u043F\u0435\u0440\u0435\u0445\u043E\u0434 \u043F\u043E \u0433\u043B\u0430\u0432\u0430\u043C.": "The book's table of contents \u2014 quickly jump between chapters.", "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438": "Settings", "\u0422\u0435\u043C\u0430, \u0448\u0440\u0438\u0444\u0442, \u0440\u0430\u0437\u043C\u0435\u0440 \u0442\u0435\u043A\u0441\u0442\u0430, \u0447\u0438\u0441\u043B\u043E \u043A\u043E\u043B\u043E\u043D\u043E\u043A \u0438 \u0431\u043B\u043E\u043A \xAB\u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u043A \u043C\u0435\u0441\u0442\u0443\xBB \u2014 \u0441\u043F\u0438\u0441\u043E\u043A \u0442\u043E\u0447\u0435\u043A, \u043A \u043A\u043E\u0442\u043E\u0440\u044B\u043C \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043A\u0430\u0442\u0438\u0442\u044C\u0441\u044F.": 'Theme, font, text size, column count and the "Jump back" block \u2014 a list of points you can roll back to.', "\u0421\u043F\u0440\u0430\u0432\u043A\u0430": "Help", "\u042D\u0442\u043E \u043E\u043A\u043D\u043E.": "This window.", "\u0427\u0442\u0435\u043D\u0438\u0435 \u0438 \u043D\u0430\u0432\u0438\u0433\u0430\u0446\u0438\u044F": "Reading and navigation", "\u041B\u0438\u0441\u0442\u0430\u0442\u044C \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B": "Turn pages", "\u0421\u0442\u0440\u0435\u043B\u043A\u0438 \u0432\u043D\u0438\u0437\u0443 \u044D\u043A\u0440\u0430\u043D\u0430, \u043A\u043B\u0430\u0432\u0438\u0448\u0438 \u2190 \u2192 \u2191 \u2193 \u0438 \u043F\u0440\u043E\u0431\u0435\u043B, \u043B\u0438\u0431\u043E \u0441\u0432\u0430\u0439\u043F \u043F\u0430\u043B\u044C\u0446\u0435\u043C \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435. \u041A\u0430\u0436\u0434\u043E\u0435 \u043F\u0435\u0440\u0435\u043B\u0438\u0441\u0442\u044B\u0432\u0430\u043D\u0438\u0435 \u0430\u0432\u0442\u043E\u043C\u0430\u0442\u0438\u0447\u0435\u0441\u043A\u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442 \u043F\u043E\u0437\u0438\u0446\u0438\u044E \u2014 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E \u0436\u0430\u0442\u044C \xAB\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C\xBB \u043D\u0435 \u043E\u0431\u044F\u0437\u0430\u0442\u0435\u043B\u044C\u043D\u043E.": `The arrows at the bottom of the screen, the \u2190 \u2192 \u2191 \u2193 keys and space, or a finger swipe on mobile. Every page turn saves your position automatically \u2014 you don't need to press "Save" separately.`, "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0438": "Highlights and notes", "\u0412\u044B\u0434\u0435\u043B\u0438\u0442\u044C \u0442\u0435\u043A\u0441\u0442": "Highlight text", "\u0412\u044B\u0434\u0435\u043B\u0438\u0442\u0435 \u0444\u0440\u0430\u0433\u043C\u0435\u043D\u0442 \u043C\u044B\u0448\u044C\u044E \u0438\u043B\u0438 \u043F\u0430\u043B\u044C\u0446\u0435\u043C \u2014 \u0432\u0441\u043F\u043B\u044B\u0432\u0451\u0442 \u043F\u0430\u043B\u0438\u0442\u0440\u0430 \u0446\u0432\u0435\u0442\u043E\u0432. \u041A\u043B\u0438\u043A \u043F\u043E \u0443\u0436\u0435 \u0433\u043E\u0442\u043E\u0432\u043E\u043C\u0443 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044E \u2014 \u0441\u043C\u0435\u043D\u0438\u0442\u044C \u0446\u0432\u0435\u0442 \u0438\u043B\u0438 \u0443\u0434\u0430\u043B\u0438\u0442\u044C \u0435\u0433\u043E.": "Select a fragment with the mouse or a finger \u2014 a color palette pops up. Click an existing highlight to change its color or remove it.", "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F": "Create a note from a highlight", "\u041F\u0440\u0430\u0432\u044B\u0439 \u043A\u043B\u0438\u043A \u043F\u043E \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u043E\u043C\u0443 \u0442\u0435\u043A\u0441\u0442\u0443 \u2192 \xAB\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u043D\u043E\u0432\u0443\u044E \u0437\u0430\u043C\u0435\u0442\u043A\u0443\xBB. \u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u0441\u043E\u0437\u0434\u0430\u0451\u0442\u0441\u044F \u043F\u043E \u0432\u0430\u0448\u0435\u043C\u0443 \u0448\u0430\u0431\u043B\u043E\u043D\u0443 \u0432 \u0432\u044B\u0431\u0440\u0430\u043D\u043D\u043E\u0439 \u043F\u0430\u043F\u043A\u0435, \u0441 \u0446\u0438\u0442\u0430\u0442\u043E\u0439 \u0438 \u0441\u0441\u044B\u043B\u043A\u043E\u0439 \u043D\u0430 \u043A\u043D\u0438\u0433\u0443.": 'Right-click the highlighted text \u2192 "Create new note". The note is created from your template in the chosen folder, with the quote and a link to the book.', "\u042D\u043A\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0432\u0441\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F": "Export all highlights", "\u041A\u043D\u043E\u043F\u043A\u0430 \u0432\u0432\u0435\u0440\u0445\u0443 \u043F\u0430\u043D\u0435\u043B\u0438 \xAB\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F\xBB. \u0421\u043E\u0431\u0438\u0440\u0430\u0435\u0442 \u0432\u0441\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043A\u043D\u0438\u0433\u0438 \u0440\u0430\u0437\u043E\u043C. \u0421\u043F\u0440\u043E\u0441\u0438\u0442 \u0444\u043E\u0440\u043C\u0430\u0442: \u043E\u0434\u043D\u0430 \u043E\u0431\u0449\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u0441\u043E \u0432\u0441\u0435\u043C\u0438 \u0446\u0438\u0442\u0430\u0442\u0430\u043C\u0438, \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u044B\u0439 \u0444\u0430\u0439\u043B \u043D\u0430 \u043A\u0430\u0436\u0434\u043E\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435, \u043B\u0438\u0431\u043E \u0432\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u0432\u0441\u0435 \u0446\u0438\u0442\u0430\u0442\u044B \u0442\u0435\u043A\u0441\u0442\u043E\u043C \u043F\u0440\u044F\u043C\u043E \u0432 \u043F\u0440\u0438\u0432\u044F\u0437\u0430\u043D\u043D\u0443\u044E \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438.": `The button at the top of the "Highlights" panel. Collects all of the book's highlights at once. It asks for a format: one shared note with all quotes, a separate file per highlight, or inserting all quotes as text straight into the linked book note.`, "\u041A\u0443\u0434\u0430 \u0432\u0435\u0441\u0442\u0438 \u0441\u0441\u044B\u043B\u043A\u0443 \xAB\u2014 \u0438\u0437 [[\u2026]]\xBB \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0430\u0445 \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0439. \u041F\u0443\u0441\u0442\u043E \u2014 \u0438\u043C\u044F \u0444\u0430\u0439\u043B\u0430 \u043A\u043D\u0438\u0433\u0438.": `Where the "\u2014 from [[\u2026]]" link in highlight notes points. Empty \u2014 the book's file name.`, "\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u043D\u0438\u0433\u0443\u2026": "Open a book first\u2026", "\u0412\u044B\u0431\u0440\u0430\u0442\u044C \u0438\u0437 \u0441\u043F\u0438\u0441\u043A\u0430\u2026": "Choose from the list\u2026", "\u0412 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u043D\u0435\u0442 \u0437\u0430\u043C\u0435\u0442\u043E\u043A": "No notes in the vault", "\u0421\u0432\u043E\u0439 \u0448\u0430\u0431\u043B\u043E\u043D \u0442\u043E\u043B\u044C\u043A\u043E \u0434\u043B\u044F \u044D\u0442\u043E\u0439 \u043A\u043D\u0438\u0433\u0438 (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u043F\u043E\u0434 \u0436\u0430\u043D\u0440). \u041F\u0443\u0441\u0442\u043E \u2014 \u0438\u0441\u043F\u043E\u043B\u044C\u0437\u0443\u0435\u0442\u0441\u044F \u043E\u0431\u0449\u0438\u0439 \u0448\u0430\u0431\u043B\u043E\u043D \u0438\u0437 \u043D\u0430\u0441\u0442\u0440\u043E\u0435\u043A \u043F\u043B\u0430\u0433\u0438\u043D\u0430.": "A template just for this book (for example, per genre). Empty \u2014 the shared template from the plugin settings is used.", "Templates/\u0428\u0430\u0431\u043B\u043E\u043D.md": "Templates/Template.md", "\u041F\u0440\u043E \u0430\u0432\u0442\u043E\u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0438\u0435": "About autosave", "\u041F\u043E\u0437\u0438\u0446\u0438\u044F \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u0441\u0430\u043C\u0430 \u043F\u0440\u0438 \u043A\u0430\u0436\u0434\u043E\u043C \u043F\u0435\u0440\u0435\u043B\u0438\u0441\u0442\u044B\u0432\u0430\u043D\u0438\u0438 \u0438 \u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F \u0432 \u043E\u0431\u0449\u0435\u043C \u0444\u0430\u0439\u043B\u0435, \u043A\u043E\u0442\u043E\u0440\u044B\u0439 \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0438\u0440\u0443\u0435\u0442\u0441\u044F \u043C\u0435\u0436\u0434\u0443 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430\u043C\u0438 (Obsidian Sync). \u041F\u0435\u0440\u0435\u0441\u0442\u0440\u043E\u0435\u043D\u0438\u0435 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B (\u0441\u043C\u0435\u043D\u0430 \u0440\u0430\u0437\u043C\u0435\u0440\u0430 \u043E\u043A\u043D\u0430, \u043F\u0430\u043D\u0435\u043B\u0435\u0439, \u043C\u0430\u0441\u0448\u0442\u0430\u0431\u0430) \u0431\u043E\u043B\u044C\u0448\u0435 \u041D\u0415 \u0434\u0432\u0438\u0433\u0430\u0435\u0442 \u0438 \u043D\u0435 \u043F\u0435\u0440\u0435\u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u2014 \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043E\u043D \u043D\u0435 \xAB\u0443\u0435\u0437\u0436\u0430\u0435\u0442\xBB \u0441\u0430\u043C \u043F\u043E \u0441\u0435\u0431\u0435.": `Your position is saved automatically on every page turn and kept in a shared file that syncs across devices (Obsidian Sync). Rebuilding the page (resizing the window, panels, zoom) no longer moves or re-saves progress \u2014 so it won't "drift" on its own.`, "\u0414\u043E\u0431\u0440\u043E \u043F\u043E\u0436\u0430\u043B\u043E\u0432\u0430\u0442\u044C \u0432 Book Reader!": "Welcome to Book Reader!", "\u042D\u0442\u043E \u0443\u044E\u0442\u043D\u0430\u044F \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u043A\u043D\u0438\u0433 \u043F\u0440\u044F\u043C\u043E \u0432\u043D\u0443\u0442\u0440\u0438 Obsidian. \u0427\u0438\u0442\u0430\u0435\u0442\u0435, \u0432\u044B\u0434\u0435\u043B\u044F\u0435\u0442\u0435 \u0432\u0430\u0436\u043D\u043E\u0435 \u0438 \u043F\u0440\u0435\u0432\u0440\u0430\u0449\u0430\u0435\u0442\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u2014 \u043D\u0435 \u0432\u044B\u0445\u043E\u0434\u044F \u0438\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430.": "It's a cozy book reader right inside Obsidian. Read, highlight what matters and turn highlights into notes \u2014 without leaving your vault.", "\u041F\u0440\u043E\u043B\u0438\u0441\u0442\u0430\u0439\u0442\u0435 \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u044D\u043A\u0440\u0430\u043D\u043E\u0432 \u0441\u0442\u0440\u0435\u043B\u043A\u043E\u0439 \u2192 (\u0438\u043B\u0438 \u043A\u043D\u043E\u043F\u043A\u043E\u0439 \xAB\u0414\u0430\u043B\u0435\u0435\xBB). \u042D\u0442\u043E \u0437\u0430\u0439\u043C\u0451\u0442 \u043C\u0438\u043D\u0443\u0442\u0443, \u0437\u0430\u0442\u043E \u043F\u043E\u0442\u043E\u043C \u0432\u0441\u0451 \u0431\u0443\u0434\u0435\u0442 \u043F\u043E\u043D\u044F\u0442\u043D\u043E.": 'Flip through a few screens with the \u2192 arrow (or the "Next" button). It takes a minute, but then everything will be clear.', "\u041A\u0430\u043A\u0438\u0435 \u0444\u043E\u0440\u043C\u0430\u0442\u044B \u0438 \u043A\u0430\u043A \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u043A\u043D\u0438\u0433\u0443": "Which formats, and how to open a book", "\u0427\u0438\u0442\u0430\u043B\u043A\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 \u0434\u0432\u0430 \u0444\u043E\u0440\u043C\u0430\u0442\u0430: EPUB (\u0444\u0430\u0439\u043B\u044B .epub) \u0438 PDF (\u0444\u0430\u0439\u043B\u044B .pdf).": "The reader opens two formats: EPUB (.epub files) and PDF (.pdf files).", "\u0427\u0442\u043E\u0431\u044B \u0447\u0438\u0442\u0430\u0442\u044C \u043A\u043D\u0438\u0433\u0443, \u043F\u043E\u043B\u043E\u0436\u0438\u0442\u0435 \u0435\u0451 \u0444\u0430\u0439\u043B \u0432 \u0441\u0432\u043E\u0451 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 Obsidian \u0438 \u043F\u0440\u043E\u0441\u0442\u043E \u043A\u043B\u0438\u043A\u043D\u0438\u0442\u0435 \u043F\u043E \u043D\u0435\u043C\u0443 \u2014 \u043E\u043D\u0430 \u043E\u0442\u043A\u0440\u043E\u0435\u0442\u0441\u044F \u0432 \u0447\u0438\u0442\u0430\u043B\u043A\u0435.": "To read a book, put its file into your Obsidian vault and just click it \u2014 it opens in the reader.", "\u041D\u0430 \u043B\u0435\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438 \u0435\u0441\u0442\u044C \u0437\u043D\u0430\u0447\u043E\u043A \u{1F4D6} \xAB\u0411\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0430\xBB \u2014 \u0442\u0430\u043C \u0432\u0441\u0435 \u0432\u0430\u0448\u0438 \u043A\u043D\u0438\u0433\u0438 \u0441 \u043E\u0431\u043B\u043E\u0436\u043A\u0430\u043C\u0438 \u0432 \u043E\u0434\u043D\u043E\u043C \u043C\u0435\u0441\u0442\u0435.": `In the left sidebar there's a \u{1F4D6} "Library" icon \u2014 all your books with covers in one place.`, "\u042D\u0442\u043E \u0441\u0430\u043C\u0430\u044F \u043F\u0435\u0440\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F": "This is the very first version", "\u041F\u043E\u0436\u0430\u043B\u0443\u0439\u0441\u0442\u0430, \u043D\u0435 \u0437\u0430\u0433\u0440\u0443\u0436\u0430\u0439\u0442\u0435 \u0441\u0440\u0430\u0437\u0443 \u043C\u043D\u043E\u0433\u043E \u043A\u043D\u0438\u0433. \u041D\u0430\u0447\u043D\u0438\u0442\u0435 \u0441 \u0434\u0432\u0443\u0445-\u0442\u0440\u0451\u0445 \u0438 \u043F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435, \u0447\u0442\u043E \u0432\u0441\u0451 \u0440\u0430\u0431\u043E\u0442\u0430\u0435\u0442 \u0441\u0442\u0430\u0431\u0438\u043B\u044C\u043D\u043E \u0438\u043C\u0435\u043D\u043D\u043E \u043D\u0430 \u0432\u0430\u0448\u0435\u043C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435.": "Please don't load a lot of books at once. Start with two or three and check that everything works reliably on your device.", "\u041E\u0441\u043E\u0431\u0435\u043D\u043D\u043E \u0430\u043A\u043A\u0443\u0440\u0430\u0442\u043D\u043E \u0441 \u043E\u0447\u0435\u043D\u044C \u0431\u043E\u043B\u044C\u0448\u0438\u043C\u0438 PDF (\u0441\u043E\u0442\u043D\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446 \u0438\u043B\u0438 \u0441\u043A\u0430\u043D\u044B \u043A\u0430\u0440\u0442\u0438\u043D\u043E\u043A) \u2014 \u043E\u043D\u0438 \u0442\u044F\u0436\u0451\u043B\u044B\u0435 \u0438 \u043C\u043E\u0433\u0443\u0442 \u043F\u043E\u0434\u0442\u043E\u0440\u043C\u0430\u0436\u0438\u0432\u0430\u0442\u044C.": "Be especially careful with very large PDFs (hundreds of pages or scanned images) \u2014 they're heavy and may lag.", "\u041F\u043B\u0430\u0433\u0438\u043D \u0431\u0443\u0434\u0435\u0442 \u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C\u0441\u044F \u043B\u0443\u0447\u0448\u0435. \u0410 \u043F\u043E\u043A\u0430 \u2014 \u043F\u043E \u0447\u0443\u0442\u044C-\u0447\u0443\u0442\u044C \u0438 \u0431\u0435\u0440\u0435\u0436\u043D\u043E \u{1F642}": "The plugin will keep getting better. For now \u2014 little by little and gently \u{1F642}", "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F: \u0446\u0432\u0435\u0442\u0430 \u0438 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044F": "Highlights: colors and actions", "\u0412\u044B\u0434\u0435\u043B\u0438\u0442\u0435 \u0442\u0435\u043A\u0441\u0442 \u043F\u0430\u043B\u044C\u0446\u0435\u043C \u0438\u043B\u0438 \u043C\u044B\u0448\u044C\u044E \u2014 \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \u043F\u0430\u043B\u0438\u0442\u0440\u0430. \u0412\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0446\u0432\u0435\u0442, \u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F.": "Select text with a finger or the mouse \u2014 a palette appears. Pick a color and the highlight is saved.", "\u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u043D\u0430 \u0443\u0436\u0435 \u0433\u043E\u0442\u043E\u0432\u043E\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u2014 \u043E\u0442\u043A\u0440\u043E\u0435\u0442\u0441\u044F \u0442\u043E \u0436\u0435 \u043C\u0435\u043D\u044E: \u0441\u043C\u0435\u043D\u0438\u0442\u044C \u0446\u0432\u0435\u0442, \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C, \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u0437\u0430\u043A\u043B\u0430\u0434\u043A\u0443 \xAB\u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0441\u044F \u0437\u0434\u0435\u0441\u044C\xBB, \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443, \u043E\u0442\u043F\u0440\u0430\u0432\u0438\u0442\u044C \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438 \u0438\u043B\u0438 \u0443\u0434\u0430\u043B\u0438\u0442\u044C.": 'Tap an existing highlight \u2014 the same menu opens: change color, copy, set a "stopped here" bookmark, create a note, send it to the book note, or delete.', "\u0412\u0441\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043A\u043D\u0438\u0433\u0438 \u0441\u043E\u0431\u0440\u0430\u043D\u044B \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u{1F58D}\uFE0F \u043D\u0430\u0432\u0435\u0440\u0445\u0443 \u2014 \u043E\u0442\u0442\u0443\u0434\u0430 \u043C\u043E\u0436\u043D\u043E \u043F\u0435\u0440\u0435\u0439\u0442\u0438 \u043A \u043B\u044E\u0431\u043E\u043C\u0443 \u0438\u043B\u0438 \u044D\u043A\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0432\u0441\u0435 \u0441\u0440\u0430\u0437\u0443.": "All of the book's highlights are gathered in the \u{1F58D}\uFE0F panel at the top \u2014 from there you can jump to any of them or export them all at once.", "\u0427\u0442\u043E \u0442\u0430\u043A\u043E\u0435 \xAB\u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u043A\u043D\u0438\u0433\u0438\xBB": 'What a "book note" is', "\u0423 \u043A\u0430\u0436\u0434\u043E\u0439 \u043A\u043D\u0438\u0433\u0438 \u043C\u043E\u0436\u043D\u043E \u0437\u0430\u0432\u0435\u0441\u0442\u0438 \u043E\u0434\u043D\u0443 \u043E\u0431\u044B\u0447\u043D\u0443\u044E \u0437\u0430\u043C\u0435\u0442\u043A\u0443 Obsidian \u2014 \u0435\u0451 \xAB\u0433\u043B\u0430\u0432\u043D\u0443\u044E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443\xBB, \u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440 \xAB\u041C\u0430\u0441\u0442\u0435\u0440 \u0438 \u041C\u0430\u0440\u0433\u0430\u0440\u0438\u0442\u0430.md\xBB.": 'For each book you can keep one ordinary Obsidian note \u2014 its "home page", for example "The Master and Margarita.md".', "\u041A\u043E\u0433\u0434\u0430 \u0432\u044B \u0441\u043E\u0437\u0434\u0430\u0451\u0442\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F, \u0432 \u043D\u0435\u0439 \u0441\u0442\u0430\u0432\u0438\u0442\u0441\u044F \u0441\u0441\u044B\u043B\u043A\u0430 \u043D\u0430 \u044D\u0442\u0443 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438. \u0410 \u0435\u0449\u0451 \u0446\u0438\u0442\u0430\u0442\u044B \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0442\u044C \u043F\u0440\u044F\u043C\u043E \u0432 \u043D\u0435\u0451 \u2014 \u0442\u0430\u043A \u0432\u0441\u0435 \u043C\u044B\u0441\u043B\u0438 \u043F\u043E \u043A\u043D\u0438\u0433\u0435 \u0441\u043E\u0431\u0438\u0440\u0430\u044E\u0442\u0441\u044F \u0432 \u043E\u0434\u043D\u043E\u043C \u043C\u0435\u0441\u0442\u0435.": "When you create a note from a highlight, it links back to this book note. You can also send quotes straight into it \u2014 so all your thoughts on the book gather in one place.", "\u042D\u0442\u043E \u043D\u0435 \u043E\u0431\u044F\u0437\u0430\u0442\u0435\u043B\u044C\u043D\u043E \u043D\u0430\u0441\u0442\u0440\u0430\u0438\u0432\u0430\u0442\u044C \u043F\u0440\u044F\u043C\u043E \u0441\u0435\u0439\u0447\u0430\u0441 \u2014 \u043F\u0440\u0438\u0432\u044F\u0437\u0430\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438 \u043C\u043E\u0436\u043D\u043E \u0432 \u043B\u044E\u0431\u043E\u0439 \u043C\u043E\u043C\u0435\u043D\u0442 \u043F\u043E\u0437\u0436\u0435. \u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u043D\u0438\u0433\u0443, \u043D\u0430\u0436\u043C\u0438\u0442\u0435 \u0437\u043D\u0430\u0447\u043E\u043A \u24D8 (\u0441\u043F\u0440\u0430\u0432\u043A\u0430) \u0432\u0432\u0435\u0440\u0445\u0443 \u0447\u0438\u0442\u0430\u043B\u043A\u0438 \u0438 \u0437\u0430\u043F\u043E\u043B\u043D\u0438\u0442\u0435 \u043F\u043E\u043B\u0435 \xAB\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u043A\u043D\u0438\u0433\u0438 \u0434\u043B\u044F \u0441\u0441\u044B\u043B\u043E\u043A\xBB. \u041F\u043E\u043A\u0430 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043F\u0440\u0438\u0432\u044F\u0437\u0430\u043D\u043E, \u0441\u0441\u044B\u043B\u043A\u0438 \u043F\u0440\u043E\u0441\u0442\u043E \u0432\u0435\u0434\u0443\u0442 \u043D\u0430 \u0438\u043C\u044F \u0444\u0430\u0439\u043B\u0430 \u043A\u043D\u0438\u0433\u0438.": `You don't have to set this up right now \u2014 you can link a book note at any time later. Open the book, press the \u24D8 (help) icon at the top of the reader and fill in the "Book note for links" field. Until something is linked, links simply point to the book's file name.`, "\u0413\u0434\u0435 \u0432\u0441\u0451 \u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F": "Where everything is stored", "\u0412\u0430\u0448 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0447\u0442\u0435\u043D\u0438\u044F \u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0445\u0440\u0430\u043D\u044F\u0442\u0441\u044F \u0444\u0430\u0439\u043B\u0430\u043C\u0438 \u043F\u0440\u044F\u043C\u043E \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 (\u0440\u044F\u0434\u043E\u043C \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438 \u0438\u043B\u0438 \u0432 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E\u0439 \u043F\u0430\u043F\u043A\u0435 \u2014 \u044D\u0442\u043E \u043D\u0430\u0441\u0442\u0440\u0430\u0438\u0432\u0430\u0435\u0442\u0441\u044F). \u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0441\u043F\u0440\u044F\u0442\u0430\u043D\u043E \xAB\u0432\u043D\u0443\u0442\u0440\u0438 \u043F\u043B\u0430\u0433\u0438\u043D\u0430\xBB \u2014 \u0432\u0441\u0451 \u043B\u0435\u0436\u0438\u0442 \u0443 \u0432\u0430\u0441.": `Your reading progress and highlights are stored as files right in the vault (next to the books or in a separate folder \u2014 it's configurable). Nothing is hidden "inside the plugin" \u2014 it's all yours.`, "\u0417\u0430\u043C\u0435\u0442\u043A\u0438 \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0439 \u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u2014 \u044D\u0442\u043E \u0441\u0430\u043C\u044B\u0435 \u043E\u0431\u044B\u0447\u043D\u044B\u0435 .md \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u0432 \u0432\u0430\u0448\u0435\u0439 \u043F\u0430\u043F\u043A\u0435. \u041E\u0442\u043A\u0440\u044B\u0432\u0430\u0439\u0442\u0435, \u0440\u0435\u0434\u0430\u043A\u0442\u0438\u0440\u0443\u0439\u0442\u0435 \u0438 \u0441\u0432\u044F\u0437\u044B\u0432\u0430\u0439\u0442\u0435 \u0438\u0445, \u043A\u0430\u043A \u043B\u044E\u0431\u044B\u0435 \u0434\u0440\u0443\u0433\u0438\u0435.": "Highlight notes and book notes are ordinary .md notes in your folder. Open, edit and link them like any others.", "\u041F\u0440\u043E \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u044E": "About syncing", "\u0420\u0430\u0437 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u2014 \u044D\u0442\u043E \u0444\u0430\u0439\u043B\u044B \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435, \u043E\u043D\u0438 \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0438\u0440\u0443\u044E\u0442\u0441\u044F \u0432\u043C\u0435\u0441\u0442\u0435 \u0441 \u043D\u0438\u043C (Obsidian Sync, iCloud \u0438 \u0442.\u043F.).": "Since progress and highlights are files in the vault, they sync along with it (Obsidian Sync, iCloud, etc.).", "\u0414\u0430\u0439\u0442\u0435 \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u0438 \u0437\u0430\u043A\u043E\u043D\u0447\u0438\u0442\u044C\u0441\u044F, \u043F\u0440\u0435\u0436\u0434\u0435 \u0447\u0435\u043C \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0442\u044C \u0442\u0443 \u0436\u0435 \u043A\u043D\u0438\u0433\u0443 \u043D\u0430 \u0434\u0440\u0443\u0433\u043E\u043C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435, \u0438 \u043D\u0435 \u0447\u0438\u0442\u0430\u0439\u0442\u0435 \u043E\u0434\u043D\u0443 \u043A\u043D\u0438\u0433\u0443 \u043D\u0430 \u0434\u0432\u0443\u0445 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430\u0445 \u0441\u0440\u0430\u0437\u0443 \u2014 \u0438\u043D\u0430\u0447\u0435 \u043F\u043E\u0437\u0438\u0446\u0438\u044F \u043C\u043E\u0436\u0435\u0442 \xAB\u043F\u043E\u0441\u043F\u043E\u0440\u0438\u0442\u044C \u0441\u0430\u043C\u0430 \u0441 \u0441\u043E\u0431\u043E\u0439\xBB.": `Let syncing finish before opening the same book on another device, and don't read one book on two devices at once \u2014 otherwise the position may "argue with itself".`, "\u041D\u0430 \u0440\u0430\u0437\u043D\u044B\u0445 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430\u0445 \u043F\u0443\u0442\u044C \u043A \u043F\u0430\u043F\u043A\u0435 \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438 \u0431\u044B\u0432\u0430\u0435\u0442 \u0440\u0430\u0437\u043D\u044B\u043C \u2014 \u043F\u0440\u043E\u0432\u0435\u0440\u044C\u0442\u0435 \u043F\u0430\u043F\u043A\u0438 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u043F\u043B\u0430\u0433\u0438\u043D\u0430.": "The path to the books folder can differ across devices \u2014 check the folders in the plugin settings.", "\u041F\u0440\u0438\u043C\u0435\u0440: \u043A\u0430\u043A \u044D\u0442\u043E \u0432\u0441\u0451 \u0440\u0430\u0431\u043E\u0442\u0430\u0435\u0442": "Example: how it all works", "1. \u041A\u043B\u0430\u0434\u0451\u0442\u0435 \u0444\u0430\u0439\u043B \u043A\u043D\u0438\u0433\u0438 (.epub \u0438\u043B\u0438 .pdf) \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u0438 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0435 \u0435\u0433\u043E \u043A\u043B\u0438\u043A\u043E\u043C.": "1. Put a book file (.epub or .pdf) into the vault and open it with a click.", "2. \u0427\u0438\u0442\u0430\u0435\u0442\u0435. \u041F\u043E\u0437\u0438\u0446\u0438\u044F \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u0441\u0430\u043C\u0430 \u043F\u0440\u0438 \u043A\u0430\u0436\u0434\u043E\u043C \u043F\u0435\u0440\u0435\u043B\u0438\u0441\u0442\u044B\u0432\u0430\u043D\u0438\u0438 \u2014 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0430\u0436\u0438\u043C\u0430\u0442\u044C \u043D\u0435 \u043D\u0443\u0436\u043D\u043E.": "2. Read. Your position saves itself on every page turn \u2014 nothing to press.", "3. \u041F\u043E\u043D\u0440\u0430\u0432\u0438\u043B\u0430\u0441\u044C \u043C\u044B\u0441\u043B\u044C \u2014 \u0432\u044B\u0434\u0435\u043B\u044F\u0435\u0442\u0435 \u0435\u0451 \u0438 \u0432\u044B\u0431\u0438\u0440\u0430\u0435\u0442\u0435 \u0446\u0432\u0435\u0442. \u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u043B\u043E\u0441\u044C.": "3. Like a thought \u2014 highlight it and pick a color. The highlight is saved.", "4. (\u043F\u043E \u0436\u0435\u043B\u0430\u043D\u0438\u044E) \u041D\u0430\u0436\u0438\u043C\u0430\u0435\u0442\u0435 \u24D8 \u0432\u0432\u0435\u0440\u0445\u0443 \u0438 \u043F\u0440\u0438\u0432\u044F\u0437\u044B\u0432\u0430\u0435\u0442\u0435 \xAB\u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438\xBB \u2014 \u0441\u0432\u043E\u044E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443 \u0434\u043B\u044F \u044D\u0442\u043E\u0439 \u043A\u043D\u0438\u0433\u0438. \u042D\u0442\u043E \u043C\u043E\u0436\u043D\u043E \u0441\u0434\u0435\u043B\u0430\u0442\u044C \u0438 \u043F\u043E\u0442\u043E\u043C.": '4. (optional) Press \u24D8 at the top and link a "book note" \u2014 your page for this book. You can do this later too.', "5. \u041D\u0430\u0436\u0438\u043C\u0430\u0435\u0442\u0435 \u043D\u0430 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u2192 \xAB\u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438\xBB \u2014 \u0446\u0438\u0442\u0430\u0442\u0430 \u0443\u043B\u0435\u0442\u0430\u0435\u0442 \u0432 \u044D\u0442\u0443 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443, \u0438 \u043F\u043B\u0430\u0433\u0438\u043D \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0438\u0442 \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u0435\u0451. \u0413\u043E\u0442\u043E\u0432\u043E: \u0432\u0441\u0435 \u0432\u0430\u0448\u0438 \u0446\u0438\u0442\u0430\u0442\u044B \u0432 \u043E\u0434\u043D\u043E\u043C \u043C\u0435\u0441\u0442\u0435.": '5. Tap a highlight \u2192 "to book note" \u2014 the quote flies into that page, and the plugin offers to open it. Done: all your quotes in one place.', "\u0413\u043E\u0442\u043E\u0432\u043E \u2014 \u043F\u0440\u0438\u044F\u0442\u043D\u043E\u0433\u043E \u0447\u0442\u0435\u043D\u0438\u044F!": "All set \u2014 enjoy your reading!", "\u0427\u0442\u043E \u043D\u0430\u0441\u0442\u0440\u043E\u0438\u0442\u044C \u043F\u043E \u0436\u0435\u043B\u0430\u043D\u0438\u044E (\u043D\u0435 \u043E\u0431\u044F\u0437\u0430\u0442\u0435\u043B\u044C\u043D\u043E \u0441\u0440\u0430\u0437\u0443): \u043F\u0430\u043F\u043A\u0443 \u0434\u043B\u044F \u043A\u043D\u0438\u0433 \u0438 \u043F\u0430\u043F\u043A\u0443 \u0434\u043B\u044F \u0437\u0430\u043C\u0435\u0442\u043E\u043A \u2014 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u043F\u043B\u0430\u0433\u0438\u043D\u0430. \u0417\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438 \u2014 \u043F\u043E\u0434 \u0437\u043D\u0430\u0447\u043A\u043E\u043C \u24D8 \u043F\u0440\u044F\u043C\u043E \u0432\u043E \u0432\u0440\u0435\u043C\u044F \u0447\u0442\u0435\u043D\u0438\u044F.": "What to set up if you like (not required right away): the books folder and the notes folder \u2014 in the plugin settings. The book note \u2014 under the \u24D8 icon while reading.", "\u0427\u0442\u043E \u043C\u043E\u0436\u043D\u043E \u0432\u043E\u043E\u0431\u0449\u0435 \u043D\u0435 \u0442\u0440\u043E\u0433\u0430\u0442\u044C: \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0440\u0430\u0431\u043E\u0442\u0430\u044E\u0442 \u0441\u0440\u0430\u0437\u0443 \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u044E\u0442\u0441\u044F \u0441\u0430\u043C\u0438.": "What you can leave alone entirely: progress and highlights work right away and save themselves.", "\u041F\u043E\u043B\u043D\u0430\u044F \u0441\u043F\u0440\u0430\u0432\u043A\u0430 \u043F\u043E \u043A\u0430\u0436\u0434\u043E\u0439 \u043A\u043D\u043E\u043F\u043A\u0435 \u2014 \u0437\u043D\u0430\u0447\u043E\u043A \u24D8 \u0432 \u0447\u0438\u0442\u0430\u043B\u043A\u0435. \u042D\u0442\u043E\u0442 \u044D\u043A\u0440\u0430\u043D \u043F\u0440\u0438\u0432\u0435\u0442\u0441\u0442\u0432\u0438\u044F \u043C\u043E\u0436\u043D\u043E \u0441\u043D\u043E\u0432\u0430 \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u043F\u043B\u0430\u0433\u0438\u043D\u0430.": "Full help for every button \u2014 the \u24D8 icon in the reader. You can reopen this welcome screen in the plugin settings.", "\u041D\u0430\u0436\u043C\u0438\u0442\u0435 \xAB\u041D\u0430\u0447\u0430\u0442\u044C \u0447\u0438\u0442\u0430\u0442\u044C\xBB \u0438 \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u0441\u0432\u043E\u044E \u043F\u0435\u0440\u0432\u0443\u044E \u043A\u043D\u0438\u0433\u0443 \u{1F4D6}": 'Press "Start reading" and open your first book \u{1F4D6}', "\u2039 \u041D\u0430\u0437\u0430\u0434": "\u2039 Back", "\u041D\u0430\u0447\u0430\u0442\u044C \u0447\u0438\u0442\u0430\u0442\u044C": "Start reading", "\u0414\u0430\u043B\u0435\u0435 \u203A": "Next \u203A", "\u041F\u0440\u043E\u043F\u0443\u0441\u0442\u0438\u0442\u044C": "Skip", "\u0417\u0430\u0433\u0440\u0443\u0436\u0430\u0435\u043C \u043A\u043D\u0438\u0433\u0443\u2026": "Loading the book\u2026", "\u041E\u0448\u0438\u0431\u043A\u0430 \u043F\u0440\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0438 \u0444\u0430\u0439\u043B\u0430": "Error opening the file", "\u0421\u0431\u0440\u043E\u0441\u0438\u0442\u044C \u0442\u0430\u0439\u043C\u0435\u0440": "Reset timer", "\u0422\u0430\u0439\u043C\u0435\u0440: \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043E\u0441\u0442\u0430\u043B\u043E\u0441\u044C \u0434\u043E \u0446\u0435\u043B\u0438 \u2014 \u0441\u0442\u0430\u0440\u0442/\u043F\u0430\u0443\u0437\u0430": "Timer: time left to the goal \u2014 start/pause", "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C (\u043F\u0435\u0440\u0435\u0440\u0438\u0441\u043E\u0432\u0430\u0442\u044C \u0432\u0438\u0434)": "Refresh (redraw the view)", "\u041E\u0433\u043B\u0430\u0432\u043B\u0435\u043D\u0438\u0435": "Table of contents", "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0447\u0442\u0435\u043D\u0438\u044F": "Reading settings", "\u0421\u043E\u0437\u0434\u0430\u0442\u044C \u043D\u043E\u0432\u0443\u044E \u0437\u0430\u043C\u0435\u0442\u043A\u0443": "Create new note", "\u0422\u0435\u043A\u0441\u0442\u043E\u043C \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438": "As text into the book note", "\u041D\u0435\u0447\u0435\u0433\u043E \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0442\u044C": "Nothing to save", "\u041A\u043D\u0438\u0433\u0430 \u043D\u0435 \u043E\u0442\u043A\u0440\u044B\u0442\u0430": "No book is open", "\u0422\u0435\u043C\u0430": "Theme", "\u0422\u0451\u043C\u043D\u0430\u044F": "Dark", "\u0421\u0432\u0435\u0442\u043B\u0430\u044F": "Light", "\u0421\u0435\u043F\u0438\u044F": "Sepia", "\u0420\u0430\u0437\u043C\u0435\u0440 \u0448\u0440\u0438\u0444\u0442\u0430": "Font size", "\u0428\u0440\u0438\u0444\u0442": "Font", "\u041C\u0435\u0436\u0441\u0442\u0440\u043E\u0447\u043D\u044B\u0439": "Line spacing", "\u0421\u0442\u0440\u0430\u043D\u0438\u0446 \u0440\u044F\u0434\u043E\u043C": "Pages side by side", "1 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430": "1 page", "2 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B": "2 pages", "\u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u043A \u043C\u0435\u0441\u0442\u0443": "Jump back", "\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F": "Actions", "\u0422\u043E\u0447\u0435\u043A \u043F\u043E\u043A\u0430 \u043D\u0435\u0442": "No points yet", "\u041D\u0435\u0434\u043E\u0441\u0442\u0443\u043F\u043D\u043E": "Unavailable", "\u041D\u0435\u0447\u0435\u0433\u043E \u043E\u0431\u043D\u043E\u0432\u043B\u044F\u0442\u044C": "Nothing to refresh", "\u041E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u043E": "Refreshed", "\u041A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0442\u0435\u043A\u0441\u0442": "Copy text", "\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043E \u2713": "Copied \u2713", "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C": "Could not copy", "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0441\u044F \u0437\u0434\u0435\u0441\u044C": "Stopped here", "\u042D\u043A\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438": "Export to the book note", "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E": "Highlight not found", "\u041F\u043E\u043A\u0430 \u043D\u0435\u0442 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0439.\n\u0412\u044B\u0434\u0435\u043B\u0438\u0442\u0435 \u0442\u0435\u043A\u0441\u0442 \u0438 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u0446\u0432\u0435\u0442.": "No highlights yet.\nSelect text and pick a color.", "\u0423\u0434\u0430\u043B\u0438\u0442\u044C": "Delete", "\u0417\u0430\u043A\u0440\u044B\u0442\u044C": "Close", "\u0411\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0430": "Library", "\u041F\u043E\u0438\u0441\u043A \u043A\u043D\u0438\u0433\u0438\u2026": "Search a book\u2026", "\u041C\u0435\u043D\u044C\u0448\u0435 \u043E\u0431\u043B\u043E\u0436\u043A\u0438": "Smaller covers", "\u0411\u043E\u043B\u044C\u0448\u0435 \u043E\u0431\u043B\u043E\u0436\u043A\u0438": "Larger covers", "\u041D\u0435\u0442 \u043A\u043D\u0438\u0433": "No books", "\u0412\u0441\u0435 \u043F\u0430\u043F\u043A\u0438 vault": "All vault folders", "\u043A\u043D\u0438\u0433": "books", "\u043A\u043D\u0438\u0433\u0438": "books", "\u043A\u043D\u0438\u0433\u0430": "book", "\u0412\u0438\u0434 \u043E\u0431\u043B\u043E\u0436\u043A\u0438": "Cover fit", "\u041D\u0435 \u0447\u0438\u0442\u0430\u043B\u0430\u0441\u044C": "Not started", "\u0415\u0449\u0451": "More", "\u041F\u0435\u0440\u0435\u0439\u0442\u0438 \u043A \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435": "Go to page", "\u041F\u0435\u0440\u0435\u0439\u0442\u0438": "Go", "\u041F\u0440\u0438\u0432\u0435\u0442\u0441\u0442\u0432\u0438\u0435 \u0438 \u0438\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F": "Welcome and guide", "\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C \u0432\u0432\u043E\u0434\u043D\u044B\u0439 \u044D\u043A\u0440\u0430\u043D \u0441 \u043E\u0431\u044A\u044F\u0441\u043D\u0435\u043D\u0438\u0435\u043C \u0444\u043E\u0440\u043C\u0430\u0442\u043E\u0432, \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438, \u0445\u0440\u0430\u043D\u0435\u043D\u0438\u044F \u0434\u0430\u043D\u043D\u044B\u0445 \u0438 \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u0438.": "Show the intro screen explaining formats, the book note, data storage and syncing.", "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u043F\u0440\u0438\u0432\u0435\u0442\u0441\u0442\u0432\u0438\u0435": "Open welcome", "\u041F\u0430\u043F\u043A\u0430 \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438": "Books folder", "\u041F\u0443\u0441\u0442\u043E = \u0432\u0435\u0441\u044C vault": "Empty = the whole vault", "\u041F\u0430\u043F\u043A\u0430 \u0434\u0430\u043D\u043D\u044B\u0445 \u0447\u0442\u0435\u043D\u0438\u044F": "Reading-data folder", "\u0413\u0434\u0435 \u0445\u0440\u0430\u043D\u044F\u0442\u0441\u044F \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0447\u0442\u0435\u043D\u0438\u044F, \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0438 \u0440\u0435\u0437\u0435\u0440\u0432\u043D\u044B\u0435 \u043A\u043E\u043F\u0438\u0438 (reading-progress.json, reading-highlights.json). \u041F\u0443\u0441\u0442\u043E \u2014 \u0440\u044F\u0434\u043E\u043C \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438 (\u0432 \xAB\u041F\u0430\u043F\u043A\u0435 \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438\xBB). \u0424\u0430\u0439\u043B\u044B \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0438\u0440\u0443\u044E\u0442\u0441\u044F \u0432\u043C\u0435\u0441\u0442\u0435 \u0441 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435\u043C.": 'Where reading progress, highlights and rescue backups are kept (reading-progress.json, reading-highlights.json). Empty \u2014 next to the books (in the "Books folder"). The files sync along with the vault.', "\u0420\u044F\u0434\u043E\u043C \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438": "Next to the books", "\u0417\u0430\u043C\u0435\u0442\u043A\u0438 \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0439": "Notes from highlights", "\u0428\u0430\u0431\u043B\u043E\u043D \u0437\u0430\u043C\u0435\u0442\u043A\u0438": "Note template", "\u041F\u0443\u0442\u044C \u043A \u0432\u0430\u0448\u0435\u043C\u0443 \u0448\u0430\u0431\u043B\u043E\u043D\u0443 (Templater), \u043A\u043E\u0442\u043E\u0440\u044B\u0439 \u043F\u0440\u0438\u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F \u043A \u043D\u043E\u0432\u043E\u0439 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F. \u041F\u0443\u0441\u0442\u043E \u2014 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u0441\u043E\u0437\u0434\u0430\u0451\u0442\u0441\u044F \u0431\u0435\u0437 \u0448\u0430\u0431\u043B\u043E\u043D\u0430, \u0442\u043E\u043B\u044C\u043A\u043E \u0441 \u0446\u0438\u0442\u0430\u0442\u043E\u0439. \u041F\u0440\u0438\u043C\u0435\u0440: 0. Files/4. Templates/\u0428\u0430\u0431\u043B\u043E\u043D \u0441\u0442\u0430\u043D\u0434\u0430\u0440\u0442\u043D\u044B\u0439.md": "Path to your (Templater) template applied to each new highlight note. Empty \u2014 the note is created without a template, with just the quote. Example: 0. Files/4. Templates/Default template.md", "\u041F\u0430\u043F\u043A\u0430 \u0434\u043B\u044F \u043D\u043E\u0432\u044B\u0445 \u0437\u0430\u043C\u0435\u0442\u043E\u043A": "Folder for new notes", "\u041A\u0443\u0434\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0438, \u0441\u043E\u0437\u0434\u0430\u0432\u0430\u0435\u043C\u044B\u0435 \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0439. \u041F\u0443\u0441\u0442\u043E \u2014 \u043A\u043E\u0440\u0435\u043D\u044C \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430.": "Where to save notes created from highlights. Empty \u2014 the vault root.", "\u041F\u0430\u043F\u043A\u0430 \u0437\u0430\u043C\u0435\u0442\u043E\u043A-\u043A\u043D\u0438\u0433 (\u0434\u043B\u044F \u0441\u0441\u044B\u043B\u043E\u043A)": "Book-notes folder (for links)", "\u0418\u0437 \u044D\u0442\u043E\u0439 \u043F\u0430\u043F\u043A\u0438 \u0431\u0435\u0440\u0451\u0442\u0441\u044F \u0441\u043F\u0438\u0441\u043E\u043A \u043F\u0440\u0438 \u0432\u044B\u0431\u043E\u0440\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438, \u043A\u0443\u0434\u0430 \u0432\u0435\u0434\u0451\u0442 \u0441\u0441\u044B\u043B\u043A\u0430 \xAB\u2014 \u0438\u0437 [[\u2026]]\xBB. \u041F\u0443\u0441\u0442\u043E \u2014 \u043C\u043E\u0436\u043D\u043E \u0432\u044B\u0431\u0440\u0430\u0442\u044C \u043B\u044E\u0431\u0443\u044E \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430.": 'The list for choosing a book note (where the "\u2014 from [[\u2026]]" link points) is taken from this folder. Empty \u2014 you can pick any note in the vault.', "3. Resources/\u0411\u0430\u0437\u0430 \u043A\u043D\u0438\u0433": "3. Resources/Book base", "\u0421\u043E\u0432\u0435\u0442: \u0448\u0430\u0431\u043B\u043E\u043D \u043C\u043E\u0436\u043D\u043E \u043F\u0435\u0440\u0435\u043E\u043F\u0440\u0435\u0434\u0435\u043B\u0438\u0442\u044C \u0434\u043B\u044F \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0438 \u2014 \u043E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u043D\u0438\u0433\u0443, \u043D\u0430\u0436\u043C\u0438\u0442\u0435 (i) \u0432\u0432\u0435\u0440\u0445\u0443 \u0438 \u0443\u043A\u0430\u0436\u0438\u0442\u0435 \u0441\u0432\u043E\u0439 \u0448\u0430\u0431\u043B\u043E\u043D \u0432 \u043F\u043E\u043B\u0435 \xAB\u0428\u0430\u0431\u043B\u043E\u043D \u0434\u043B\u044F \u044D\u0442\u043E\u0439 \u043A\u043D\u0438\u0433\u0438\xBB (\u0443\u0434\u043E\u0431\u043D\u043E, \u0435\u0441\u043B\u0438 \u0443 \u0440\u0430\u0437\u043D\u044B\u0445 \u0436\u0430\u043D\u0440\u043E\u0432 \u0440\u0430\u0437\u043D\u043E\u0435 \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u0435).": 'Tip: the template can be overridden per book \u2014 open the book, press (i) at the top and set your template in the "Template for this book" field (handy if different genres need different formatting).', "\u0421\u043E\u0445\u0440\u0430\u043D\u044F\u0442\u044C \u0446\u0432\u0435\u0442 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0439 \u043F\u0440\u0438 \u044D\u043A\u0441\u043F\u043E\u0440\u0442\u0435": "Keep highlight color on export", "\u041A\u0430\u0436\u0434\u0430\u044F \u0446\u0438\u0442\u0430\u0442\u0430 \u043E\u0431\u043E\u0440\u0430\u0447\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u0432 \u0446\u0432\u0435\u0442\u043D\u043E\u0439 <mark> \u2014 \u0446\u0432\u0435\u0442 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0432\u0438\u0434\u0435\u043D \u0432 \u0433\u043E\u0442\u043E\u0432\u043E\u0439 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 (\u0432 \u0440\u0435\u0436\u0438\u043C\u0435 \u0447\u0442\u0435\u043D\u0438\u044F \u0438 live preview, \u0431\u0435\u0437 \u043F\u043B\u0430\u0433\u0438\u043D\u043E\u0432). \u0412\u044B\u043A\u043B\u044E\u0447\u0438\u0442\u0435, \u0435\u0441\u043B\u0438 \u0445\u043E\u0442\u0438\u0442\u0435 \u043E\u0431\u044B\u0447\u043D\u044B\u0435 \u0446\u0438\u0442\u0430\u0442\u044B \u0431\u0435\u0437 HTML.": "Each quote is wrapped in a colored <mark> \u2014 the highlight color shows in the finished note (in reading mode and live preview, no plugins needed). Turn it off if you want plain quotes without HTML.", "\u0414\u0443\u0431\u043B\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u043E\u0439, \u0435\u0441\u043B\u0438 \u0435\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442": "Duplicate the page as an image when text exists", "\u041F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E \u0412\u042B\u041A\u041B: \u0435\u0441\u043B\u0438 \u0438\u0437 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0438\u0437\u0432\u043B\u0435\u043A\u0430\u0435\u0442\u0441\u044F \u0442\u0435\u043A\u0441\u0442 \u2014 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E \u0447\u0438\u0441\u0442\u044B\u0439 \u0442\u0435\u043A\u0441\u0442, \u0431\u0435\u0437 \u0441\u043A\u0440\u0438\u043D\u0448\u043E\u0442\u0430. \u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043B\u0438\u0448\u044C \u043A\u043E\u0433\u0434\u0430 \u0442\u0435\u043A\u0441\u0442 \u0438\u0437\u0432\u043B\u0435\u0447\u044C \u043D\u0435\u043B\u044C\u0437\u044F (\u0441\u043A\u0430\u043D\u044B, \u0441\u0445\u0435\u043C\u044B, \u043E\u0431\u043B\u043E\u0436\u043A\u0438). \u0412\u043A\u043B\u044E\u0447\u0438\u0442\u0435, \u0435\u0441\u043B\u0438 \u0445\u043E\u0442\u0438\u0442\u0435 \u0412\u0418\u0414\u0415\u0422\u042C \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u044C\u043D\u044B\u0439 \u0440\u0438\u0441\u0443\u043D\u043E\u043A \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043D\u0430\u0434 \u0442\u0435\u043A\u0441\u0442\u043E\u043C (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0434\u043B\u044F \u043A\u043D\u0438\u0433-\u0441\u043A\u0435\u0442\u0447\u043D\u043E\u0443\u0442\u043E\u0432). \u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u043D\u0438\u0433\u0443 \u0437\u0430\u043D\u043E\u0432\u043E, \u0447\u0442\u043E\u0431\u044B \u043F\u0440\u0438\u043C\u0435\u043D\u0438\u0442\u044C.": "OFF by default: if text can be extracted from the page, only the clean text is shown, without a screenshot. The image is shown only when text can't be extracted (scans, diagrams, covers). Turn it on if you want to SEE the original page image above the text (for example, for sketchnote books). Reopen the book to apply.", "\u041B\u0438\u0441\u0442\u0430\u043D\u0438\u0435 \u0441\u0442\u0440\u0430\u043D\u0438\u0446": "Page turning", "\xAB\u041A\u043D\u043E\u043F\u043A\u0430\u043C\u0438\xBB \u2014 \u0441\u0442\u0440\u0435\u043B\u043A\u0438/\u043A\u043B\u0430\u0432\u0438\u0448\u0438/\u0441\u0432\u0430\u0439\u043F. \xAB\u041F\u043E \u043A\u043B\u0438\u043A\u0443\xBB \u2014 \u043A\u043B\u0438\u043A \u043F\u043E \u043B\u0435\u0432\u043E\u0439/\u043F\u0440\u0430\u0432\u043E\u0439 \u0447\u0430\u0441\u0442\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043B\u0438\u0441\u0442\u0430\u0435\u0442 \u043D\u0430\u0437\u0430\u0434/\u0432\u043F\u0435\u0440\u0451\u0434 (\u0446\u0435\u043D\u0442\u0440 \u0441\u0432\u043E\u0431\u043E\u0434\u0435\u043D \u0434\u043B\u044F \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0442\u0435\u043A\u0441\u0442\u0430).": '"Buttons" \u2014 arrows/keys/swipe. "By click" \u2014 clicking the left/right part of the page turns back/forward (the center stays free for selecting text).', "\u041F\u043E \u043A\u043B\u0438\u043A\u0443 \u043C\u044B\u0448\u043A\u043E\u0439": "By mouse click", "\u0422\u0430\u0439\u043C\u0435\u0440 \u0446\u0435\u043B\u0438 \u0447\u0442\u0435\u043D\u0438\u044F": "Reading-goal timer", "\u041E\u0431\u0440\u0430\u0442\u043D\u044B\u0439 \u043E\u0442\u0441\u0447\u0451\u0442 \u0434\u043E \u0434\u043D\u0435\u0432\u043D\u043E\u0439 \u0446\u0435\u043B\u0438 (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, 15 \u043C\u0438\u043D\u0443\u0442) \u2014 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0435\u0449\u0451 \u043E\u0441\u0442\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u0442\u044C. \u0417\u0430\u043F\u0443\u0441\u043A\u0430\u0435\u0442\u0441\u044F \u0412\u0420\u0423\u0427\u041D\u0423\u042E \u043A\u043D\u043E\u043F\u043A\u043E\u0439 \u25B6 \u0432\u0432\u0435\u0440\u0445\u0443 \u0447\u0438\u0442\u0430\u043B\u043A\u0438, \u0440\u044F\u0434\u043E\u043C \u0441 \xAB\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C\xBB (\u043F\u0430\u0443\u0437\u0430 \u2014 \u23F8).": 'A countdown to your daily goal (for example, 15 minutes) \u2014 how much is left to read. Started MANUALLY with the \u25B6 button at the top of the reader, next to "Save" (pause \u2014 \u23F8).', "\u0426\u0435\u043B\u044C \u043D\u0430 \u0434\u0435\u043D\u044C, \u043C\u0438\u043D\u0443\u0442": "Daily goal, minutes", "\u041F\u043E\u0433\u0440\u0443\u0436\u0435\u043D\u0438\u0435 (Immersive)": "Immersive", "\u041F\u0430\u043D\u0435\u043B\u0438 \u0441\u0432\u0435\u0440\u0445\u0443 \u0438 \u0441\u043D\u0438\u0437\u0443 \u043C\u044F\u0433\u043A\u043E \u043F\u0440\u0438\u0442\u0443\u0445\u0430\u044E\u0442 \u0447\u0435\u0440\u0435\u0437 \u043F\u0430\u0440\u0443 \u0441\u0435\u043A\u0443\u043D\u0434 \u0431\u0435\u0437 \u0434\u0432\u0438\u0436\u0435\u043D\u0438\u044F \u043C\u044B\u0448\u0438 \u0438 \u043C\u0433\u043D\u043E\u0432\u0435\u043D\u043D\u043E \u0432\u043E\u0437\u0432\u0440\u0430\u0449\u0430\u044E\u0442\u0441\u044F \u043F\u0440\u0438 \u0434\u0432\u0438\u0436\u0435\u043D\u0438\u0438 \u2014 \u0447\u0442\u043E\u0431\u044B \u043D\u0438\u0447\u0442\u043E \u043D\u0435 \u043E\u0442\u0432\u043B\u0435\u043A\u0430\u043B\u043E \u043E\u0442 \u0442\u0435\u043A\u0441\u0442\u0430.": "The top and bottom bars gently dim after a couple of seconds without mouse movement and instantly return when you move \u2014 so nothing distracts from the text.", "\u041A\u044D\u0448 \u043E\u0431\u043B\u043E\u0436\u0435\u043A": "Cover cache", "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C": "Clear", "\u041A\u044D\u0448 \u043E\u0447\u0438\u0449\u0435\u043D": "Cache cleared", "\u041F\u0440\u043E\u0433\u0440\u0435\u0441\u0441": "Progress", "\u041F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u043E\u0447\u0438\u0449\u0435\u043D": "Progress cleared", "\u041E\u0447\u0438\u0441\u0442\u0438\u0442\u044C \u0432\u0441\u0435": "Clear all", "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043E\u0447\u0438\u0449\u0435\u043D\u044B": "Highlights cleared", "\u0421\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u044F \u043C\u0435\u0436\u0434\u0443 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430\u043C\u0438": "Syncing across devices", "\u0421\u043F\u043E\u0441\u043E\u0431 \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u0438": "Sync method", "\u041F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u043F\u043B\u0430\u0433\u0438\u043D\u0443, \u043D\u0430\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0441\u0432\u0435\u0436\u043E \u043F\u0435\u0440\u0435\u0447\u0438\u0442\u044B\u0432\u0430\u0442\u044C \u0444\u0430\u0439\u043B\u044B \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441\u0430 \u043F\u0440\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0438 \u043A\u043D\u0438\u0433\u0438.": "Tells the plugin how eagerly to re-read the progress files when opening a book.", "\u0410\u0432\u0442\u043E (\u0440\u0435\u043A\u043E\u043C\u0435\u043D\u0434\u0443\u0435\u0442\u0441\u044F)": "Auto (recommended)", "iCloud / Google Drive / \u043F\u0430\u043F\u043A\u0430": "iCloud / Google Drive / folder", "\u0411\u0435\u0437 \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u0438": "No syncing", "\u041E\u0431\u043B\u0430\u0447\u043D\u044B\u0435 \u043F\u0430\u043F\u043A\u0438 (iCloud/Drive) \u043E\u0431\u043D\u043E\u0432\u043B\u044F\u044E\u0442\u0441\u044F \u0441 \u0437\u0430\u0434\u0435\u0440\u0436\u043A\u043E\u0439. \u0415\u0441\u043B\u0438 \u043D\u0430 \u043E\u0434\u043D\u043E\u043C \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0435 \u0432\u044B \u0442\u043E\u043B\u044C\u043A\u043E \u0447\u0438\u0442\u0430\u0435\u0442\u0435 \u2014 \u043A\u043E\u043D\u0444\u043B\u0438\u043A\u0442\u043E\u0432 \u043D\u0435 \u0431\u0443\u0434\u0435\u0442: \u043F\u043B\u0430\u0433\u0438\u043D \u043F\u0435\u0440\u0435\u0447\u0438\u0442\u044B\u0432\u0430\u0435\u0442 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u043F\u0440\u0438 \u043A\u0430\u0436\u0434\u043E\u043C \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0438 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0430\u043A\u043A\u0443\u0440\u0430\u0442\u043D\u043E \u0441\u043B\u0438\u0432\u0430\u0435\u0442 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F.": "Cloud folders (iCloud/Drive) update with a delay. If you only read on one device there will be no conflicts: the plugin re-reads progress every time a book is opened and carefully merges highlights.", "\u2713 \u0426\u0435\u043B\u044C \u0434\u043E\u0441\u0442\u0438\u0433\u043D\u0443\u0442\u0430 \u2014 {0} \u043C\u0438\u043D \u0441\u0435\u0433\u043E\u0434\u043D\u044F": "\u2713 Goal reached \u2014 {0} min today", "\u23F1 {0} \u0438\u0437 {1} \u043C\u0438\u043D \xB7 {2}%": "\u23F1 {0} of {1} min \xB7 {2}%", "{0} \u043C\u0438\u043D/\u0434\u0435\u043D\u044C": "{0} min/day", "\u0421\u0435\u0433\u043E\u0434\u043D\u044F \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u043E: {0} \u043C\u0438\u043D. \u041A\u043D\u043E\u043F\u043A\u0430 \u25B6 \u0432\u0432\u0435\u0440\u0445\u0443 \u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0435\u0442 \u043E\u0431\u0440\u0430\u0442\u043D\u044B\u0439 \u043E\u0442\u0441\u0447\u0451\u0442 \u0434\u043E \u0446\u0435\u043B\u0438 (\u043F\u0430\u0443\u0437\u0430 \u2014 \u23F8).": "Read today: {0} min. The \u25B6 button at the top starts the countdown to the goal (pause \u2014 \u23F8).", "\n\n\u2014 \u0438\u0437 [[{0}]]": "\n\n\u2014 from [[{0}]]", "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u2014 {0}": "Highlights \u2014 {0}", '---\ncreated: {0}\nsource: "[[{1}]]"\ntags: [\u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F]\n---\n\n# {2}\n\n{3}\n\n\u2014 \u0438\u0437 [[{4}]]\n': '---\ncreated: {0}\nsource: "[[{1}]]"\ntags: [highlights]\n---\n\n# {2}\n\n{3}\n\n\u2014 from [[{4}]]\n', "\u042D\u043A\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0430\u043D\u043E \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0439: {0}": "Highlights exported: {0}", "\u0421\u043E\u0437\u0434\u0430\u044E \u0437\u0430\u043C\u0435\u0442\u043A\u0438: {0}\u2026": "Creating notes: {0}\u2026", "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0437\u0430\u043C\u0435\u0442\u043E\u043A: {0}, \u043E\u0448\u0438\u0431\u043E\u043A: {1}": "Notes created: {0}, errors: {1}", "\u0421\u043E\u0437\u0434\u0430\u043D\u043E \u0437\u0430\u043C\u0435\u0442\u043E\u043A: {0}": "Notes created: {0}", "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u043A\u043D\u0438\u0433\u0438 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u0430: {0}": "Book note not found: {0}", "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0446\u0438\u0442\u0430\u0442 \u0432 \xAB{0}\xBB: {1}": 'Quotes added to "{0}": {1}', "\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \xAB{0}\xBB \u0432 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E\u0439 \u0432\u043A\u043B\u0430\u0434\u043A\u0435?": 'Open the note "{0}" in a separate tab?', "\u041E\u0442\u0434\u0435\u043B\u044C\u043D\u0430\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u043D\u0430 \u043A\u0430\u0436\u0434\u043E\u0435 ({0})": "A separate note for each ({0})", "\u0422\u0435\u043A\u0441\u0442\u043E\u043C \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438 ({0})": "As text into the book note ({0})", "\u041D\u0435\u0442 \u0437\u0430\u043C\u0435\u0442\u043E\u043A \u0432 \xAB{0}\xBB": 'No notes in "{0}"', "\u0417\u0430\u043C\u0435\u0442\u043A\u0430 \u043A\u043D\u0438\u0433\u0438: {0}": "Book note: {0}", "\u0428\u0430\u0431\u043B\u043E\u043D \u043A\u043D\u0438\u0433\u0438: {0}": "Book template: {0}", "\u042D\u043A\u0440\u0430\u043D {0}": "Screen {0}", "\u0413\u043E\u0442\u043E\u0432\u0438\u043C \u043A\u043D\u0438\u0433\u0443\u2026 {0}%": "Preparing the book\u2026 {0}%", "\u0412\u044B\u0434\u0435\u043B\u0438\u0442\u044C: {0}": "Highlight: {0}", "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E \u2713 \u2014 {0}%": "Saved \u2713 \u2014 {0}%", "\u0420\u0430\u0437\u0432\u043E\u0440\u043E\u0442 {0} \u0438\u0437 {1}": "Spread {0} of {1}", "\u0412\u0435\u0440\u043D\u0443\u043B\u0438\u0441\u044C \u043A {0}%": "Jumped back to {0}%", "\u0417\u0430\u043A\u043B\u0430\u0434\u043A\u0430 \xAB\u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0441\u044F \u0437\u0434\u0435\u0441\u044C\xBB \u2014 {0}%": '"Stopped here" bookmark \u2014 {0}%', "{0}<span>\u042D\u043A\u0441\u043F\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 ({1})</span>": "{0}<span>Export to notes ({1})</span>", '<p style="padding:40px;color:var(--er-muted);margin:auto;">\u041E\u0448\u0438\u0431\u043A\u0430: {0}</p>': '<p style="padding:40px;color:var(--er-muted);margin:auto;">Error: {0}</p>', "{0}<span>\u0421\u043F\u0440\u0430\u0432\u043A\u0430</span>": "{0}<span>Help</span>", "\u0421\u0435\u0433\u043E\u0434\u043D\u044F \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u043E: {0} \u043C\u0438\u043D.": "Read today: {0} min.", "\u0421\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u043E: {0}": "Saved: {0}", "\u041A\u043D\u0438\u0433: {0}": "Books: {0}", "\u0412\u0441\u0435\u0433\u043E: {0}": "Total: {0}", "\u041F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0447\u0442\u0435\u043D\u0438\u044F \u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0445\u0440\u0430\u043D\u044F\u0442\u0441\u044F <b>\u0444\u0430\u0439\u043B\u0430\u043C\u0438 \u043F\u0440\u044F\u043C\u043E \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435</b>, \u0440\u044F\u0434\u043E\u043C \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438:": "Reading progress and highlights are stored <b>as files right in the vault</b>, next to the books:", "\u041F\u043E\u044D\u0442\u043E\u043C\u0443 \u043E\u043D\u0438 \u043F\u0435\u0440\u0435\u0435\u0437\u0436\u0430\u044E\u0442 \u043C\u0435\u0436\u0434\u0443 \u041F\u041A \u0438 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u043E\u043C <b>\u043B\u044E\u0431\u044B\u043C</b> \u0441\u043F\u043E\u0441\u043E\u0431\u043E\u043C, \u043A\u043E\u0442\u043E\u0440\u044B\u043C \u0432\u044B \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0438\u0440\u0443\u0435\u0442\u0435 \u0441\u0430\u043C\u043E \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 ": "So they travel between PC and phone by <b>any</b> means you use to sync the vault itself ", "(Obsidian Sync, iCloud, Google Drive, Remotely Save \u0438 \u0442.\u043F.). \u041F\u0440\u0438\u0432\u044F\u0437\u043A\u0430 \u043A \u043C\u0435\u0441\u0442\u0443 \u2014 \u043F\u043E \u043D\u043E\u043C\u0435\u0440\u0443 \u0430\u0431\u0437\u0430\u0446\u0430, ": "(Obsidian Sync, iCloud, Google Drive, Remotely Save, etc.). The position is anchored by paragraph number, ", "\u0442\u0430\u043A \u0447\u0442\u043E \u041F\u041A \u0438 \u0442\u0435\u043B\u0435\u0444\u043E\u043D \u043D\u0430\u0445\u043E\u0434\u044F\u0442 \u043E\u0434\u043D\u0443 \u0438 \u0442\u0443 \u0436\u0435 \u0442\u043E\u0447\u043A\u0443 \u043F\u0440\u0438 \u043B\u044E\u0431\u043E\u043C \u0440\u0430\u0437\u043C\u0435\u0440\u0435 \u044D\u043A\u0440\u0430\u043D\u0430.<br>": "so PC and phone find the same spot at any screen size.<br>", "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043E\u0444\u043E\u0440\u043C\u043B\u0435\u043D\u0438\u044F \u0438 \u043A\u044D\u0448 \u043E\u0431\u043B\u043E\u0436\u0435\u043A \u2014 \u043B\u043E\u043A\u0430\u043B\u044C\u043D\u044B\u0435 (\u0432 <code>data.json</code> \u043F\u043B\u0430\u0433\u0438\u043D\u0430) \u0438 \u043D\u0430\u043C\u0435\u0440\u0435\u043D\u043D\u043E \u043D\u0435 \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0438\u0440\u0443\u044E\u0442\u0441\u044F.": "Appearance settings and the cover cache are local (in the plugin's <code>data.json</code>) and are intentionally not synced.", "\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043A\u043D\u0438\u0433\u0443": "Add a book", "\u041E\u0442\u043F\u0443\u0441\u0442\u0438\u0442\u0435 \u0444\u0430\u0439\u043B\u044B, \u0447\u0442\u043E\u0431\u044B \u0434\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u0438\u0445 \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0443": "Drop the files to add them to your library", "\u041F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442\u0441\u044F \u0442\u043E\u043B\u044C\u043A\u043E \u0444\u0430\u0439\u043B\u044B PDF, EPUB \u0438 FB2": "Only PDF, EPUB and FB2 files are supported", "\u0424\u0430\u0439\u043B\u044B \u043D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u044B": "No files selected", "\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u043A\u043D\u0438\u0433: {0}": "Books added: {0}", "\u043F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043E: {0}": "skipped: {0}", "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0434\u043E\u0431\u0430\u0432\u0438\u0442\u044C: {0}": "Could not add: {0}", "\u0410\u0431\u0437\u0430\u0446\u044B \u0432 PDF \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u044E\u0442\u0441\u044F \u043A\u0430\u043A \u0432 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u0435 \u2014 \u0442\u0435\u043A\u0441\u0442 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0441\u043A\u043B\u0435\u0438\u0432\u0430\u0435\u0442\u0441\u044F \u0432 \u0441\u043F\u043B\u043E\u0448\u043D\u0443\u044E \u0441\u0442\u0435\u043D\u0443": "PDF paragraphs are kept as in the original \u2014 the text no longer glues into one solid wall", "\u0411\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0430: \u043A\u043D\u043E\u043F\u043A\u0430 \xAB\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043A\u043D\u0438\u0433\u0443\xBB \u0438 \u043F\u0435\u0440\u0435\u0442\u0430\u0441\u043A\u0438\u0432\u0430\u043D\u0438\u0435 \u0444\u0430\u0439\u043B\u043E\u0432 (PDF, EPUB, FB2) \u043F\u0440\u044F\u043C\u043E \u0432 \u043E\u043A\u043D\u043E": 'Library: an "Add a book" button and drag-and-drop of files (PDF, EPUB, FB2) straight into the window', "PDF-\u0434\u0432\u0438\u0436\u043E\u043A \u0432\u0441\u0442\u0440\u043E\u0435\u043D \u0432 \u043F\u043B\u0430\u0433\u0438\u043D \u2014 \u043A\u043D\u0438\u0433\u0438 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u043E\u0444\u043B\u0430\u0439\u043D, \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043F\u043E\u0434\u0433\u0440\u0443\u0436\u0430\u0435\u0442\u0441\u044F \u0438\u0437 \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442\u0430": "The PDF engine is now bundled in \u2014 books open offline, nothing is fetched from the internet", "\u0412 \u0441\u043F\u0438\u0441\u043A\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0439 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u043B\u043E\u043C\u0430\u0435\u0442 \u0446\u0438\u0442\u0430\u0442\u0443 \u2014 \u043E\u043D \u0430\u043A\u043A\u0443\u0440\u0430\u0442\u043D\u043E \u0432\u0441\u0442\u0430\u0451\u0442 \u043F\u043E\u0434 \u043D\u0435\u0439": "In the highlights list a comment no longer breaks the quote \u2014 it sits neatly underneath it" };
 Object.assign(__erEN, {
   "\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u043A\u043D\u0438\u0433\u0443": "Close the book",
@@ -59255,6 +61622,12 @@ var DEFAULT = {
   // Default (no entry) = "cover" (fills the card, may crop). "contain" shows the
   // WHOLE cover in proportion over a soft blurred backdrop.
   coverFits: {},
+  // Cover chosen from the library card («Сменить обложку…») for books that have
+  // no book note: book path → image path in the vault or a URL. With a book
+  // note the choice goes into its `cover` property instead.
+  bookCovers: {},
+  // The one-time hint about «›» (continue the selection) was shown.
+  carryHintShown: false,
   // How the user syncs their vault between devices. Progress & highlights are
   // stored AS FILES inside the vault, so they ride whatever sync is in use —
   // this is mostly informational + tunes how aggressively we re-read on open.
@@ -59296,6 +61669,13 @@ var DEFAULT = {
   // idle or the book isn't focused) and shows a progress bar toward the goal.
   timerEnabled: true,
   dailyGoalMin: 15,
+  // The daily goal in minutes (the timer) or in pages ("pages"): pages are
+  // counted as you move forward through a book, no timer needed (NocoDB #93).
+  goalUnit: "min",
+  dailyGoalPages: 20,
+  // EPUB/FB2 have no pages: «стр. N из M» counts ~1800 characters as a page,
+  // about a page of a printed book. "A 700-page book became 2900" — screens.
+  virtualPages: true,
   // Accumulated reading seconds per day: { "YYYY-MM-DD": seconds }. Kept to the
   // last ~90 days. Local (in data.json) — a personal habit log, not synced.
   readingLog: {},
@@ -59381,6 +61761,12 @@ var DEFAULT = {
   progressToFrontmatter: false,
   // How a copied quote is shaped. Placeholders: {text} {book} {page} {link} {comment}
   quoteTemplate: "",
+  // How a quote is written into the book note (and colour notes). Empty — the
+  // built-in format (erQuoteLines), unchanged for everyone who never set it.
+  bookNoteQuoteTemplate: "",
+  // A sentence before and after the quote, in italics around it, in the book
+  // note and in copied quotes (chat 14.08, Илиан п. 5). Off by default.
+  quoteContext: false,
   quoteBacklinks: true,
   // Подпись этой ссылки. Пусто — берётся стандартная на языке интерфейса.
   quoteBacklinkLabel: "",
@@ -59388,6 +61774,15 @@ var DEFAULT = {
   // когда главы в книге короткие и совпадают почти у каждой цитаты —
   // жалоба из issue #13 («главы даже совпадают»).
   quoteChapterHeadings: true,
+  // How the chapter above a group of quotes is written: "bold" (**Глава**, as
+  // always) or a real heading "h2" | "h3" | "h4" — headings show in the
+  // outline and can be linked to (NocoDB #91).
+  quoteChapterStyle: "bold",
+  // Inside a chapter, one sub-heading per highlight colour (NocoDB #91).
+  quoteColorHeadings: false,
+  // After quotes are added to the book note by hand: "ask" | "open" | "nothing".
+  // Never asked when quotes go there automatically or the note is already open.
+  afterQuotesAdded: "ask",
   noteOpenMode: "split",
   // Widest a single reading column may get, in characters. A full-width column
   // on a wide monitor runs to 150+ characters, and the eye loses the start of
@@ -59868,7 +62263,7 @@ function startTimerSession(view) {
     }
     updateTimerBtn(view);
     updateGoalBar(view);
-    if (!view._goalNotified && view.plugin.getTodaySeconds() >= view.plugin.getGoalSeconds()) {
+    if (!view._goalNotified && view.plugin.goalUnit() === "min" && view.plugin.goalReached()) {
       view._goalNotified = true;
       view.plugin.flushReadingTime();
       new import_obsidian.Notice(__ertr("\u0426\u0435\u043B\u044C \u0447\u0442\u0435\u043D\u0438\u044F \u043D\u0430 \u0441\u0435\u0433\u043E\u0434\u043D\u044F \u0434\u043E\u0441\u0442\u0438\u0433\u043D\u0443\u0442\u0430 \u{1F389}"));
@@ -59913,6 +62308,14 @@ function updateTimerBtn(view) {
     return;
   }
   view.timerBtnEl.removeClass("er-hidden");
+  if (view.plugin.goalUnit() === "pages") {
+    const left = Math.max(0, view.plugin.getGoalPages() - view.plugin.getTodayPages());
+    view.timerBtnEl.classList.toggle("er-timer-run", false);
+    view.timerBtnEl.classList.toggle("er-timer-done", left <= 0);
+    if (view.timerIconEl) svgIcon(view.timerIconEl, left <= 0 ? "check" : "bookmark");
+    if (view.timerLabelEl) view.timerLabelEl.setText(left <= 0 ? __ertr("\u0433\u043E\u0442\u043E\u0432\u043E") : __ertr("{0} \u0441\u0442\u0440.", left));
+    return;
+  }
   const remain = Math.max(0, view.plugin.getGoalSeconds() - view.plugin.getTodaySeconds());
   const done = remain <= 0;
   const mm = Math.floor(remain / 60), ss = remain % 60;
@@ -59929,6 +62332,14 @@ function updateGoalBar(view) {
     return;
   }
   view.goalWrapEl.removeClass("er-hidden");
+  if (view.plugin.goalUnit() === "pages") {
+    const dp = view.plugin.getTodayPages(), gp = view.plugin.getGoalPages();
+    const pp = Math.min(100, Math.round(dp / gp * 100));
+    view.goalFillEl.style.width = pp + "%";
+    view.goalWrapEl.classList.toggle("er-goal-done", dp >= gp);
+    view.goalTxtEl.setText(dp >= gp ? __ertr("\u2713 \u0426\u0435\u043B\u044C \u0434\u043E\u0441\u0442\u0438\u0433\u043D\u0443\u0442\u0430 \u2014 {0} \u0441\u0442\u0440. \u0441\u0435\u0433\u043E\u0434\u043D\u044F", dp) : __ertr("\u{1F4D6} {0} \u0438\u0437 {1} \u0441\u0442\u0440. \xB7 {2}%", dp, gp, pp));
+    return;
+  }
   const done = view.plugin.getTodaySeconds();
   const goal = view.plugin.getGoalSeconds();
   const pct = Math.min(100, Math.round(done / goal * 100));
@@ -60249,6 +62660,68 @@ function erTopLoc(view, tr, root) {
   });
   view.topLocEl = el;
 }
+async function erReloadSyncedData(plugin) {
+  try {
+    const hl = await plugin._loadHighlightsFromVault();
+    if (hl && JSON.stringify(hl) !== JSON.stringify(plugin.highlights)) {
+      plugin.highlights = hl;
+      for (const r of plugin._readers()) {
+        if (r._pendingSel || r.hlPopup && r.hlPopup.classList.contains("er-hl-popup-on")) continue;
+        try {
+          erRenderFlowHighlights(r);
+        } catch (e) {
+        }
+      }
+    }
+    const pr = await plugin._loadProgressFromVault();
+    if (pr && JSON.stringify(pr) !== JSON.stringify(plugin.progress)) {
+      const open = new Set(plugin._readers().map((r) => r.file && r.file.path).filter(Boolean));
+      for (const k of Object.keys(pr)) if (!open.has(k)) plugin.progress[k] = pr[k];
+    }
+  } catch (e) {
+    console.warn("Book Reader: could not reload synced data", e);
+  }
+}
+function erAfterExternalChange(plugin, old) {
+  const s = plugin.settings;
+  for (const leaf of plugin.app.workspace.getLeavesOfType(LIB_VIEW_TYPE)) {
+    try {
+      if (leaf.view && leaf.view._refresh) leaf.view._refresh();
+    } catch (e) {
+      console.warn("Book Reader: library refresh failed", e);
+    }
+  }
+  const look = [
+    "theme",
+    "fontSize",
+    "fontFamily",
+    "lineHeight",
+    "columns",
+    "textAlign",
+    "vAlign",
+    "einkMode",
+    "readMode",
+    "firstLineIndent",
+    "paraSpacing",
+    "pageMargin",
+    "hyphenate",
+    "pdfShowFiguresOnTextPages",
+    "chapterHeadings"
+  ];
+  const moved = look.some((k) => JSON.stringify(old[k]) !== JSON.stringify(s[k]));
+  for (const r of plugin._readers()) {
+    try {
+      erSyncTopButtons(r);
+      if (r.buildSettPanel) r.buildSettPanel();
+      else if (r._buildSettPanel) r._buildSettPanel();
+      if (r.applyVars) r.applyVars();
+      if (r._applyTheme) r._applyTheme();
+    } catch (e) {
+      console.warn("Book Reader: reader refresh failed", e);
+    }
+  }
+  if (moved) plugin._relayoutAll();
+}
 function erSyncTopButtons(view) {
   const s = view && view.plugin && view.plugin.settings, root = view && view.contentEl;
   if (!s || !root) return;
@@ -60270,9 +62743,16 @@ function erTtsButton(view, host) {
   b.addEventListener("click", () => {
     const grab = view._ttsGrab !== void 0 ? view._ttsGrab : erTtsGrab(view);
     view._ttsGrab = void 0;
-    erTtsToggle(view, grab);
+    if (view._tts) erTtsPause(view, !view._tts.paused);
+    else erTtsToggle(view, grab);
   });
   view._ttsBtn = b;
+  const stop = host.createDiv("er-ibtn er-tts-stop");
+  svgIcon(stop, "stop");
+  stop.setAttribute("aria-label", __ertr("\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u043E\u0437\u0432\u0443\u0447\u043A\u0443"));
+  stop.addEventListener("click", () => erTtsStop(view));
+  b.after(stop);
+  view._ttsStopBtn = stop;
   const rate = host.createDiv("er-tts-rate");
   rate.setAttribute("aria-label", __ertr("\u0421\u043A\u043E\u0440\u043E\u0441\u0442\u044C \u043E\u0437\u0432\u0443\u0447\u043A\u0438"));
   rate.addEventListener("click", () => {
@@ -60297,10 +62777,29 @@ function erTtsPaint(view) {
     view._ttsRate.setText((Number(view.plugin.settings.ttsRate) || 1) + "\xD7");
   }
   b.toggleClass("er-tts-on", !!t);
-  b.toggleClass("er-tts-load", !!(t && !t.playing));
-  svgIcon(b, t ? "stop" : "volume");
-  b.setAttribute("aria-label", t ? __ertr("\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u043E\u0437\u0432\u0443\u0447\u043A\u0443") : __ertr("\u041E\u0437\u0432\u0443\u0447\u0438\u0442\u044C: \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u043E\u0435 \u0438\u043B\u0438 \u0441 \u044D\u0442\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B"));
-  erTtsWait(view, !!(t && !t.playing), !!(t && t.played));
+  b.toggleClass("er-tts-load", !!(t && !t.playing && !t.paused));
+  svgIcon(b, !t ? "volume" : t.paused ? "play" : "pause");
+  b.setAttribute("aria-label", !t ? __ertr("\u041E\u0437\u0432\u0443\u0447\u0438\u0442\u044C: \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u043E\u0435 \u0438\u043B\u0438 \u0441 \u044D\u0442\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B") : t.paused ? __ertr("\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u043E\u0437\u0432\u0443\u0447\u043A\u0443") : __ertr("\u041F\u0430\u0443\u0437\u0430"));
+  if (view._ttsStopBtn) view._ttsStopBtn.toggleClass("er-tts-stop-on", !!t);
+  erTtsWait(view, !!(t && !t.playing && !t.paused), !!(t && t.played));
+}
+function erTtsPause(view, on) {
+  const t = view._tts;
+  if (!t) return;
+  t.paused = on;
+  if (on) {
+    try {
+      t.audio.pause();
+    } catch (e) {
+    }
+  } else if (t.resume) {
+    const go = t.resume;
+    t.resume = null;
+    go();
+  } else if (t.cur) {
+    t.audio.play().catch((e) => erTtsStop(view, __ertr("\u041E\u0437\u0432\u0443\u0447\u043A\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430: {0}", e && e.message ? e.message : String(e))));
+  }
+  erTtsPaint(view);
 }
 var ER_TOPUP_URL = "https://base.eltonlabs.org/api/key/topup-direct";
 var ER_TOPUP_MIN = 100;
@@ -60698,14 +63197,21 @@ function erTtsToggle(view, grab) {
     t.played = true;
     erTtsPaint(view);
     ahead();
-    try {
-      await audio.play();
-    } catch (e) {
-      erTtsStop(view, __ertr("\u041E\u0437\u0432\u0443\u0447\u043A\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430: {0}", e && e.message ? e.message : String(e)));
+    const start = async () => {
+      try {
+        await audio.play();
+      } catch (e) {
+        erTtsStop(view, __ertr("\u041E\u0437\u0432\u0443\u0447\u043A\u0430 \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043B\u0435\u043D\u0430: {0}", e && e.message ? e.message : String(e)));
+        return;
+      }
+      window.cancelAnimationFrame(t.raf);
+      track(it);
+    };
+    if (t.paused) {
+      t.resume = start;
       return;
     }
-    window.cancelAnimationFrame(t.raf);
-    track(it);
+    await start();
   };
   audio.addEventListener("ended", () => {
     if (t.stopped || !t.cur) return;
@@ -60930,13 +63436,44 @@ async function erRemoveQuoteFromBookNote(plugin, path5, parts) {
       const lines = data.split("\n");
       const r = erQuoteBlockAt(lines, quote);
       if (!r) return data;
-      let [from, to] = r;
-      if (to + 1 < lines.length && lines[to + 1].trim() === "") to++;
-      lines.splice(from, to - from + 1);
+      erDropQuoteLines(plugin, lines, r[0], r[1]);
       return lines.join("\n");
     });
   } catch (e) {
     console.warn("Book Reader: could not remove the quote from the book note", e);
+  }
+}
+function erDropQuoteLines(plugin, lines, from, to) {
+  if (to + 1 < lines.length && lines[to + 1].trim() === "") to++;
+  lines.splice(from, to - from + 1);
+  const st = plugin.settings;
+  const chapStyle = /^h[234]$/.test(st.quoteChapterStyle || "") ? st.quoteChapterStyle : "bold";
+  const colorLevel = chapStyle === "bold" ? 3 : Math.min(6, +chapStyle[1] + 1);
+  const quotesHead = __ertr("## \u0426\u0438\u0442\u0430\u0442\u044B");
+  const colorNames = new Set(HL_COLORS.map((c) => c.name).concat([__ertr("\u0411\u0435\u0437 \u0446\u0432\u0435\u0442\u0430")]));
+  const rank = (ln) => {
+    const t = ln.trim();
+    const m = /^(#{1,6}) \S/.exec(t);
+    if (m) return m[1].length;
+    if (chapStyle === "bold" && /^\*\*.+\*\*$/.test(t)) return 2.5;
+    return Infinity;
+  };
+  const isLabel = (ln) => {
+    const t = ln.trim();
+    if (t === quotesHead) return false;
+    if (chapStyle === "bold" ? /^\*\*.+\*\*$/.test(t) : t.startsWith("#".repeat(+chapStyle[1]) + " ") && !t.startsWith("#".repeat(+chapStyle[1] + 1))) return true;
+    return st.quoteColorHeadings === true && t.startsWith("#".repeat(colorLevel) + " ") && colorNames.has(t.slice(colorLevel + 1).trim());
+  };
+  for (let guard = 0; guard < 4; guard++) {
+    let i = from - 1;
+    while (i >= 0 && lines[i].trim() === "") i--;
+    if (i < 0 || !isLabel(lines[i])) break;
+    let j = from;
+    while (j < lines.length && lines[j].trim() === "") j++;
+    const next = j >= lines.length ? 0 : rank(lines[j]);
+    if (next > rank(lines[i])) break;
+    lines.splice(i, j - i);
+    from = i;
   }
 }
 function erBookForNote(plugin, noteFile) {
@@ -61337,7 +63874,7 @@ function erAiButton(view, host) {
       menu.addSeparator();
       menu.addItem((it) => it.setTitle(__ertr("\u0420\u0430\u0437\u043E\u0431\u0440\u0430\u0442\u044C \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u043E\u0435")).setIcon("sparkles").onClick(() => new AiExplainModal(view.app, view.plugin, text, view.file).open()));
       menu.addItem((it) => it.setTitle(__ertr("\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u0430\u043A \u0446\u0438\u0442\u0430\u0442\u0443")).setIcon("text-quote").onClick(async () => {
-        const md = quoteMarkdown(view.plugin, { text, block: sel[0].block }, view.file);
+        const md = quoteMarkdown(view.plugin, enrichHighlights(view, [{ text, block: sel[0].block }])[0], view.file);
         const ok = md && await copyToClipboard(md);
         new import_obsidian.Notice(ok ? __ertr("\u0426\u0438\u0442\u0430\u0442\u0430 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u0430 \u2713 \u2014 \u0432\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u0432 \u043B\u044E\u0431\u0443\u044E \u0437\u0430\u043C\u0435\u0442\u043A\u0443") : __ertr("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C"));
       }));
@@ -61464,6 +64001,51 @@ function erPdfModeMenuItem(view, menu) {
     if (typeof view._loadBook === "function") await view._loadBook();
     else await view.openFile(view.file);
   }));
+}
+function erPdfLayoutHint(view) {
+  if (view._pdfHintDone || !view.file || view.file.extension !== "pdf" || !view.areaEl) return;
+  const st = view.plugin.settings;
+  if (st.pdfOriginal && st.pdfOriginal[view.file.path] || st.pdfLayoutHint && st.pdfLayoutHint[view.file.path]) {
+    view._pdfHintDone = true;
+    return;
+  }
+  const flow = view.pager && view.pager.flow;
+  if (!flow) return;
+  const area = view.areaEl.getBoundingClientRect();
+  const vis = [...flow.querySelectorAll("img.er-pdf-lazy")].some((im) => {
+    const r = im.getBoundingClientRect();
+    return r.width > 40 && r.height > 40 && r.left < area.right && r.right > area.left && r.top < area.bottom && r.bottom > area.top;
+  });
+  if (!vis) return;
+  view._pdfHintDone = true;
+  const bar = view.areaEl.createDiv("er-pdf-hint");
+  bar.createSpan({ cls: "er-pdf-hint-txt", text: __ertr("\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0438\u043B\u0438 \u0432\u0451\u0440\u0441\u0442\u043A\u0430 \u0432\u044B\u0433\u043B\u044F\u0434\u044F\u0442 \u043A\u0440\u0438\u0432\u043E?") });
+  const go = bar.createEl("button", { text: __ertr("\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u0435"), cls: "mod-cta" });
+  const x = bar.createEl("button", { cls: "er-pdf-hint-x", attr: { "aria-label": __ertr("\u0417\u0430\u043A\u0440\u044B\u0442\u044C") } });
+  svgIcon(x, "x");
+  const path5 = view.file.path;
+  const remember = async () => {
+    const m = st.pdfLayoutHint || (st.pdfLayoutHint = {});
+    m[path5] = true;
+    await view.plugin.saveAll();
+  };
+  x.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    bar.remove();
+    await remember();
+  });
+  go.addEventListener("click", async (e) => {
+    e.stopPropagation();
+    bar.remove();
+    await remember();
+    const m = st.pdfOriginal || (st.pdfOriginal = {});
+    m[path5] = true;
+    await view.plugin.saveAll();
+    new import_obsidian.Notice(__ertr("\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u043A\u0430\u043A \u0432 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u0435. \u0417\u0430\u043C\u0435\u0442\u043A\u0443 \u0441\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u2014 \u043A\u043D\u043E\u043F\u043A\u043E\u0439 \u0432 \u0435\u0451 \u0443\u0433\u043B\u0443."));
+    if (typeof view._loadBook === "function") await view._loadBook();
+    else await view.openFile(view.file);
+  });
+  window.setTimeout(() => bar.addClass("is-on"), 30);
 }
 function erIsFullscreen(view) {
   return !!(view && view.contentEl && view.contentEl.hasClass("er-fs"));
@@ -61850,12 +64432,14 @@ function erRsGoal(view, p) {
   const gL = goalStep.createDiv("er-sz-label");
   const gP = goalStep.createDiv("er-sz-btn");
   gP.setText("+");
-  const setGL = () => gL.setText(__ertr("{0} \u043C\u0438\u043D/\u0434\u0435\u043D\u044C", s.dailyGoalMin || 15));
+  const setGL = () => gL.setText(s.goalUnit === "pages" ? __ertr("{0} \u0441\u0442\u0440./\u0434\u0435\u043D\u044C", s.dailyGoalPages || 20) : __ertr("{0} \u043C\u0438\u043D/\u0434\u0435\u043D\u044C", s.dailyGoalMin || 15));
   setGL();
   goalStep.style.opacity = s.timerEnabled ? "1" : ".45";
   const chG = async (d) => {
-    s.dailyGoalMin = Math.min(180, Math.max(5, (s.dailyGoalMin || 15) + d));
+    if (s.goalUnit === "pages") s.dailyGoalPages = Math.min(500, Math.max(5, (s.dailyGoalPages || 20) + d));
+    else s.dailyGoalMin = Math.min(180, Math.max(5, (s.dailyGoalMin || 15) + d));
     setGL();
+    updateTimerBtn(view);
     await view.plugin.saveAll();
     updateGoalBar(view);
   };
@@ -61912,7 +64496,7 @@ function openImageLightbox(src, app, ownerEl) {
   const closeBtn = ov.createDiv("er-lightbox-close");
   closeBtn.setText("\u2715");
   const hint = ov.createDiv("er-lightbox-hint");
-  hint.setText(__ertr("\u0422\u0430\u043F \u043F\u043E \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0435 \u2014 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C \xB7 \u0444\u043E\u043D \u0438\u043B\u0438 \u2715 \u2014 \u0437\u0430\u043A\u0440\u044B\u0442\u044C"));
+  hint.setText(import_obsidian.Platform.isMobile ? __ertr("\u0414\u0432\u0430 \u043F\u0430\u043B\u044C\u0446\u0430 \u2014 \u043C\u0430\u0441\u0448\u0442\u0430\u0431 \xB7 \u0442\u0430\u043F \u2014 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C \xB7 \u0444\u043E\u043D \u0438\u043B\u0438 \u2715 \u2014 \u0437\u0430\u043A\u0440\u044B\u0442\u044C") : __ertr("\u041A\u043E\u043B\u0451\u0441\u0438\u043A\u043E \u2014 \u043C\u0430\u0441\u0448\u0442\u0430\u0431 \xB7 \u043A\u043B\u0438\u043A \u2014 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C \xB7 \u0444\u043E\u043D, \u2715 \u0438\u043B\u0438 Esc \u2014 \u0437\u0430\u043A\u0440\u044B\u0442\u044C"));
   let closed = false;
   let scope = null;
   const remove = () => {
@@ -61955,12 +64539,117 @@ function openImageLightbox(src, app, ownerEl) {
   ov.addEventListener("click", (e) => {
     if (e.target === ov) remove();
   });
-  img.addEventListener("click", (e) => {
-    e.stopPropagation();
-    img.classList.toggle("er-lightbox-zoom");
-  });
+  erLightboxZoom(ov, img);
   doc.body.appendChild(ov);
   window.requestAnimationFrame(() => ov.classList.add("er-lightbox-on"));
+}
+function erLightboxZoom(ov, img) {
+  ov.classList.add("er-lightbox-tf");
+  let sc = 1, tx = 0, ty = 0;
+  const MAX = 8;
+  const apply = () => {
+    img.style.transform = sc === 1 ? "" : `translate(${tx}px, ${ty}px) scale(${sc})`;
+    img.classList.toggle("er-lightbox-zoomed", sc > 1);
+  };
+  const base = () => {
+    const r = img.getBoundingClientRect();
+    return { left: r.left - tx, top: r.top - ty, w: r.width / sc, h: r.height / sc };
+  };
+  const clamp = () => {
+    if (sc <= 1.001) {
+      sc = 1;
+      tx = 0;
+      ty = 0;
+      return;
+    }
+    const b = base(), vw = ov.clientWidth, vh = ov.clientHeight;
+    tx = Math.min(vw / 2 - b.left, Math.max(vw / 2 - b.left - sc * b.w, tx));
+    ty = Math.min(vh / 2 - b.top, Math.max(vh / 2 - b.top - sc * b.h, ty));
+  };
+  const zoomAt = (x, y, next) => {
+    const b = base();
+    next = Math.max(1, Math.min(MAX, next));
+    const ux = (x - b.left - tx) / sc, uy = (y - b.top - ty) / sc;
+    tx = x - b.left - next * ux;
+    ty = y - b.top - next * uy;
+    sc = next;
+    clamp();
+    apply();
+  };
+  ov.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    zoomAt(e.clientX, e.clientY, sc * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 18e-4)));
+  }, { passive: false });
+  const pts = /* @__PURE__ */ new Map();
+  let pinch = null, pan = null, moved = false;
+  ov.addEventListener("pointerdown", (e) => {
+    if (e.target !== img && e.target !== ov) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try {
+      ov.setPointerCapture(e.pointerId);
+    } catch (e2) {
+    }
+    if (pts.size === 1) {
+      moved = false;
+      pan = { x: e.clientX, y: e.clientY, tx, ty };
+    }
+    if (pts.size === 2) {
+      const [a, b] = [...pts.values()];
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, bs = base();
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, s: sc, ux: (mx - bs.left - tx) / sc, uy: (my - bs.top - ty) / sc };
+      pan = null;
+      moved = true;
+    }
+  });
+  ov.addEventListener("pointermove", (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pinch && pts.size >= 2) {
+      const [a, b] = [...pts.values()];
+      const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, bs = base();
+      sc = Math.max(1, Math.min(MAX, pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d));
+      tx = mx - bs.left - sc * pinch.ux;
+      ty = my - bs.top - sc * pinch.uy;
+      clamp();
+      apply();
+    } else if (pan) {
+      const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+      if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
+      if (sc > 1 && moved) {
+        tx = pan.tx + dx;
+        ty = pan.ty + dy;
+        clamp();
+        apply();
+      }
+    }
+  });
+  const up = (e) => {
+    if (!pts.has(e.pointerId)) return;
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch = null;
+    if (pts.size === 1) {
+      const [r] = [...pts.values()];
+      pan = { x: r.x, y: r.y, tx, ty };
+    }
+    if (!pts.size) pan = null;
+  };
+  ov.addEventListener("pointerup", up);
+  ov.addEventListener("pointercancel", up);
+  ov.addEventListener("click", (e) => {
+    if (moved) {
+      moved = false;
+      e.stopImmediatePropagation();
+      return;
+    }
+    if (e.target === img) {
+      e.stopPropagation();
+      if (sc > 1) {
+        sc = 1;
+        clamp();
+        apply();
+      } else zoomAt(e.clientX, e.clientY, 2.5);
+    }
+  }, true);
 }
 var workerReady = false;
 async function setupWorker(app) {
@@ -61996,6 +64685,17 @@ var EltonReader = class extends import_obsidian.Plugin {
   // Every open reader: the tabs, plus the phone's dialog, which is a Modal and
   // so never shows up among the workspace leaves. Code that only walked the
   // leaves — the quote backlink, for one — did nothing at all on a phone.
+  async openTocSide() {
+    const have = this.app.workspace.getLeavesOfType(TOC_VIEW_TYPE)[0];
+    const leaf = have || this.app.workspace.getRightLeaf(false);
+    if (!leaf) return;
+    if (!have) await leaf.setViewState({ type: TOC_VIEW_TYPE, active: false });
+    this.app.workspace.revealLeaf(leaf);
+    if (leaf.view && typeof leaf.view.refresh === "function") leaf.view.refresh(true);
+  }
+  _tocSideMoved(reader) {
+    for (const l of this.app.workspace.getLeavesOfType(TOC_VIEW_TYPE)) if (l.view && typeof l.view.onReaderMoved === "function") l.view.onReaderMoved(reader);
+  }
   _readers() {
     const out = [];
     if (this._openReaderModal) out.push(this._openReaderModal);
@@ -62027,6 +64727,12 @@ var EltonReader = class extends import_obsidian.Plugin {
     };
     this.registerEvent(this.app.vault.on("modify", noteChanged));
     this.registerEvent(this.app.vault.on("create", noteChanged));
+    this.registerEvent(this.app.vault.on("modify", (file) => {
+      if (!(file instanceof import_obsidian.TFile) || file.extension !== "json") return;
+      if (file.path !== this._highlightsFilePath() && file.path !== this._progressFilePath()) return;
+      window.clearTimeout(this._dataSyncT);
+      this._dataSyncT = window.setTimeout(() => erReloadSyncedData(this), 1500);
+    }));
     this.registerEvent(this.app.vault.on("delete", (file) => {
       if (this._blIdx && file && this._blIdx.files.delete(file.path)) for (const v of this._readers()) erRenderBacklinkMarks(v);
     }));
@@ -62044,6 +64750,7 @@ var EltonReader = class extends import_obsidian.Plugin {
     this.registerInterval(dailyTimer);
     this.registerView(VIEW_TYPE, (leaf) => new ReaderView(leaf, this));
     this.registerView(LIB_VIEW_TYPE, (leaf) => new LibraryView(leaf, this));
+    this.registerView(TOC_VIEW_TYPE, (leaf) => new TocSideView(leaf, this));
     this.registerObsidianProtocolHandler("elton-reader", (params) => {
       this.openBookAt(params.book || "", params.block, params.page);
     });
@@ -62052,6 +64759,11 @@ var EltonReader = class extends import_obsidian.Plugin {
       this.registerExtensions(["fb2"], VIEW_TYPE);
     } catch (e) {
       console.warn("Elton Reader: could not register .fb2", e);
+    }
+    try {
+      this.registerExtensions(["fbz"], VIEW_TYPE);
+    } catch (e) {
+      console.warn("Elton Reader: could not register .fbz", e);
     }
     try {
       this.registerExtensions(["pdf"], VIEW_TYPE);
@@ -62078,6 +64790,11 @@ var EltonReader = class extends import_obsidian.Plugin {
         await leaf.setViewState({ type: LIB_VIEW_TYPE, active: true });
         this.app.workspace.revealLeaf(leaf);
       }
+    });
+    this.addCommand({
+      id: "open-toc-sidebar",
+      name: __ertr("\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438"),
+      callback: () => this.openTocSide()
     });
     this.addCommand({
       id: "open-library-window",
@@ -62211,18 +64928,27 @@ var EltonReader = class extends import_obsidian.Plugin {
     });
     this.app.workspace.onLayoutReady(() => {
       this.registerBookCommands();
+      const adopt = () => {
+        window.clearTimeout(this._adoptTimer);
+        this._adoptTimer = window.setTimeout(() => this._adoptOrphanedBooks(), 2e3);
+      };
       const refresh = () => {
         window.clearTimeout(this._bookCmdTimer);
         this._bookCmdTimer = window.setTimeout(() => this.registerBookCommands(), 1500);
       };
       this.registerEvent(this.app.vault.on("rename", (f, oldPath) => {
-        if (f instanceof import_obsidian.TFile && /^(epub|fb2|pdf)$/.test(f.extension || "")) this._onBookRenamed(f.path, oldPath);
+        if (f instanceof import_obsidian.TFile && /^(epub|fb2|fbz|pdf)$/.test(f.extension || "")) this._onBookRenamed(f.path, oldPath);
       }));
       for (const ev of ["create", "delete", "rename"]) {
         this.registerEvent(this.app.vault.on(ev, (f) => {
-          if (f && /^(epub|fb2|pdf)$/.test(f.extension || "")) refresh();
+          if (f && /^(epub|fb2|fbz|pdf)$/.test(f.extension || "")) {
+            if (ev !== "delete") (this._bookSeenAt || (this._bookSeenAt = /* @__PURE__ */ new Map())).set(f.path, Date.now());
+            refresh();
+            adopt();
+          }
         }));
       }
+      window.setTimeout(() => this._adoptOrphanedBooks(), 4e3);
     });
     if (!this.settings.onboarded) {
       this.app.workspace.onLayoutReady(async () => {
@@ -62361,6 +65087,7 @@ var EltonReader = class extends import_obsidian.Plugin {
       } catch (e) {
       }
       this.settings.language = ui.startsWith("ru") ? "ru" : ui.startsWith("zh") ? "zh" : ui ? "en" : this.settings.language || "ru";
+      if (["\u0440\u0443\u0441\u0441\u043A\u043E\u043C", "English", "\u4E2D\u6587"].includes(this.settings.aiInto || "\u0440\u0443\u0441\u0441\u043A\u043E\u043C")) this.settings.aiInto = { ru: "\u0440\u0443\u0441\u0441\u043A\u043E\u043C", en: "English", zh: "\u4E2D\u6587" }[this.settings.language] || "\u0440\u0443\u0441\u0441\u043A\u043E\u043C";
     }
     __erSetLang(this.settings.language);
     await this._loadThumbCache(d);
@@ -62469,6 +65196,51 @@ var EltonReader = class extends import_obsidian.Plugin {
   // ── Opening books by command ───────────────────────────────────────────────
   // Every readable book in the configured folder (or the whole vault when none
   // is set) — the same rule the library window uses.
+  // A book moved OUTSIDE Obsidian (Explorer, Finder, a sync client, the phone's
+  // file manager) never fires "rename": Obsidian sees a deletion and a new file,
+  // and the place, highlights, note link and cover stay filed under a path that
+  // no longer exists. The reader then finds the book at 0% with no highlights,
+  // while the book note still holds the quotes — so re-highlighting says «already
+  // there» (chat 03.12). Re-attach such orphaned data to the one book with the
+  // same file name that has none of its own.
+  async _adoptOrphanedBooks() {
+    if (this._adopting) return;
+    this._adopting = true;
+    try {
+      const books = this.app.vault.getFiles().filter((f) => /^(epub|fb2|fbz|pdf)$/i.test(f.extension || ""));
+      if (!books.length) return;
+      const byName = /* @__PURE__ */ new Map();
+      for (const f of books) {
+        const k = f.name.toLowerCase();
+        byName.set(k, byName.has(k) ? null : f);
+      }
+      const st = this.settings;
+      const keys = /* @__PURE__ */ new Set([
+        ...Object.keys(this.progress || {}),
+        ...Object.keys(this.highlights || {}),
+        ...Object.keys(st.bookNoteLinks || {})
+      ]);
+      const hasOwn = (p) => !!(this.progress && this.progress[p] || this.highlights && (this.highlights[p] || []).length || st.bookNoteLinks && st.bookNoteLinks[p]);
+      const taken = /* @__PURE__ */ new Set();
+      for (const oldPath of keys) {
+        if (!oldPath || this.app.vault.getAbstractFileByPath(oldPath)) continue;
+        const name = oldPath.split("/").pop().toLowerCase();
+        const target = byName.get(name);
+        if (!target || taken.has(target.path) || hasOwn(target.path)) continue;
+        const movedTo = st.movedBooks && st.movedBooks[target.path];
+        const movedAt = st.movedAt && st.movedAt[target.path];
+        const seenAt = this._bookSeenAt && this._bookSeenAt.get(target.path);
+        if (movedTo === oldPath && movedAt && Date.now() - movedAt < 864e5 && !(seenAt && seenAt >= movedAt)) continue;
+        taken.add(target.path);
+        console.debug(`Book Reader: \xAB${target.path}\xBB was moved outside Obsidian \u2014 its data is back from \xAB${oldPath}\xBB`);
+        await this._onBookRenamed(target.path, oldPath);
+      }
+    } catch (e) {
+      console.warn("Book Reader: could not re-attach moved books", e);
+    } finally {
+      this._adopting = false;
+    }
+  }
   async _onBookRenamed(newPath, oldPath) {
     if (!oldPath || newPath === oldPath) return;
     const move = (obj) => {
@@ -62481,7 +65253,7 @@ var EltonReader = class extends import_obsidian.Plugin {
     };
     const st = this.settings;
     let any = false;
-    for (const k of ["bookNoteLinks", "bookNotePrompted", "bookTemplates", "bookTags", "coverFits", "pinnedBooks", "colorNotes", "pdfOriginal", "stopMarks"]) any = move(st[k]) || any;
+    for (const k of ["bookNoteLinks", "bookNotePrompted", "bookTemplates", "bookTags", "coverFits", "bookCovers", "pinnedBooks", "colorNotes", "pdfOriginal", "pdfLayoutHint", "stopMarks"]) any = move(st[k]) || any;
     move(this.thumbCache);
     const p1 = move(this.progress), p2 = move(this.progressBackups);
     const h1 = move(this.highlights), h2 = move(this.highlightsBackups);
@@ -62490,6 +65262,11 @@ var EltonReader = class extends import_obsidian.Plugin {
     const moved = st.movedBooks || (st.movedBooks = {});
     for (const k of Object.keys(moved)) if (moved[k] === oldPath) moved[k] = newPath;
     moved[oldPath] = newPath;
+    if (moved[newPath] === newPath) delete moved[newPath];
+    const at = st.movedAt || (st.movedAt = {});
+    at[oldPath] = Date.now();
+    delete at[newPath];
+    for (const k of Object.keys(at)) if (Date.now() - at[k] > 30 * 864e5) delete at[k];
     any = true;
     try {
       if (p1 || p2) await this._saveProgressToVault();
@@ -62499,6 +65276,38 @@ var EltonReader = class extends import_obsidian.Plugin {
     } catch (e) {
       console.warn("Book Reader: could not move data for renamed book", e);
     }
+  }
+  // data.json was changed by something other than this plugin: a sync service
+  // (Remotely Save, Syncthing, iCloud, Obsidian Sync) bringing in what another
+  // device saved. Obsidian announces it here. There was no handler, so the new
+  // genres, folders, keys and choices stayed invisible until the plugin was
+  // switched off and on again (NocoDB #95–96, chat 25.08 «настройки не приехали
+  // на телефон»).
+  //
+  // The settings object is updated in place, not replaced: open panels and
+  // dialogs hold on to it. This device's own look (per-device profiles) is laid
+  // back over it, and the interface language stays as it is unless the reader
+  // picked one by hand on the other device.
+  async onExternalSettingsChange() {
+    let d;
+    try {
+      d = await this.loadData();
+    } catch (e) {
+      return;
+    }
+    if (!d || !d.settings || typeof d.settings !== "object") return;
+    const before = JSON.stringify(this.settings);
+    const lang = this.settings.language;
+    const next = { ...DEFAULT, ...d.settings };
+    applyDeviceProfile(next);
+    if (!next.languagePicked) next.language = lang;
+    for (const k of Object.keys(this.settings)) if (!(k in next)) delete this.settings[k];
+    Object.assign(this.settings, next);
+    if (d.progressBackups && typeof d.progressBackups === "object") this.progressBackups = d.progressBackups;
+    if (d.highlightsBackups && typeof d.highlightsBackups === "object") this.highlightsBackups = d.highlightsBackups;
+    if (JSON.stringify(this.settings) === before) return;
+    __erSetLang(this.settings.language);
+    erAfterExternalChange(this, JSON.parse(before));
   }
   // Re-lay every open book after a change to how text looks.
   _relayoutAll() {
@@ -62526,7 +65335,7 @@ var EltonReader = class extends import_obsidian.Plugin {
     const folder = erPath(this.settings.booksFolder || "");
     const prefix = folder ? folder + "/" : "";
     return this.app.vault.getFiles().filter(
-      (f) => (f.extension === "epub" || f.extension === "pdf" || f.extension === "fb2") && (prefix === "" || f.path.startsWith(prefix))
+      (f) => (f.extension === "epub" || f.extension === "pdf" || f.extension === "fb2" || f.extension === "fbz") && (prefix === "" || f.path.startsWith(prefix))
     );
   }
   // The book with the most recent reading timestamp, skipping any whose file has
@@ -62651,6 +65460,33 @@ var EltonReader = class extends import_obsidian.Plugin {
   getGoalSeconds() {
     return Math.max(60, (this.settings.dailyGoalMin || 15) * 60);
   }
+  goalUnit() {
+    return this.settings.goalUnit === "pages" ? "pages" : "min";
+  }
+  getGoalPages() {
+    return Math.max(1, this.settings.dailyGoalPages || 20);
+  }
+  getTodayPages() {
+    const l = this.settings.pagesLog;
+    return l && l[this._todayKey()] || 0;
+  }
+  bumpPages(n) {
+    const s = this.settings;
+    if (!s.pagesLog) s.pagesLog = {};
+    const k = this._todayKey();
+    s.pagesLog[k] = (s.pagesLog[k] || 0) + n;
+    const keys = Object.keys(s.pagesLog);
+    if (keys.length > 100) {
+      keys.sort();
+      while (keys.length > 90) delete s.pagesLog[keys.shift()];
+    }
+    this._readingDirty = true;
+    window.clearTimeout(this._pagesSaveT);
+    this._pagesSaveT = window.setTimeout(() => this.flushReadingTime(), 5e3);
+  }
+  goalReached() {
+    return this.goalUnit() === "pages" ? this.getTodayPages() >= this.getGoalPages() : this.getTodaySeconds() >= this.getGoalSeconds();
+  }
   flushReadingTime() {
     if (!this._readingDirty) return;
     this._readingDirty = false;
@@ -62756,7 +65592,7 @@ var EltonReader = class extends import_obsidian.Plugin {
     if (bigJump || periodic) this._recordBackup(path5, prev, now);
     this._lastBookPath = path5;
     const entry = { pct, percent: pctDisplay, lastRead: now };
-    if (typeof block === "number" && block >= 0) entry.block = block;
+    if (typeof block === "number" && block >= 0) erPutAnchor(entry, block);
     this.progress[path5] = entry;
     this._saveProgressToVault();
     this._saveLocalData();
@@ -62808,7 +65644,7 @@ var EltonReader = class extends import_obsidian.Plugin {
     const hasBlock = typeof block === "number" && block >= 0;
     this._lastBookPath = path5;
     const entry = { pct, percent: pctDisplay, lastRead: now };
-    if (hasBlock) entry.block = block;
+    if (hasBlock) erPutAnchor(entry, block);
     this.progress[path5] = entry;
     const list = this.progressBackups[path5] || (this.progressBackups[path5] = []);
     const last = list[list.length - 1];
@@ -62817,10 +65653,13 @@ var EltonReader = class extends import_obsidian.Plugin {
       last.ts = now;
       last.lastRead = now;
       last.manual = true;
-      if (hasBlock) last.block = block;
+      if (hasBlock) {
+        delete last.off;
+        erPutAnchor(last, block);
+      }
     } else {
       const snap = { pct, percent: pctDisplay, lastRead: now, ts: now, manual: true };
-      if (hasBlock) snap.block = block;
+      if (hasBlock) erPutAnchor(snap, block);
       list.push(snap);
       if (list.length > 30) list.shift();
     }
@@ -62885,6 +65724,7 @@ var EltonReader = class extends import_obsidian.Plugin {
   }
   async refreshHighlights() {
     this.highlights = await this._loadHighlightsFromVault();
+    await this._adoptOrphanedBooks();
   }
   getHighlights(path5) {
     let _a3;
@@ -63016,6 +65856,29 @@ var EltonReader = class extends import_obsidian.Plugin {
     while (arr.length > 12) arr.shift();
   }
 };
+var erLastAnchor = null;
+var erRelaidBooks = /* @__PURE__ */ new Set();
+function erPutAnchor(entry, block) {
+  const a = erAnchorFor(block);
+  if (a) {
+    entry.block = a.block;
+    if (a.off > 0) entry.off = a.off;
+    entry.nb = a.nb;
+  } else entry.block = block;
+}
+function erSavedSpread(pager, saved, bookPath) {
+  const total = pager.total || 1;
+  const byPct = () => Math.round((typeof saved.pct === "number" ? saved.pct : (saved.percent || 0) / 100) * Math.max(0, total - 1));
+  if (!saved || typeof saved.block !== "number" || saved.block < 0) return { spread: saved ? byPct() : 0, block: null };
+  const nb = pager._blocks().length;
+  if (saved.nb ? saved.nb !== nb : erRelaidBooks.has(bookPath)) return { spread: byPct(), block: null };
+  return { spread: pager.spreadForBlock(saved.block, saved.off), block: saved.block };
+}
+function erAnchorFor(block) {
+  const a = erLastAnchor;
+  if (!a || a.first !== block || Date.now() - a.t > 3e3) return null;
+  return a;
+}
 var Paginator = class {
   constructor() {
     this.spread = 0;
@@ -63404,6 +66267,15 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
   // Global index of the first block at the current spread's left edge. x grows
   // monotonically with DOM order under column-fill, so binary-search it.
   currentBlockIndex() {
+    const ans = this._firstBlockIndex();
+    try {
+      this._anchorFor(ans);
+    } catch (e) {
+      erLastAnchor = null;
+    }
+    return ans;
+  }
+  _firstBlockIndex() {
     if (this.scrollMode) return this._blockIndexAtScroll();
     const blocks = this._blocks();
     if (!blocks.length || !this.sw) return 0;
@@ -63420,8 +66292,119 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
     }
     return ans;
   }
-  // Spread that contains the block with the given global index.
-  spreadForBlock(idx) {
+  // Where the page on screen begins, to the letter.
+  //
+  // The saved position used to be "the first paragraph that STARTS on this
+  // page". When a paragraph runs over from the previous page, that is the next
+  // paragraph — reopening the book skipped forward to wherever it begins. On a
+  // phone with a long paragraph that is a page or two; on an EPUB whose chapter
+  // came out as one paragraph it was the next chapter (NocoDB #97: «книга
+  // открывается значительно дальше, иногда на начале следующей главы»).
+  // So the page start is kept as the paragraph it falls in plus the offset of
+  // its first letter inside it. Older versions read `block` alone and land at the
+  // start of that paragraph: a little before the spot, never after it.
+  _anchorFor(first) {
+    const blocks = this._blocks();
+    erLastAnchor = null;
+    if (!blocks.length || !this.flow) return;
+    const fRect = this.flow.getBoundingClientRect();
+    const scroll = this.scrollMode;
+    const edge = scroll ? (this.clip ? this.clip.scrollTop : 0) - 2 : this._spreadOffset() - 2;
+    const posOf = (r) => scroll ? r.top - fRect.top : r.left - fRect.left;
+    let block = first, off = 0;
+    const firstEl = blocks[first];
+    const startsBefore = firstEl && posOf(firstEl.getBoundingClientRect()) < edge;
+    const cand = startsBefore ? first : first - 1;
+    if (cand >= 0 && blocks[cand]) {
+      const el = blocks[cand];
+      const doc = docOf(el);
+      const rng = doc.createRange();
+      rng.selectNodeContents(el);
+      const rects = rng.getClientRects();
+      const last = rects.length ? rects[rects.length - 1] : null;
+      if (last && posOf(last) >= edge) {
+        const nodes = [];
+        const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+        let n, total = 0;
+        while (n = walker.nextNode()) {
+          nodes.push([n, total]);
+          total += n.textContent.length;
+        }
+        const at = (c) => {
+          let lo2 = 0, hi2 = nodes.length - 1;
+          while (lo2 < hi2) {
+            const m = lo2 + hi2 + 1 >> 1;
+            if (nodes[m][1] <= c) lo2 = m;
+            else hi2 = m - 1;
+          }
+          const [tn, base] = nodes[lo2];
+          const i = Math.max(0, Math.min(c - base, tn.textContent.length - 1));
+          rng.setStart(tn, i);
+          rng.setEnd(tn, i + 1);
+          const rr = rng.getClientRects();
+          const r = rr.length ? rr[rr.length - 1] : rng.getBoundingClientRect();
+          return posOf(r);
+        };
+        let lo = 0, hi = total - 1, ans = -1;
+        while (lo <= hi) {
+          const mid = lo + hi >> 1;
+          if (at(mid) >= edge) {
+            ans = mid;
+            hi = mid - 1;
+          } else lo = mid + 1;
+        }
+        if (ans > 0) {
+          block = cand;
+          off = ans;
+        } else if (ans === 0) {
+          block = cand;
+          off = 0;
+        }
+      }
+    }
+    erLastAnchor = { pager: this, first, block, off, nb: blocks.length, t: Date.now() };
+  }
+  // Spread (or screen, while scrolling) holding the letter `off` of block `idx`.
+  _spreadForOffset(el, off) {
+    const doc = docOf(el);
+    const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
+    let n, base = 0, hit = null;
+    while (n = walker.nextNode()) {
+      const len = n.textContent.length;
+      if (off < base + len) {
+        hit = [n, off - base];
+        break;
+      }
+      base += len;
+    }
+    if (!hit) return null;
+    const rng = doc.createRange();
+    rng.setStart(hit[0], hit[1]);
+    rng.setEnd(hit[0], Math.min(hit[1] + 1, hit[0].textContent.length));
+    const rr = rng.getClientRects();
+    const r = rr.length ? rr[rr.length - 1] : rng.getBoundingClientRect();
+    const fRect = this.flow.getBoundingClientRect();
+    if (this.scrollMode) {
+      const viewH = this.clip.clientHeight || 1;
+      return Math.max(0, Math.min(Math.floor((r.top - fRect.top) / viewH), this.total - 1));
+    }
+    const k = Math.round((r.left - fRect.left) / (this.sw / (this.cols || 1)));
+    return Math.max(0, Math.min(Math.floor(k / (this.cols || 1)), this.total - 1));
+  }
+  // Spread that contains the block with the given global index — or, with
+  // `off`, the letter that many characters into it.
+  spreadForBlock(idx, off) {
+    if (off > 0 && this.flow) {
+      const blocks0 = this._blocks();
+      const el0 = idx >= 0 && idx < blocks0.length ? blocks0[idx] : null;
+      if (el0) {
+        try {
+          const s = this._spreadForOffset(el0, off);
+          if (s != null) return s;
+        } catch (e) {
+        }
+      }
+    }
     if (this.scrollMode) {
       const blocks2 = this._blocks();
       if (!blocks2.length || idx < 0) return 0;
@@ -63480,7 +66463,24 @@ async function extractEpub(file, app) {
   var _a3, _b, _c, _d, _e, _f, _g, _h, _i, _j;
   const buf = await app.vault.readBinary(file);
   const book = src_default(buf);
-  await book.ready;
+  await new Promise((resolve, reject) => {
+    const broken = () => reject(new Error(__ertr("\u0424\u0430\u0439\u043B \u043A\u043D\u0438\u0433\u0438 \u043F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D \u0438\u043B\u0438 \u043D\u0435\u0434\u043E\u043A\u0430\u0447\u0430\u043D: \u043E\u043D \u043D\u0435 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043A\u0430\u043A EPUB.")));
+    const t = window.setTimeout(broken, 9e4);
+    try {
+      if (book.on) book.on("openFailed", () => {
+        window.clearTimeout(t);
+        broken();
+      });
+    } catch (e) {
+    }
+    book.ready.then(() => {
+      window.clearTimeout(t);
+      resolve();
+    }, (e) => {
+      window.clearTimeout(t);
+      reject(e);
+    });
+  });
   const spineItems = book.spine.spineItems;
   const parts = [];
   const XLINK = "http://www.w3.org/1999/xlink";
@@ -63533,7 +66533,9 @@ async function extractEpub(file, app) {
         if (!target) continue;
         a.setAttribute("data-er-link", epubAnchorKey(target, frag || ""));
       }
+      const relaidBefore = erNodeRelaid;
       const html = nodeToHtml(body);
+      if (erNodeRelaid !== relaidBefore) erRelaidBooks.add(file.path);
       if (html.trim())
         parts.push(`<div class="er-section" data-er-id="${escHtml(epubAnchorKey(here, ""))}">${html}</div>`);
       item.unload();
@@ -64014,7 +67016,6 @@ function erVisibleTextRange(view) {
     }
     return null;
   };
-  const isIn = (x) => x !== null && x >= area.left - 2 && x < area.right - 2;
   const walker = doc.createTreeWalker(flow, NodeFilter.SHOW_TEXT);
   walker.currentNode = from;
   let first = null, last = null, n, guard = 0;
@@ -64039,10 +67040,11 @@ function erVisibleTextRange(view) {
     }
     if (rects.every((b) => b.left < area.right - 2)) last = { node: n, offset: n.length };
     else {
-      let lo = 0, hi = n.length - 1;
+      let lo = first && first.node === n ? first.offset : 0, hi = n.length - 1;
       while (lo < hi) {
         const mid = lo + hi + 1 >> 1;
-        if (isIn(charLeft(n, mid))) lo = mid;
+        const x = charLeft(n, mid);
+        if (x !== null && x < area.right - 2) lo = mid;
         else hi = mid - 1;
       }
       last = { node: n, offset: lo + 1 };
@@ -64102,6 +67104,13 @@ function erSelectionAtPageEnd(view, range) {
   } catch (e) {
     return false;
   }
+}
+function erCarryHint(view) {
+  const st = view.plugin.settings;
+  if (st.carryHintShown) return;
+  st.carryHintShown = true;
+  view.plugin.saveAll();
+  new import_obsidian.Notice(__ertr("\u041C\u044B\u0441\u043B\u044C \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0435\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435? \u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u203A \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u2014 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u043F\u0435\u0440\u0435\u0439\u0434\u0451\u0442 \u0442\u0443\u0434\u0430 \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F \u043E\u0434\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439."), 9e3);
 }
 function erContinueSelection(view) {
   const sel = selOf(view.areaEl);
@@ -64175,6 +67184,231 @@ function erSelectionParts(flow, range) {
     if (parts.length >= 200) break;
   }
   return parts;
+}
+function erReshapeText(flow, b0, b1) {
+  const blocks = [...flow.querySelectorAll("p,h1,h2,h3,h4")];
+  const from = Math.max(0, b0 - 40), to = Math.min(blocks.length - 1, b1 + 40);
+  const segs = [];
+  let str = "";
+  for (let bi = from; bi <= to; bi++) {
+    const tw = document.createTreeWalker(blocks[bi], NodeFilter.SHOW_TEXT);
+    if (str && segs.length) str += "\u2029";
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      segs.push({ node: n, base: str.length, len: n.nodeValue.length });
+      str += n.nodeValue;
+    }
+  }
+  return { str, segs };
+}
+function erReshapeG(t, node, off) {
+  const sg = t.segs.find((x) => x.node === node);
+  return sg ? sg.base + Math.min(off, sg.len) : -1;
+}
+function erReshapePoint(t, g, atEnd) {
+  for (let i = 0; i < t.segs.length; i++) {
+    const sg = t.segs[i], endOf = sg.base + sg.len, nx2 = t.segs[i + 1];
+    if (g < sg.base) continue;
+    if (g < endOf || g === endOf && (atEnd || !nx2 || nx2.base > endOf)) return [sg.node, g - sg.base];
+  }
+  const nx = t.segs.find((sg) => sg.base >= g);
+  return nx ? [nx.node, 0] : null;
+}
+function erReshapeRange(view) {
+  const r = view._reshape;
+  const a = erReshapePoint(r.t, r.start, false), b = erReshapePoint(r.t, r.end, true);
+  if (!a || !b) return null;
+  const range = document.createRange();
+  range.setStart(a[0], a[1]);
+  range.setEnd(b[0], b[1]);
+  return range;
+}
+function erReshapePaint(view) {
+  const range = erReshapeRange(view);
+  if (!range) return;
+  try {
+    if (typeof CSS !== "undefined" && CSS.highlights && typeof Highlight === "function") CSS.highlights.set("er-reshape", new Highlight(range));
+    else {
+      const sel = selOf(view.areaEl);
+      if (sel) {
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+    }
+  } catch (e) {
+  }
+  if (view._reshape.lenEl) view._reshape.lenEl.setText(__ertr("{0} \u0437\u043D\u0430\u043A\u043E\u0432", String(range.toString().length)));
+}
+function erReshapeStart(view, editId) {
+  const flow = view.pager && view.pager.flow;
+  if (!flow || !view.file) return;
+  erReshapeStop(view);
+  const gids = view.plugin.hlGroupIds(view.file.path, editId);
+  const spans = [...flow.querySelectorAll(gids.map((x) => `[data-hl-id="${x}"]`).join(","))];
+  if (!spans.length) {
+    new import_obsidian.Notice(__ertr("\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E \u043D\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435"));
+    return;
+  }
+  const firstText = document.createTreeWalker(spans[0], NodeFilter.SHOW_TEXT).nextNode();
+  const lw = document.createTreeWalker(spans[spans.length - 1], NodeFilter.SHOW_TEXT);
+  let lastText = null;
+  for (let n = lw.nextNode(); n; n = lw.nextNode()) lastText = n;
+  const blocks = [...flow.querySelectorAll("p,h1,h2,h3,h4")];
+  const bOf = (el) => blocks.indexOf(el.closest("p,h1,h2,h3,h4"));
+  const t = erReshapeText(flow, bOf(spans[0]), bOf(spans[spans.length - 1]));
+  const start = firstText ? erReshapeG(t, firstText, 0) : -1;
+  const end = lastText ? erReshapeG(t, lastText, lastText.nodeValue.length) : -1;
+  if (start < 0 || end <= start) {
+    new import_obsidian.Notice(__ertr("\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E \u043D\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435"));
+    return;
+  }
+  view._hideHlPopup();
+  view._reshape = { gids, editId, t, start, end };
+  const bar = (view.areaEl || view.contentEl).createDiv("er-reshape-bar");
+  view._reshape.bar = bar;
+  try {
+    const ar = (view.areaEl || view.contentEl).getBoundingClientRect(), sr = spans[spans.length - 1].getBoundingClientRect();
+    if (sr.bottom > ar.top + ar.height * 0.55) bar.addClass("er-reshape-top");
+  } catch (e) {
+  }
+  bar.addEventListener("pointerdown", (e) => e.stopPropagation());
+  bar.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  const head = bar.createDiv("er-reshape-head");
+  head.createSpan({ cls: "er-reshape-title", text: __ertr("\u0413\u0440\u0430\u043D\u0438\u0446\u044B \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F") });
+  view._reshape.lenEl = head.createSpan({ cls: "er-reshape-len" });
+  const row = bar.createDiv("er-reshape-row");
+  const isW = (ch) => /[\p{L}\p{N}]/u.test(ch || "");
+  const S = t.str, L = S.length;
+  const fwdEnd = (g) => {
+    while (g < L && !isW(S[g])) g++;
+    while (g < L && isW(S[g])) g++;
+    return g;
+  };
+  const backStart = (g) => {
+    while (g > 0 && !isW(S[g - 1])) g--;
+    while (g > 0 && isW(S[g - 1])) g--;
+    return g;
+  };
+  const nonFwd = (g) => {
+    while (g < L && !isW(S[g])) g++;
+    return g;
+  };
+  const nonBack = (g) => {
+    while (g > 0 && !isW(S[g - 1])) g--;
+    return g;
+  };
+  const step = (which, dir) => {
+    const r = view._reshape;
+    if (!r) return;
+    if (which === "start") {
+      const g = dir < 0 ? backStart(r.start) : nonFwd(fwdEnd(r.start));
+      if (g < r.end) r.start = g;
+    } else {
+      const g = dir > 0 ? fwdEnd(r.end) : nonBack(backStart(r.end));
+      if (g > r.start) r.end = g;
+    }
+    erReshapePaint(view);
+  };
+  const grp = (label, which) => {
+    const g = row.createDiv("er-reshape-grp");
+    const l = g.createEl("button", { cls: "er-reshape-btn", attr: { "aria-label": __ertr("{0}: \u043D\u0430 \u0441\u043B\u043E\u0432\u043E \u0432\u043B\u0435\u0432\u043E", label) } });
+    svgIcon(l, "chevron-left");
+    g.createSpan({ cls: "er-reshape-lbl", text: label });
+    const r = g.createEl("button", { cls: "er-reshape-btn", attr: { "aria-label": __ertr("{0}: \u043D\u0430 \u0441\u043B\u043E\u0432\u043E \u0432\u043F\u0440\u0430\u0432\u043E", label) } });
+    svgIcon(r, "chevron-right");
+    l.addEventListener("click", () => step(which, -1));
+    r.addEventListener("click", () => step(which, 1));
+  };
+  grp(__ertr("\u041D\u0430\u0447\u0430\u043B\u043E"), "start");
+  grp(__ertr("\u041A\u043E\u043D\u0435\u0446"), "end");
+  const act = bar.createDiv("er-reshape-act");
+  const cancel = act.createEl("button", { text: __ertr("\u041E\u0442\u043C\u0435\u043D\u0430") });
+  const done = act.createEl("button", { text: __ertr("\u0413\u043E\u0442\u043E\u0432\u043E"), cls: "mod-cta" });
+  cancel.addEventListener("click", () => erReshapeStop(view));
+  done.addEventListener("click", () => erReshapeApply(view));
+  view._reshape.keys = (e) => {
+    if (e.key === "Escape") {
+      e.preventDefault();
+      erReshapeStop(view);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      erReshapeApply(view);
+    }
+  };
+  document.addEventListener("keydown", view._reshape.keys, true);
+  erReshapePaint(view);
+}
+function erReshapeStop(view) {
+  const r = view._reshape;
+  if (!r) return;
+  view._reshape = null;
+  try {
+    if (typeof CSS !== "undefined" && CSS.highlights) CSS.highlights.delete("er-reshape");
+  } catch (e) {
+  }
+  if (r.keys) document.removeEventListener("keydown", r.keys, true);
+  if (r.bar) r.bar.remove();
+  const sel = selOf(view.areaEl);
+  if (sel) sel.removeAllRanges();
+}
+async function erReshapeApply(view) {
+  const r = view._reshape;
+  if (!r || !view.file) return;
+  const flow = view.pager.flow;
+  const range = erReshapeRange(view);
+  const parts = (range ? erSelectionParts(flow, range) : []).filter((x) => x && String(x.text || "").trim() && typeof x.block === "number");
+  erReshapeStop(view);
+  if (!parts.length) return;
+  const path5 = view.file.path;
+  const plugin = view.plugin;
+  const old = plugin.getHighlights(path5).filter((h) => r.gids.includes(h.id));
+  if (!old.length) return;
+  const color = old[0].color;
+  const comment = (old.find((h) => h.comment) || {}).comment || "";
+  const oldQuote = erMergeHlGroups(old)[0];
+  const sd = plugin.settings.syncDeleteToNote;
+  plugin.settings.syncDeleteToNote = false;
+  try {
+    plugin.removeHighlight(path5, r.editId);
+  } finally {
+    plugin.settings.syncDeleteToNote = sd;
+  }
+  view._unwrapHighlight(r.gids);
+  const group = parts.length > 1 ? "g" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) : null;
+  const made = [];
+  for (const part of parts) {
+    const id = view._createHighlight(group ? { ...part, group } : part, color);
+    if (id) made.push({ ...part, id, color, group });
+  }
+  if (!made.length) return;
+  if (comment) await plugin.setHighlightComment(path5, made[0].id, null, comment);
+  const fresh = plugin.getHighlights(path5).filter((h) => made.some((m) => m.id === h.id));
+  const [newQuote] = erMergeHlGroups(fresh);
+  await erReplaceQuoteInBookNote(view, oldQuote, newQuote);
+  erRefreshHlPanel(view);
+  new import_obsidian.Notice(__ertr("\u0413\u0440\u0430\u043D\u0438\u0446\u044B \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u044B"));
+}
+async function erReplaceQuoteInBookNote(view, oldQuote, newQuote) {
+  try {
+    const app = view.app;
+    const name = bookNoteLinkFor(view.plugin, view.file);
+    const noteFile = name ? resolveBookNote(app, name) : null;
+    if (!noteFile || !oldQuote || !newQuote) return;
+    const [full] = erMergeHlGroups(enrichHighlights(view, newQuote.parts || [newQuote]));
+    const md = full ? erQuoteLines(app, view.plugin, view.file, full) : "";
+    if (!md) return;
+    await app.vault.process(noteFile, (data) => {
+      const lines = data.split("\n");
+      const at = erQuoteBlockAt(lines, oldQuote);
+      if (!at) return data;
+      lines.splice(at[0], at[1] - at[0] + 1, ...md.split("\n"));
+      return lines.join("\n");
+    });
+  } catch (e) {
+    console.warn("Book Reader: could not update the quote in the book note", e);
+  }
 }
 function erRefreshHlPanel(view) {
   const fn = view.buildHlPanel || view._buildHlPanel;
@@ -64344,7 +67578,7 @@ function addMoreBtn(view, pop) {
     }
     menu.addSeparator();
     menu.addItem((it) => it.setTitle(__ertr("\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u0430\u043A \u0446\u0438\u0442\u0430\u0442\u0443")).setIcon("text-quote").onClick(async () => {
-      const md = quoteMarkdown(view.plugin, cur, view.file);
+      const md = quoteMarkdown(view.plugin, enrichHighlights(view, [cur])[0], view.file);
       const ok = md && await copyToClipboard(md);
       new import_obsidian.Notice(ok ? __ertr("\u0426\u0438\u0442\u0430\u0442\u0430 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u0430 \u2713 \u2014 \u0432\u0441\u0442\u0430\u0432\u044C\u0442\u0435 \u0432 \u043B\u044E\u0431\u0443\u044E \u0437\u0430\u043C\u0435\u0442\u043A\u0443") : __ertr("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C"));
     }));
@@ -64376,6 +67610,7 @@ function addMoreBtn(view, pop) {
     }
     if (editId) {
       menu.addSeparator();
+      menu.addItem((it) => it.setTitle(__ertr("\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B")).setIcon("move-horizontal").onClick(() => erReshapeStart(view, editId)));
       menu.addItem((it) => it.setTitle(__ertr("\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435")).setIcon("trash-2").setWarning(true).onClick(() => {
         if (!view.file) return;
         const gids = view.plugin.hlGroupIds(view.file.path, editId);
@@ -64614,7 +67849,7 @@ function fb2ImgSrc(el, images) {
 function fb2Img(src) {
   return `<img src="${escHtml(src)}" style="max-width:100%;height:auto;display:block;margin:8px auto">`;
 }
-function fb2Inline(el) {
+function fb2Inline(el, images) {
   let out = "";
   for (const node of Array.from(el.childNodes || [])) {
     if (node.nodeType === 3) {
@@ -64623,7 +67858,12 @@ function fb2Inline(el) {
     }
     if (node.nodeType !== 1) continue;
     const t = (node.tagName || "").toLowerCase();
-    const inner = fb2Inline(node);
+    if (t === "image" || t === "img") {
+      const src = images ? fb2ImgSrc(node, images) : "";
+      if (src) out += `<img src="${escHtml(src)}" style="max-width:100%;height:auto;vertical-align:middle">`;
+      continue;
+    }
+    const inner = fb2Inline(node, images);
     if (t === "emphasis") out += `<i>${inner}</i>`;
     else if (t === "strong") out += `<b>${inner}</b>`;
     else if (t === "strikethrough") out += `<s>${inner}</s>`;
@@ -64696,12 +67936,19 @@ function fb2Node(el, images, out) {
       out.push(toc);
       return;
     }
-    const inner = fb2Inline(el);
-    if (inner.trim()) out.push(`<p${fb2IdAttr(el)}>${inner}</p>`);
+    if (fb2Inline(el).trim()) {
+      out.push(`<p${fb2IdAttr(el)}>${fb2Inline(el, images)}</p>`);
+      return;
+    }
+    const pics = Array.from(el.getElementsByTagName ? el.getElementsByTagName("*") : []).filter((c) => /^(image|img)$/.test((c.localName || c.tagName || "").toLowerCase()));
+    for (const im of pics) {
+      const src = fb2ImgSrc(im, images);
+      if (src) out.push(fb2Img(src));
+    }
     return;
   }
   if (tag === "empty-line") return;
-  if (tag === "image") {
+  if (tag === "image" || tag === "img") {
     const src = fb2ImgSrc(el, images);
     if (src) out.push(fb2Img(src));
     return;
@@ -64773,13 +68020,17 @@ async function extractMarkdown(file, app) {
     comp.unload();
   }
 }
-async function extractFb2(file, app) {
-  const buf = await app.vault.readBinary(file);
+async function erFb2Bytes(buf) {
   const bytes = new Uint8Array(buf);
-  if (bytes[0] === 80 && bytes[1] === 75) {
-    new import_obsidian.Notice(__ertr("\u042D\u0442\u043E\u0442 FB2 \u0443\u043F\u0430\u043A\u043E\u0432\u0430\u043D \u0432 ZIP. \u0420\u0430\u0441\u043F\u0430\u043A\u0443\u0439\u0442\u0435 \u0430\u0440\u0445\u0438\u0432 \u0438 \u043F\u043E\u043B\u043E\u0436\u0438\u0442\u0435 \u0432 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u0441\u0430\u043C \u0444\u0430\u0439\u043B .fb2."), 8e3);
-    throw new Error("FB2 is zipped");
-  }
+  if (!(bytes[0] === 80 && bytes[1] === 75)) return buf;
+  const zip = await import_jszip2.default.loadAsync(buf);
+  const files = Object.values(zip.files).filter((f) => !f.dir);
+  const entry = files.find((f) => /\.fb2$/i.test(f.name)) || (files.length === 1 ? files[0] : null);
+  if (!entry) throw new Error(__ertr("\u0412 \u0430\u0440\u0445\u0438\u0432\u0435 \u043D\u0435\u0442 \u0444\u0430\u0439\u043B\u0430 .fb2."));
+  return entry.async("arraybuffer");
+}
+async function extractFb2(file, app) {
+  const buf = await erFb2Bytes(await app.vault.readBinary(file));
   const doc = erParseFb2(decodeFb2(buf));
   const images = {};
   for (const b of Array.from(doc.getElementsByTagName("binary"))) {
@@ -65183,9 +68434,20 @@ function buildFindPanelFor(view, p, { close, jump }) {
     }
   });
 }
-function buildTocPanelFor(view, p, { close, jump }) {
+function buildTocPanelFor(view, p, { close, jump, docked }) {
   p.empty();
-  p.createDiv("er-pan-title").setText(__ertr("\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435"));
+  const title = p.createDiv("er-pan-title");
+  title.setText(__ertr("\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435"));
+  if (!docked && !import_obsidian.Platform.isMobile && view.plugin && typeof view.plugin.openTocSide === "function") {
+    const dock = title.createSpan({ cls: "er-toc-dock", text: __ertr("\u0432 \u0431\u043E\u043A\u043E\u0432\u0443\u044E \u043F\u0430\u043D\u0435\u043B\u044C") });
+    dock.setAttribute("role", "button");
+    dock.setAttribute("aria-label", __ertr("\u0414\u0435\u0440\u0436\u0430\u0442\u044C \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438, \u043A\u0430\u043A \xAB\u0421\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0443\xBB \u0443 \u0437\u0430\u043C\u0435\u0442\u043E\u043A"));
+    dock.addEventListener("click", (e) => {
+      e.stopPropagation();
+      close();
+      view.plugin.openTocSide();
+    });
+  }
   const items = view.tocItems || [];
   if (!items.length) {
     p.createDiv("er-toc-empty").setText(__ertr("\u0412 \u044D\u0442\u043E\u0439 \u043A\u043D\u0438\u0433\u0435 \u043D\u0435 \u043D\u0430\u0448\u043B\u043E\u0441\u044C \u043D\u0438 \u043E\u0433\u043B\u0430\u0432\u043B\u0435\u043D\u0438\u044F, \u043D\u0438 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u0432."));
@@ -65246,7 +68508,7 @@ function buildTocPanelFor(view, p, { close, jump }) {
       try {
         let box = hereEl.parentElement;
         while (box && box.scrollHeight <= box.clientHeight + 1) box = box.parentElement;
-        if (!box || !box.classList.contains("er-panel") && !box.closest(".er-panel")) return;
+        if (!box || !box.classList.contains("er-panel") && !box.closest(".er-panel, .er-toc-side")) return;
         const off = hereEl.getBoundingClientRect().top - box.getBoundingClientRect().top;
         box.scrollTop += off - (box.clientHeight - hereEl.offsetHeight) / 2;
       } catch (e) {
@@ -65263,7 +68525,7 @@ function chapterForBlock(toc, block) {
     if (it.block <= block) best = it.label;
     else break;
   }
-  return best;
+  return String(best || "").replace(/\s+/g, " ").trim();
 }
 function pageForBlock(flow, block) {
   try {
@@ -65276,17 +68538,83 @@ function pageForBlock(flow, block) {
     return null;
   }
 }
+function erQuoteContext(flow, hl) {
+  try {
+    if (!flow || typeof hl.block !== "number") return null;
+    const blocks = flow.querySelectorAll("p,h1,h2,h3,h4");
+    const b = blocks[hl.block];
+    if (!b) return null;
+    const t = b.textContent || "";
+    const loc = locateHl(t, hl);
+    if (!loc) return null;
+    const lastSentence = (x) => {
+      const parts = String(x).trim().replace(/([.!?…])\s+/g, "$1\0").split("\0").filter(Boolean);
+      if (!parts.length) return "";
+      const last = parts[parts.length - 1];
+      return last.length < 60 && parts.length > 1 ? parts[parts.length - 2] + " " + last : last;
+    };
+    const firstSentence = (x) => {
+      const str = String(x).trim();
+      const m = str.match(/^.*?[.!?…]+(?=\s|$)/);
+      if (!m) return str;
+      if (m[0].length >= 60) return m[0];
+      const m2 = str.slice(m[0].length).trim().match(/^.*?[.!?…]+(?=\s|$)/);
+      return m2 ? m[0] + " " + m2[0] : m[0];
+    };
+    let before = lastSentence(t.slice(0, loc.start));
+    if (!before && hl.block > 0 && blocks[hl.block - 1]) before = lastSentence(blocks[hl.block - 1].textContent || "");
+    let after = firstSentence(t.slice(loc.start + loc.len));
+    if (!after && blocks[hl.block + 1]) after = firstSentence(blocks[hl.block + 1].textContent || "");
+    const cap = (x, fromEnd) => x.length <= 240 ? x : fromEnd ? "\u2026" + x.slice(-240) : x.slice(0, 240) + "\u2026";
+    return { before: cap(before.trim(), true), after: cap(after.trim(), false) };
+  } catch (e) {
+    return null;
+  }
+}
 function enrichHighlights(view, list) {
   const flow = view && view.pager ? view.pager.flow : null;
   const toc = view && view.tocItems || [];
+  const wantCtx = !!(view && view.plugin && (view.plugin.settings.quoteContext === true || /\{(before|after)\}/.test((view.plugin.settings.quoteTemplate || "") + (view.plugin.settings.bookNoteQuoteTemplate || ""))));
   return (list || []).map((hl) => {
     if (typeof hl.block !== "number") return hl;
+    const ctx = wantCtx && !hl.before && !hl.after ? erQuoteContext(flow, hl) : null;
     return {
       ...hl,
+      ...ctx ? { before: ctx.before, after: ctx.after } : {},
       chapter: hl.chapter || chapterForBlock(toc, hl.block),
-      page: hl.page || pageForBlock(flow, hl.block)
+      page: hl.page || pageForBlock(flow, hl.block) || ((erVirtualPage(view, hl.block) || {}).page || null)
     };
   });
+}
+var ER_PAGE_CHARS = 1800;
+function erCharCum(view) {
+  const flow = view && view.pager ? view.pager.flow : null;
+  if (!flow) return null;
+  const blocks = flow.querySelectorAll("p,h1,h2,h3,h4");
+  if (!blocks.length) return null;
+  if (!view._cc || view._cc.n !== blocks.length || view._cc.html !== view.bookHtml) {
+    const cum = new Float64Array(blocks.length + 1);
+    let acc = 0, i = 0;
+    for (const el of flow.querySelectorAll("p,h1,h2,h3,h4,img")) {
+      if (el.tagName === "IMG") {
+        if (!el.closest("p,h1,h2,h3,h4")) acc += ER_PAGE_CHARS / 2;
+        continue;
+      }
+      cum[i] = acc;
+      acc += (el.textContent || "").length;
+      i++;
+    }
+    cum[blocks.length] = acc;
+    view._cc = { n: blocks.length, html: view.bookHtml, cum };
+  }
+  return view._cc.cum;
+}
+function erVirtualPage(view, block) {
+  if (!view || view.ext === "pdf" || view.plugin && view.plugin.settings.virtualPages === false) return null;
+  const cum = erCharCum(view);
+  if (!cum || typeof block !== "number" || block < 0) return null;
+  const b = Math.min(block, cum.length - 1);
+  return { page: Math.floor(cum[b] / ER_PAGE_CHARS) + 1, total: Math.max(1, Math.ceil(cum[cum.length - 1] / ER_PAGE_CHARS)) };
 }
 function currentBookPage(view) {
   try {
@@ -65299,10 +68627,42 @@ function currentBookPage(view) {
     return null;
   }
 }
-function sendQuoteToBookNote(view, hl) {
+function erCurrentPage(view) {
+  const real = currentBookPage(view);
+  if (real) return { page: real, total: null, approx: false };
+  try {
+    const v = erVirtualPage(view, view.pager.currentBlockIndex());
+    return v ? { page: v.page, total: v.total, approx: true } : null;
+  } catch (e) {
+    return null;
+  }
+}
+function erTrackPages(view) {
+  const pl = view && view.plugin;
+  if (!pl || !view.file) return;
+  const cur = erCurrentPage(view);
+  if (!cur) return;
+  const key = view.file.path;
+  const last = view._pgLast && view._pgLast.key === key ? view._pgLast.page : null;
+  view._pgLast = { key, page: cur.page };
+  if (last == null) return;
+  const d = cur.page - last;
+  if (d > 0 && d <= 30) {
+    pl.bumpPages(d);
+    if (pl.goalUnit() === "pages") {
+      updateTimerBtn(view);
+      updateGoalBar(view);
+      if (!view._goalNotified && pl.goalReached()) {
+        view._goalNotified = true;
+        new import_obsidian.Notice(__ertr("\u0426\u0435\u043B\u044C \u0447\u0442\u0435\u043D\u0438\u044F \u043D\u0430 \u0441\u0435\u0433\u043E\u0434\u043D\u044F \u0434\u043E\u0441\u0442\u0438\u0433\u043D\u0443\u0442\u0430 \u{1F389}"));
+      }
+    }
+  }
+}
+function sendQuoteToBookNote(view, hl, quiet) {
   if (!hl || !hl.text) return;
   const [full] = enrichHighlights(view, [hl]);
-  exportHighlightsToBookNote(view.app, view.plugin, view.file, [full]);
+  exportHighlightsToBookNote(view.app, view.plugin, view.file, [full], { quiet });
 }
 function pdfTextLooksUnreadable(items) {
   const text = (items || []).map((it) => typeof it.str === "string" ? it.str : "").join(" ");
@@ -65421,9 +68781,16 @@ function buildTocItems(html, outline) {
     all.forEach((el, i) => {
       if (/^H[1-3]$/.test(el.tagName)) {
         const label = (el.textContent || "").trim().slice(0, 60);
-        if (label) items.push({ label, block: i, level: 0 });
+        if (label) items.push({ label, block: i, level: 0, tag: +el.tagName[1] });
       }
     });
+    const tagCount = {};
+    for (const it of items) tagCount[it.tag] = (tagCount[it.tag] || 0) + 1;
+    const topTag = Math.min(...Object.keys(tagCount).filter((k) => tagCount[k] >= 2).map(Number), 9);
+    for (const it of items) {
+      it.level = Math.max(0, Math.min(2, it.tag - topTag));
+      delete it.tag;
+    }
     if (items.length && !tocLooksLikeNoise(items, all)) return withPages(items);
     const printed = tocFromPrintedContents(all);
     if (printed.length && !tocLooksLikeNoise(printed, all)) return withPages(printed);
@@ -65710,10 +69077,14 @@ function nodeToHtml(el) {
   }
   if (["div", "section", "article", "body", "main", "aside", "figure"].includes(tag)) {
     const hasBlockChild = Array.from(el.children).some((c) => BLOCK_TAGS.test(c.tagName || ""));
+    if (!hasBlockChild && Array.from(el.children).some((c) => erHasBlockInside(c))) return erOpenWrapper(el);
     if (!hasBlockChild) {
+      const split = erSplitBrParas(el);
+      if (split != null) return split;
       const inner = inlineHtml(el);
       return inner.trim() ? `<p${erAnchorAttr(el)}>${inner}</p>` : "";
     }
+    if (erLooseText(el) >= 40) return erMixedBlock(el);
     const childHtml = Array.from(el.children).map((c) => nodeToHtml(c)).filter(Boolean).join("\n");
     if (!childHtml.replace(/<span data-er-id="[^"]*"><\/span>/g, "").trim()) {
       const direct = directText(el).trim();
@@ -65730,8 +69101,133 @@ function nodeToHtml(el) {
   if (["ul", "ol", "dl"].includes(tag)) {
     return Array.from(el.children).map((c) => nodeToHtml(c)).filter(Boolean).join("\n");
   }
+  if (ER_INLINE_WRAP.test(tag) && el.children && Array.from(el.children).some((c) => erHasBlockInside(c))) return erOpenWrapper(el);
   return text ? `<p${erAnchorAttr(el)}>${escHtml(text)}</p>` : "";
 }
+function erSplitBrParas(el) {
+  const kids = Array.from(el.childNodes);
+  let brs = 0;
+  for (const n of kids) if (n.nodeType === Node.ELEMENT_NODE && n.tagName.toLowerCase() === "br") brs++;
+  const opensWithTitle = () => {
+    let seen = null;
+    for (const n of kids) {
+      if (n.nodeType === Node.TEXT_NODE && !n.nodeValue.trim()) continue;
+      if (n.nodeType === Node.ELEMENT_NODE && n.tagName.toLowerCase() === "br") {
+        if (seen) return true;
+        continue;
+      }
+      if (seen || n.nodeType !== Node.ELEMENT_NODE || !/^(b|strong)$/i.test(n.tagName)) return false;
+      const t = (n.textContent || "").replace(/\s+/g, " ").trim();
+      if (t.length > 120 || !/^(\d+(\.\d+)*\.?\s|(глава|часть|раздел|chapter|part)\s)/i.test(t)) return false;
+      seen = n;
+    }
+    return false;
+  };
+  if (brs < 1 || !(brs >= 6 && (el.textContent || "").length >= 3e3 || opensWithTitle())) return null;
+  erNodeRelaid++;
+  const out = [];
+  let run = [];
+  const headingOf = (nodes) => {
+    const els = nodes.filter((n) => !(n.nodeType === Node.TEXT_NODE && !n.nodeValue.trim()));
+    if (els.length !== 1 || els[0].nodeType !== Node.ELEMENT_NODE || !/^(b|strong)$/i.test(els[0].tagName)) return null;
+    const t = (els[0].textContent || "").replace(/\s+/g, " ").trim();
+    if (!t || t.length > 120 || /[.,:;]$/.test(t) && !/^\d+(\.\d+)*\.$/.test(t)) return null;
+    if (els[0].querySelector && els[0].querySelector("img")) return null;
+    const numbered = t.match(/^(\d+(?:\.\d+)*)\.?\s/);
+    const top = /^(глава|часть|раздел|приложение|предисловие|введение|заключение|послесловие|chapter|part|appendix|preface|introduction|conclusion)(?=[\s.:]|$)/i.test(t);
+    const lvl = top ? 2 : numbered && numbered[1].split(".").length <= 2 ? 3 : 4;
+    return `<h${lvl}>${escHtml(t)}</h${lvl}>`;
+  };
+  const flush = () => {
+    if (!run.length) return;
+    const nodes = run;
+    run = [];
+    const h = headingOf(nodes);
+    if (h) {
+      out.push(h);
+      return;
+    }
+    const box = docOf(el).createElement("span");
+    for (const n of nodes) box.appendChild(n.cloneNode(true));
+    const inner = inlineHtml(box);
+    if (box.textContent.trim()) out.push(`<p>${inner.trim()}</p>`);
+    else if (box.querySelector("img")) out.push(inner);
+  };
+  for (const n of kids) {
+    if (n.nodeType === Node.ELEMENT_NODE && n.tagName.toLowerCase() === "br") flush();
+    else run.push(n);
+  }
+  flush();
+  const html = out.join("\n");
+  return erAnchorAttr(el) ? `<span${erAnchorAttr(el)}></span>${html}` : html;
+}
+function erLooseText(el) {
+  let n = 0;
+  for (const c of Array.from(el.childNodes)) if (c.nodeType === Node.TEXT_NODE) n += c.nodeValue.trim().length;
+  return n;
+}
+function erMixedBlock(el) {
+  erNodeRelaid++;
+  const out = [];
+  let run = [];
+  const flush = () => {
+    if (!run.length) return;
+    const box = docOf(el).createElement("span");
+    for (const n of run) box.appendChild(n.cloneNode(true));
+    run = [];
+    const split = erSplitBrParas(box);
+    if (split != null) {
+      if (split) out.push(split);
+      return;
+    }
+    const inner = inlineHtml(box);
+    if (box.textContent.trim()) out.push(`<p>${inner.trim()}</p>`);
+    else if (box.querySelector("img")) out.push(inner);
+  };
+  for (const n of Array.from(el.childNodes)) {
+    if (n.nodeType === Node.ELEMENT_NODE && (BLOCK_TAGS.test(n.tagName || "") || erHasBlockInside(n))) {
+      flush();
+      const h = nodeToHtml(n);
+      if (h) out.push(h);
+    } else run.push(n);
+  }
+  flush();
+  const html = out.join("\n");
+  return erAnchorAttr(el) ? `<span${erAnchorAttr(el)}></span>${html}` : html;
+}
+function erHasBlockInside(n) {
+  if (!n || !n.tagName) return false;
+  if (/^(img|hr)$/i.test(n.tagName)) return false;
+  if (BLOCK_TAGS.test(n.tagName)) return !!(n.textContent || "").trim();
+  if (!ER_INLINE_WRAP.test(n.tagName)) return false;
+  return !!(n.children && Array.from(n.children).some((c) => erHasBlockInside(c)));
+}
+var ER_INLINE_WRAP = /^(span|font|a|b|i|u|s|em|strong|small|big|center|sub|sup|label|abbr|cite|q|del|ins|mark|nobr|tt)$/i;
+function erOpenWrapper(el) {
+  erNodeRelaid++;
+  const out = [];
+  let run = [];
+  const flush = () => {
+    if (!run.length) return;
+    const box = docOf(el).createElement("span");
+    for (const n of run) box.appendChild(n.cloneNode(true));
+    run = [];
+    const inner = inlineHtml(box);
+    if (box.textContent.trim()) out.push(`<p>${inner}</p>`);
+    else if (box.querySelector("img")) out.push(inner);
+  };
+  for (const n of Array.from(el.childNodes)) {
+    if (n.nodeType === Node.ELEMENT_NODE && erHasBlockInside(n)) {
+      flush();
+      const h = nodeToHtml(n);
+      if (h) out.push(h);
+    } else run.push(n);
+  }
+  flush();
+  const html = out.join("\n");
+  return erAnchorAttr(el) ? `<span${erAnchorAttr(el)}></span>${html}` : html;
+}
+var erNodeRelaid = 0;
 function inlineHtml(el) {
   let _a22;
   let _a3, _b, _c;
@@ -66191,12 +69687,55 @@ function locateHl(blockText, hl) {
   }
   return null;
 }
+function erLocateAcross(blocks, hl, cache) {
+  if (!hl || !hl.text) return null;
+  const needle = _hlNormMap(hl.text).norm.replace(/ /g, "");
+  if (needle.length < 8) return null;
+  if (!cache.all) {
+    let s2 = "";
+    const bi2 = [], off2 = [];
+    for (let j = 0; j < blocks.length; j++) {
+      const m = _hlNormMap(blocks[j].textContent || "");
+      for (let k = 0; k < m.norm.length; k++) {
+        if (m.norm[k] === " ") continue;
+        s2 += m.norm[k];
+        bi2.push(j);
+        off2.push(m.map[k]);
+      }
+    }
+    cache.all = { s: s2, bi: bi2, off: off2 };
+  }
+  const { s, bi, off } = cache.all;
+  let at = s.indexOf(needle);
+  if (at < 0) return null;
+  const pre = hl.pre ? _hlNormMap(hl.pre).norm.replace(/ /g, "") : "";
+  if (pre) {
+    for (let k = at; k >= 0; k = s.indexOf(needle, k + 1)) {
+      if (s.slice(Math.max(0, k - pre.length), k) === pre) {
+        at = k;
+        break;
+      }
+    }
+  }
+  const end = at + needle.length - 1;
+  const pieces = [];
+  for (let k = at; k <= end; ) {
+    const j = bi[k];
+    let e = k;
+    while (e + 1 <= end && bi[e + 1] === j) e++;
+    pieces.push({ block: blocks[j], start: off[k], end: off[e] + 1 });
+    k = e + 1;
+  }
+  return pieces;
+}
 function erRenderFlowHighlights(view) {
   if (!view.file || !view.pager || !view.pager.flow) return;
   const flow = view.pager.flow;
   unwrapAllHighlights(flow);
   const blocks = flow.querySelectorAll("p,h1,h2,h3,h4");
   const list = view.plugin.getHighlights(view.file.path);
+  const relaid = erRelaidBooks.has(view.file.path);
+  const normCache = [];
   const commented = /* @__PURE__ */ new Set();
   for (const q of erMergeHlGroups(list)) if (q.comment) commented.add(q.ids ? q.ids[q.ids.length - 1] : q.id);
   for (const hl of list) {
@@ -66215,6 +69754,18 @@ function erRenderFlowHighlights(view) {
           }
         }
       }
+    }
+    if ((!loc || !block) && relaid) {
+      const pieces = erLocateAcross(blocks, hl, normCache);
+      if (pieces) {
+        for (const pc of pieces) wrapBlockRange(pc.block, pc.start, pc.end, { id: hl.id, color: hlColorCss(hl.color) });
+        if (commented.has(hl.id)) {
+          const spans = flow.querySelectorAll(`[data-hl-id="${hl.id}"]`);
+          const last = spans[spans.length - 1];
+          if (last) last.classList.add("er-hl-cmt-end");
+        }
+      }
+      continue;
     }
     if (!loc || !block) continue;
     wrapBlockRange(block, loc.start, loc.start + loc.len, { id: hl.id, color: hlColorCss(hl.color) });
@@ -67180,6 +70731,7 @@ function deleteBookFromVault(app, plugin, file, after) {
         if (plugin.progressBackups) delete plugin.progressBackups[path5];
         if (plugin.highlights) delete plugin.highlights[path5];
         if (plugin.settings && plugin.settings.coverFits) delete plugin.settings.coverFits[path5];
+        if (plugin.settings && plugin.settings.bookCovers) delete plugin.settings.bookCovers[path5];
         if (plugin.settings && plugin.settings.stopMarks) delete plugin.settings.stopMarks[path5];
         await plugin.saveAll();
         new import_obsidian.Notice(__ertr("\u041A\u043D\u0438\u0433\u0430 \u0443\u0434\u0430\u043B\u0435\u043D\u0430: {0}", file.basename));
@@ -67197,7 +70749,7 @@ function backlinkLabel(plugin) {
   return own || __ertr("\u21AA \u043A \u043C\u0435\u0441\u0442\u0443 \u0432 \u043A\u043D\u0438\u0433\u0435");
 }
 function quoteMarkdown(plugin, hl, bookFile) {
-  const tplPeek = plugin.settings.quoteTemplate || QUOTE_TEMPLATE_DEFAULT;
+  const tplPeek = plugin.settings.quoteTemplate || __ertr(QUOTE_TEMPLATE_DEFAULT);
   const joiner = /^>\s*\{text\}/m.test(tplPeek) ? "\n>\n> " : "\n\n";
   const clean = String(hl && hl.text || "").split(/\n\s*\n/).map((t) => t.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, " ").trim()).filter(Boolean).join(joiner);
   if (!clean) return "";
@@ -67210,8 +70762,25 @@ function quoteMarkdown(plugin, hl, bookFile) {
   const comment = hl && hl.comment ? `
 >
 > \u2014 ${String(hl.comment).replace(/\n/g, "\n> ")}` : "";
-  const tpl = plugin.settings.quoteTemplate || QUOTE_TEMPLATE_DEFAULT;
-  return tpl.split("{text}").join(clean + comment).split("{book}").join(bookName).split("{page}").join(page).split("{link}").join(link).split("{comment}").join(comment.replace(/^\n>\n> /, "")).trim();
+  const tpl = plugin.settings.quoteTemplate || __ertr(QUOTE_TEMPLATE_DEFAULT);
+  if (plugin.settings.quoteContext === true && hl && !/\{(before|after)\}/.test(tpl)) {
+    const pre = hl.before ? `*\u2026${erMdSafe(hl.before)}* ` : "";
+    const post = hl.after ? ` *${erMdSafe(hl.after)}${/[.!?…»"]$/.test(hl.after) ? "" : "\u2026"}*` : "";
+    if (pre || post) {
+      const withCtx = pre + clean + post;
+      return erFillQuoteFields(tpl.split("{text}").join(withCtx + comment).split("{book}").join(bookName).split("{page}").join(page).split("{link}").join(link).split("{comment}").join(comment.replace(/^\n>\n> /, "")), hl).trim();
+    }
+  }
+  return erFillQuoteFields(tpl.split("{text}").join(clean + comment).split("{book}").join(bookName).split("{page}").join(page).split("{link}").join(link).split("{comment}").join(comment.replace(/^\n>\n> /, "")), hl).trim();
+}
+function erFillQuoteFields(out, hl) {
+  const col = hl && hl.color ? HL_COLORS.find((c) => c.id === hl.color) : null;
+  const d = /* @__PURE__ */ new Date();
+  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  return String(out).split("{chapter}").join(hl && hl.chapter ? String(hl.chapter) : "").split("{before}").join(hl && hl.before ? String(hl.before) : "").split("{after}").join(hl && hl.after ? String(hl.after) : "").split("{date}").join(date).split("{color}").join(col ? col.name : "");
+}
+function erMdSafe(t) {
+  return String(t || "").replace(/[*_]/g, (m) => "\\" + m).replace(/\s+/g, " ").trim();
 }
 function hlCommentMd(hl) {
   const c = hl && hl.comment ? String(hl.comment).trim() : "";
@@ -67238,6 +70807,176 @@ async function openNoteInTab(app, file, line) {
   const eState = typeof line === "number" ? { line, cursor: { from: { line, ch: 0 }, to: { line, ch: 0 } }, focus: true } : void 0;
   await leaf.openFile(file, eState ? { eState } : void 0);
 }
+function erBookNoteCover(app, plugin, file) {
+  var _a3, _b, _c, _d;
+  try {
+    const note = erBookNoteFile(app, plugin, file);
+    if (!note) return null;
+    const fm = (_a3 = app.metadataCache.getFileCache(note)) == null ? void 0 : _a3.frontmatter;
+    if (!fm) return null;
+    const raw = (_d = (_c = (_b = fm.cover) != null ? _b : fm.\u043E\u0431\u043B\u043E\u0436\u043A\u0430) != null ? _c : fm.Cover) != null ? _d : fm.\u041E\u0431\u043B\u043E\u0436\u043A\u0430;
+    return erCoverSrc(app, Array.isArray(raw) ? raw[0] : raw, note.path);
+  } catch (e) {
+    return null;
+  }
+}
+function erBookNoteFile(app, plugin, file) {
+  const name = bookNoteLinkFor(plugin, file);
+  return name ? resolveBookNote(app, name) : null;
+}
+function erChosenCover(app, plugin, file) {
+  const map = plugin.settings.bookCovers;
+  return map && map[file.path] ? erCoverSrc(app, map[file.path], "") : null;
+}
+function erCoverSrc(app, raw, from) {
+  const val = String(raw != null ? raw : "").trim();
+  if (!val) return null;
+  if (/^(https?:|data:image\/)/i.test(val)) return val;
+  const inner = ((val.match(/^!?\[\[([^\]|#]+)/) || [])[1] || val).trim();
+  const img = app.metadataCache.getFirstLinkpathDest(inner, from || "") || app.vault.getAbstractFileByPath(erPath(inner));
+  return img instanceof import_obsidian.TFile ? app.vault.getResourcePath(img) : null;
+}
+var ER_IMG_EXT = /^(png|jpe?g|webp|gif|avif|bmp|svg)$/i;
+var ErCoverModal = class extends import_obsidian.Modal {
+  constructor(app, plugin, file, after) {
+    super(app);
+    this.plugin = plugin;
+    this.file = file;
+    this.after = after;
+  }
+  onOpen() {
+    var _a3;
+    const { contentEl, modalEl } = this;
+    modalEl.addClass("er-cover-modal");
+    contentEl.createDiv("er-confirm-title").setText(__ertr("\u041E\u0431\u043B\u043E\u0436\u043A\u0430: {0}", erBookTitle(this.file)));
+    const note = erBookNoteFile(this.app, this.plugin, this.file);
+    contentEl.createDiv("er-cover-where").setText(note ? __ertr("\u0417\u0430\u043F\u0438\u0448\u0435\u0442\u0441\u044F \u0432 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u043E cover \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \xAB{0}\xBB.", note.basename) : __ertr("\u0423 \u043A\u043D\u0438\u0433\u0438 \u043D\u0435\u0442 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u2014 \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0437\u0430\u043F\u043E\u043C\u043D\u0438\u0442\u0441\u044F \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u0447\u0438\u0442\u0430\u043B\u043A\u0438."));
+    new import_obsidian.Setting(contentEl).setName(__ertr("\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0438\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430")).addButton((b) => b.setButtonText(__ertr("\u0412\u044B\u0431\u0440\u0430\u0442\u044C\u2026")).onClick(() => {
+      const imgs = this.app.vault.getFiles().filter((f) => ER_IMG_EXT.test(f.extension));
+      if (!imgs.length) {
+        new import_obsidian.Notice(__ertr("\u0412 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u043D\u0435\u0442 \u043A\u0430\u0440\u0442\u0438\u043D\u043E\u043A"));
+        return;
+      }
+      new ErImagePicker(this.app, imgs, (f) => this._set(f.path, true)).open();
+    }));
+    new import_obsidian.Setting(contentEl).setName(__ertr("\u0424\u0430\u0439\u043B \u0441 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430")).setDesc(__ertr("\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F \u0440\u044F\u0434\u043E\u043C \u0441 \u043A\u043D\u0438\u0433\u043E\u0439.")).addButton((b) => b.setButtonText(__ertr("\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C\u2026")).onClick(() => this._upload()));
+    let url = "";
+    new import_obsidian.Setting(contentEl).setName(__ertr("\u041F\u043E \u0441\u0441\u044B\u043B\u043A\u0435")).addText((t) => {
+      t.setPlaceholder("https://\u2026");
+      t.onChange((v) => {
+        url = v.trim();
+      });
+    }).addButton((b) => b.setButtonText("OK").onClick(() => {
+      if (!/^https?:\/\//i.test(url)) {
+        new import_obsidian.Notice(__ertr("\u041D\u0443\u0436\u043D\u0430 \u0441\u0441\u044B\u043B\u043A\u0430, \u043D\u0430\u0447\u0438\u043D\u0430\u044E\u0449\u0430\u044F\u0441\u044F \u0441 http"));
+        return;
+      }
+      this._set(url, false);
+    }));
+    const has = ((_a3 = this.plugin.settings.bookCovers) == null ? void 0 : _a3[this.file.path]) || erBookNoteCover(this.app, this.plugin, this.file);
+    if (has) {
+      new import_obsidian.Setting(contentEl).setName(__ertr("\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443 \u0438\u0437 \u043A\u043D\u0438\u0433\u0438")).addButton((b) => b.setWarning().setButtonText(__ertr("\u0412\u0435\u0440\u043D\u0443\u0442\u044C")).onClick(() => this._set(null, false)));
+    }
+  }
+  _upload() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "image/*";
+    input.addEventListener("change", async () => {
+      const f = input.files && input.files[0];
+      if (!f) return;
+      try {
+        const ext = ((f.name.match(/\.([a-z0-9]+)$/i) || [])[1] || "jpg").toLowerCase();
+        const dir = this.file.parent && this.file.parent.path !== "/" ? this.file.parent.path + "/" : "";
+        let path5 = erPath(`${dir}${this.file.basename} - cover.${ext}`);
+        for (let i = 2; this.app.vault.getAbstractFileByPath(path5); i++) path5 = erPath(`${dir}${this.file.basename} - cover ${i}.${ext}`);
+        const made = await this.app.vault.createBinary(path5, await f.arrayBuffer());
+        await this._set(made.path, true);
+      } catch (e) {
+        console.error("Elton Reader: cover upload failed", e);
+        new import_obsidian.Notice(__ertr("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0443"));
+      }
+    });
+    input.click();
+  }
+  // value: vault path (isFile) or URL; null — back to the book's own cover.
+  async _set(value, isFile) {
+    const st = this.plugin.settings;
+    st.bookCovers = st.bookCovers || {};
+    const note = erBookNoteFile(this.app, this.plugin, this.file);
+    try {
+      let brokenNote = null;
+      if (note) {
+        const changed = new Promise((res) => {
+          const ref = this.app.metadataCache.on("changed", (f) => {
+            if (f.path === note.path) {
+              this.app.metadataCache.offref(ref);
+              res();
+            }
+          });
+          window.setTimeout(() => {
+            this.app.metadataCache.offref(ref);
+            res();
+          }, 1500);
+        });
+        try {
+          await this.app.fileManager.processFrontMatter(note, (fm) => {
+            for (const k of ["\u043E\u0431\u043B\u043E\u0436\u043A\u0430", "Cover", "\u041E\u0431\u043B\u043E\u0436\u043A\u0430"]) delete fm[k];
+            if (value == null) delete fm.cover;
+            else fm.cover = isFile ? `[[${value}]]` : value;
+          });
+          delete st.bookCovers[this.file.path];
+          await changed;
+        } catch (e) {
+          console.warn("Elton Reader: book note properties could not be changed", e);
+          brokenNote = note;
+        }
+      }
+      if (!note || brokenNote) {
+        if (value == null) delete st.bookCovers[this.file.path];
+        else st.bookCovers[this.file.path] = value;
+      }
+      await this.plugin.saveAll();
+      if (brokenNote) new import_obsidian.Notice(__ertr("\u0412 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430\u0445 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \xAB{0}\xBB \u043E\u0448\u0438\u0431\u043A\u0430, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u0447\u0438\u0442\u0430\u043B\u043A\u0438. \u041F\u043E\u043F\u0440\u0430\u0432\u044C\u0442\u0435 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430 (\u043E\u0431\u044B\u0447\u043D\u043E \u2014 \u0442\u0435\u043A\u0441\u0442 \u0441 \u0434\u0432\u043E\u0435\u0442\u043E\u0447\u0438\u0435\u043C \u0431\u0435\u0437 \u043A\u0430\u0432\u044B\u0447\u0435\u043A).", brokenNote.basename), 1e4);
+      else new import_obsidian.Notice(value == null ? __ertr("\u041E\u0431\u043B\u043E\u0436\u043A\u0430 \u0438\u0437 \u043A\u043D\u0438\u0433\u0438") : __ertr("\u041E\u0431\u043B\u043E\u0436\u043A\u0430 \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0430"));
+      this.close();
+      if (this.after) this.after();
+    } catch (e) {
+      console.error("Elton Reader: cover change failed", e);
+      new import_obsidian.Notice(__ertr("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443"));
+    }
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+var ErImagePicker = class extends import_obsidian.FuzzySuggestModal {
+  constructor(app, files, onPick) {
+    super(app);
+    this._files = files;
+    this._onPick = onPick;
+    this.setPlaceholder(__ertr("\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0434\u043B\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0438\u2026"));
+  }
+  getItems() {
+    return this._files;
+  }
+  getItemText(f) {
+    return f.path;
+  }
+  renderSuggestion(m, el) {
+    el.addClass("er-img-sugg");
+    const im = el.createEl("img", { cls: "er-img-sugg-thumb" });
+    im.loading = "lazy";
+    im.src = this.app.vault.getResourcePath(m.item);
+    const t = el.createDiv("er-img-sugg-text");
+    t.createDiv({ text: m.item.basename });
+    const dir = m.item.parent && m.item.parent.path !== "/" ? m.item.parent.path : "";
+    if (dir) t.createDiv({ cls: "er-img-sugg-path", text: dir });
+  }
+  onChooseItem(f) {
+    this._onPick(f);
+  }
+};
 var ConfirmModal = class extends import_obsidian.Modal {
   constructor(app, opts) {
     super(app);
@@ -67249,11 +70988,21 @@ var ConfirmModal = class extends import_obsidian.Modal {
     contentEl.empty();
     if (this.opts.title) contentEl.createDiv("er-confirm-title").setText(this.opts.title);
     if (this.opts.body) contentEl.createDiv("er-confirm-body").setText(this.opts.body);
+    let box = null;
+    if (this.opts.checkbox) {
+      const lab = contentEl.createEl("label", { cls: "er-confirm-check" });
+      box = lab.createEl("input", { attr: { type: "checkbox" } });
+      lab.createSpan({ text: this.opts.checkbox });
+    }
+    const checked = (yes2) => {
+      if (box && this.opts.onCheck) this.opts.onCheck(box.checked, yes2);
+    };
     const btns = contentEl.createDiv("er-confirm-btns");
     const no = btns.createEl("button", { text: this.opts.cancelText || __ertr("\u041D\u0435\u0442") });
     no.addClass("er-confirm-no");
     no.addEventListener("click", () => {
       this._done = true;
+      checked(false);
       this.close();
       this.opts.onNo && this.opts.onNo();
     });
@@ -67261,6 +71010,7 @@ var ConfirmModal = class extends import_obsidian.Modal {
     yes.addClass("er-confirm-yes");
     yes.addEventListener("click", () => {
       this._done = true;
+      checked(true);
       this.close();
       this.opts.onYes && this.opts.onYes();
     });
@@ -67335,12 +71085,34 @@ function erMergeHlGroups(list) {
     g.text = g.parts.map((p) => p.text).join("\n\n");
     if (head.chapter) g.chapter = head.chapter;
     if (head.page) g.page = head.page;
+    if (head.before) g.before = head.before;
+    const tailPart = g.parts[g.parts.length - 1];
+    if (tailPart.after) g.after = tailPart.after;
+    else delete g.after;
   }
   return out;
 }
 function erQuoteLines(app, plugin, bookFile, hl) {
   const paras = String(hl.text || "").split(/\n\s*\n/).map((t) => t.replace(/[ \t]+/g, " ").replace(/\s*\n\s*/g, " ").trim()).filter(Boolean);
   if (!paras.length) return "";
+  const own = String(plugin.settings.bookNoteQuoteTemplate || "").trim();
+  if (own) {
+    const joiner = /^>\s*\{text\}/m.test(own) ? "\n>\n> " : "\n\n";
+    const text = paras.map((t) => hlMark(app, t, hl.color)).join(joiner);
+    const page = hl.page ? __ertr(", \u0441\u0442\u0440. {0}", hl.page) : "";
+    let link = "";
+    if (plugin.settings.quoteBacklinks !== false && bookFile && typeof hl.block === "number" && hl.block >= 0) {
+      link = ` [${backlinkLabel(plugin)}](obsidian://elton-reader?book=${encodeURIComponent(bookFile.path)}&block=${hl.block})`;
+    }
+    const bookName = bookFile ? bookNoteLinkFor(plugin, bookFile) || bookFile.basename : "";
+    const comment = hl.comment ? String(hl.comment).trim() : "";
+    const tail = comment && !own.includes("{comment}") ? /^>/.test(own) ? `
+>
+> \u2014 ${comment.replace(/\n/g, "\n> ")}` : `
+
+\u2014 ${comment}` : "";
+    return erFillQuoteFields(own.split("{text}").join(text).split("{book}").join(bookName).split("{page}").join(page).split("{link}").join(link).split("{comment}").join(comment), hl).trim() + tail;
+  }
   let where = hl.page ? __ertr(" *(\u0441\u0442\u0440. {0})*", hl.page) : "";
   if (plugin.settings.quoteBacklinks !== false && bookFile && typeof hl.block === "number" && hl.block >= 0) {
     const uri = `obsidian://elton-reader?book=${encodeURIComponent(bookFile.path)}&block=${hl.block}`;
@@ -67349,7 +71121,18 @@ function erQuoteLines(app, plugin, bookFile, hl) {
   const cmt = hl.comment ? `
 >
 > \u2014 ${String(hl.comment).replace(/\n/g, "\n> ")}` : "";
-  return paras.map((t, i) => `> ${hlMark(app, t, hl.color)}${i === paras.length - 1 ? where : ""}`).join("\n>\n") + cmt;
+  const ctx = plugin.settings.quoteContext === true;
+  const mark = (t) => _readerSettings(app).exportColors === false && ctx ? `**${t}**` : hlMark(app, t, hl.color);
+  return paras.map((t, i) => {
+    const pre = ctx && i === 0 && hl.before ? `*\u2026${erMdSafe(hl.before)}* ` : "";
+    let post = "";
+    if (ctx && i === paras.length - 1 && hl.after) {
+      const pm = /^([,.;:!?…)\]»”"']+)\s*/.exec(hl.after);
+      const punct = pm ? pm[1] : "", rest = pm ? hl.after.slice(pm[0].length) : hl.after;
+      post = punct + (rest ? ` *${erMdSafe(rest)}${/[.!?…»"]$/.test(rest) ? "" : "\u2026"}*` : "");
+    }
+    return `> ${pre}${mark(t)}${post}${i === paras.length - 1 ? where : ""}`;
+  }).join("\n>\n") + cmt;
 }
 async function erSyncQuoteInBookNote(plugin, path5, id) {
   try {
@@ -67475,7 +71258,8 @@ async function erPickColorNote(view, color) {
     new import_obsidian.Notice(__ertr("\xAB{0}\xBB \u0442\u0435\u043F\u0435\u0440\u044C \u0441\u043E\u0431\u0438\u0440\u0430\u0435\u0442\u0441\u044F \u0432 \xAB{1}\xBB", c ? c.name : color, file.basename) + (n ? " \xB7 " + __ertr("\u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0435\u043D\u043E: {0}", n) : ""));
   }).open();
 }
-async function exportHighlightsToBookNote(app, plugin, bookFile, highlights) {
+async function exportHighlightsToBookNote(app, plugin, bookFile, highlights, opts) {
+  const quiet = !!(opts && opts.quiet);
   if (!highlights || !highlights.length) {
     new import_obsidian.Notice(__ertr("\u041D\u0435\u0442 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0439 \u0434\u043B\u044F \u044D\u043A\u0441\u043F\u043E\u0440\u0442\u0430"));
     return;
@@ -67507,13 +71291,14 @@ async function exportHighlightsToBookNote(app, plugin, bookFile, highlights) {
   for (const hl of erMergeHlGroups(highlights)) {
     const md = erQuoteLines(app, plugin, bookFile, hl);
     if (!md) continue;
-    const chapter = hl.chapter || "";
+    const chapter = String(hl.chapter || "").replace(/\s+/g, " ").trim();
     let g = groups.find((x) => x.chapter === chapter);
     if (!g) {
-      g = { chapter, lines: [] };
+      g = { chapter, lines: [], quotes: [] };
       groups.push(g);
     }
     g.lines.push(md);
+    g.quotes.push({ md, color: hl.color });
   }
   const parts = groups.flatMap((g) => g.lines);
   if (!parts.length) {
@@ -67522,12 +71307,62 @@ async function exportHighlightsToBookNote(app, plugin, bookFile, highlights) {
   }
   const heading = __ertr("## \u0426\u0438\u0442\u0430\u0442\u044B");
   const showChapters = plugin.settings.quoteChapterHeadings !== false;
-  const block = groups.map((g) => (g.chapter && showChapters ? `**${g.chapter}**
-
-` : "") + g.lines.join("\n\n")).join("\n\n");
+  const st = plugin.settings;
+  const chapStyle = /^h[234]$/.test(st.quoteChapterStyle || "") ? st.quoteChapterStyle : "bold";
+  const chapLabel = (c) => chapStyle === "bold" ? `**${c}**` : `${"#".repeat(+chapStyle[1])} ${c}`;
+  const colorLevel = chapStyle === "bold" ? 3 : Math.min(6, +chapStyle[1] + 1);
+  const colorLabel = (id) => {
+    const c = HL_COLORS.find((x) => x.id === id);
+    return `${"#".repeat(colorLevel)} ${c ? c.name : id || __ertr("\u0411\u0435\u0437 \u0446\u0432\u0435\u0442\u0430")}`;
+  };
+  const pieces = [];
+  for (const g of groups) {
+    if (g.chapter && showChapters) pieces.push({ label: chapLabel(g.chapter), kind: "chapter" });
+    if (st.quoteColorHeadings) {
+      const order = [];
+      for (const q of g.quotes) if (!order.includes(q.color || "")) order.push(q.color || "");
+      for (const col of order) {
+        pieces.push({ label: colorLabel(col), kind: "color" });
+        for (const q of g.quotes) if ((q.color || "") === col) pieces.push({ md: q.md });
+      }
+    } else for (const q of g.quotes) pieces.push({ md: q.md });
+  }
   let targetLine = 0;
   const add = (data) => {
     const base = data.replace(/\s*$/, "");
+    const lines = base.split("\n");
+    let lastChap = null, lastColor = null;
+    const chapLvl = chapStyle === "bold" ? 0 : +chapStyle[1];
+    const isLevel = (ln, n) => ln.startsWith("#".repeat(n) + " ");
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const ln = lines[i].trim();
+      if (ln === heading) break;
+      const isChap = chapLvl ? isLevel(ln, chapLvl) : /^\*\*.+\*\*$/.test(ln);
+      if (isChap) {
+        lastChap = ln;
+        break;
+      }
+      if (st.quoteColorHeadings && lastColor === null && isLevel(ln, colorLevel)) lastColor = ln;
+    }
+    const out = [];
+    let curChap = lastChap, curColor = lastColor;
+    for (const pc of pieces) {
+      if (pc.kind === "chapter") {
+        if (pc.label === curChap) continue;
+        curChap = pc.label;
+        curColor = null;
+        out.push(pc.label);
+        continue;
+      }
+      if (pc.kind === "color") {
+        if (pc.label === curColor) continue;
+        curColor = pc.label;
+        out.push(pc.label);
+        continue;
+      }
+      out.push(pc.md);
+    }
+    const block = out.join("\n\n");
     const prefix = data.includes(heading) ? `${base}
 
 ` : `${base}
@@ -67543,11 +71378,21 @@ ${heading}
     if (typeof app.vault.process === "function") await app.vault.process(noteFile, add);
     else await app.vault.modify(noteFile, add(await app.vault.read(noteFile)));
     new import_obsidian.Notice(skipped ? __ertr("\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0432 \xAB{0}\xBB: {1}, \u043F\u0440\u043E\u043F\u0443\u0449\u0435\u043D\u043E \u0443\u0436\u0435 \u0438\u043C\u0435\u0432\u0448\u0438\u0445\u0441\u044F: {2}", noteFile.basename, parts.length, skipped) : __ertr("\u0414\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043E \u0446\u0438\u0442\u0430\u0442 \u0432 \xAB{0}\xBB: {1}", noteFile.basename, parts.length));
-    new ConfirmModal(app, {
+    const isOpen = app.workspace.getLeavesOfType("markdown").some((l) => l.view && l.view.file && l.view.file.path === noteFile.path);
+    const mode = st.afterQuotesAdded || "ask";
+    if (quiet || isOpen || mode === "nothing") {
+    } else if (mode === "open") openNoteInTab(app, noteFile, targetLine);
+    else new ConfirmModal(app, {
       title: __ertr("\u0426\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B"),
       body: __ertr("\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \xAB{0}\xBB \u0432 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E\u0439 \u0432\u043A\u043B\u0430\u0434\u043A\u0435?", noteFile.basename),
       okText: __ertr("\u0414\u0430, \u043E\u0442\u043A\u0440\u044B\u0442\u044C"),
       cancelText: __ertr("\u041D\u0435\u0442"),
+      checkbox: __ertr("\u0411\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0441\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044C"),
+      onCheck: async (on, yes) => {
+        if (!on) return;
+        st.afterQuotesAdded = yes ? "open" : "nothing";
+        await plugin.saveAll();
+      },
       onYes: () => openNoteInTab(app, noteFile, targetLine)
     }).open();
   } catch (e) {
@@ -68087,7 +71932,546 @@ Object.assign(__erZH, {
   "\u0428\u0440\u0438\u0444\u0442\u044B \u0438 \u0431\u0443\u043C\u0430\u0433\u0430": "\u5B57\u4F53\u4E0E\u7EB8\u5F20",
   "\u0421\u0432\u043E\u0439 \u0448\u0440\u0438\u0444\u0442, \u043F\u043E\u043B\u044F, \u0444\u0430\u043A\u0442\u0443\u0440\u0430 \u0438\u043B\u0438 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u043F\u043E\u0434 \u0442\u0435\u043A\u0441\u0442\u043E\u043C.": "\u81EA\u5B9A\u4E49\u5B57\u4F53\u3001\u9875\u8FB9\u8DDD\u3001\u7EB9\u7406\u6216\u6587\u5B57\u4E0B\u7684\u56FE\u7247\u3002"
 });
+Object.assign(__erEN, {
+  "\u0424\u0430\u0439\u043B \u043A\u043D\u0438\u0433\u0438 \u043F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D \u0438\u043B\u0438 \u043D\u0435\u0434\u043E\u043A\u0430\u0447\u0430\u043D: \u043E\u043D \u043D\u0435 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043A\u0430\u043A EPUB.": "The book file is damaged or not fully downloaded: it does not open as an EPUB.",
+  "\u041E\u0431\u043B\u043E\u0436\u043A\u0430: {0}": "Cover: {0}",
+  "\u0417\u0430\u043F\u0438\u0448\u0435\u0442\u0441\u044F \u0432 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u043E cover \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \xAB{0}\xBB.": "Saved to the cover property of the note \u201C{0}\u201D.",
+  "\u0423 \u043A\u043D\u0438\u0433\u0438 \u043D\u0435\u0442 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u2014 \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0437\u0430\u043F\u043E\u043C\u043D\u0438\u0442\u0441\u044F \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u0447\u0438\u0442\u0430\u043B\u043A\u0438.": "The book has no note \u2014 the cover is kept in the reader\u2019s settings.",
+  "\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0438\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430": "Image from the vault",
+  "\u0412\u044B\u0431\u0440\u0430\u0442\u044C\u2026": "Choose\u2026",
+  "\u0412 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u043D\u0435\u0442 \u043A\u0430\u0440\u0442\u0438\u043D\u043E\u043A": "There are no images in the vault",
+  "\u0424\u0430\u0439\u043B \u0441 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430": "File from the device",
+  "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F \u0440\u044F\u0434\u043E\u043C \u0441 \u043A\u043D\u0438\u0433\u043E\u0439.": "Saved next to the book.",
+  "\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C\u2026": "Upload\u2026",
+  "\u041F\u043E \u0441\u0441\u044B\u043B\u043A\u0435": "From a link",
+  "\u041D\u0443\u0436\u043D\u0430 \u0441\u0441\u044B\u043B\u043A\u0430, \u043D\u0430\u0447\u0438\u043D\u0430\u044E\u0449\u0430\u044F\u0441\u044F \u0441 http": "Needs a link starting with http",
+  "\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443 \u0438\u0437 \u043A\u043D\u0438\u0433\u0438": "Back to the book\u2019s own cover",
+  "\u0412\u0435\u0440\u043D\u0443\u0442\u044C": "Restore",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0443": "Could not save the image",
+  "\u041E\u0431\u043B\u043E\u0436\u043A\u0430 \u0438\u0437 \u043A\u043D\u0438\u0433\u0438": "The book\u2019s own cover",
+  "\u041E\u0431\u043B\u043E\u0436\u043A\u0430 \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0430": "Cover updated",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443": "Could not change the cover",
+  "\u0412 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430\u0445 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \xAB{0}\xBB \u043E\u0448\u0438\u0431\u043A\u0430, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u0447\u0438\u0442\u0430\u043B\u043A\u0438. \u041F\u043E\u043F\u0440\u0430\u0432\u044C\u0442\u0435 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430 (\u043E\u0431\u044B\u0447\u043D\u043E \u2014 \u0442\u0435\u043A\u0441\u0442 \u0441 \u0434\u0432\u043E\u0435\u0442\u043E\u0447\u0438\u0435\u043C \u0431\u0435\u0437 \u043A\u0430\u0432\u044B\u0447\u0435\u043A).": "The properties of the note \u201C{0}\u201D have an error, so the cover was saved in the reader settings. Fix the properties (usually text with a colon and no quotes).",
+  "\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0434\u043B\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0438\u2026": "Image for the cover\u2026",
+  "\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026": "Change cover\u2026",
+  "\u0411\u0435\u0437 \u0446\u0432\u0435\u0442\u0430": "No colour",
+  "\u0411\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0441\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044C": "Don\u2019t ask again",
+  "\u0414\u043B\u044F \xAB\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u0430\u043A \u0446\u0438\u0442\u0430\u0442\u0443\xBB \u0438 \u043D\u043E\u0432\u044B\u0445 \u0437\u0430\u043C\u0435\u0442\u043E\u043A \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F. \u041F\u043E\u043B\u044F: {text}, {book}, {page}, {chapter}, {link}, {comment}, {color}, {date}. \u041F\u0443\u0441\u0442\u043E \u2014 \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E.": "For \u201CCopy as quote\u201D and new notes from a selection. Fields: {text}, {book}, {page}, {chapter}, {link}, {comment}, {color}, {date}. Empty \u2014 the default.",
+  "\u0424\u043E\u0440\u043C\u0430\u0442 \u0446\u0438\u0442\u0430\u0442\u044B \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438": "Quote format in the book note",
+  "\u041A\u0430\u043A \u0446\u0438\u0442\u0430\u0442\u0430 \u0437\u0430\u043F\u0438\u0441\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u0446\u0432\u0435\u0442\u043E\u0432. \u0422\u0435 \u0436\u0435 \u043F\u043E\u043B\u044F. \u041F\u0443\u0441\u0442\u043E \u2014 \u0432\u0441\u0442\u0440\u043E\u0435\u043D\u043D\u044B\u0439 \u0432\u0438\u0434: \xAB> \u0442\u0435\u043A\u0441\u0442 *(\u0441\u0442\u0440. N)* \u21AA \u0441\u0441\u044B\u043B\u043A\u0430\xBB. \u0427\u0442\u043E\u0431\u044B \u043D\u043E\u0432\u044B\u0439 \u0446\u0432\u0435\u0442 \u0438 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u043E\u0431\u043D\u043E\u0432\u043B\u044F\u043B\u0438 \u0446\u0438\u0442\u0430\u0442\u0443 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435, \u043D\u0430\u0447\u0438\u043D\u0430\u0439\u0442\u0435 \u0444\u043E\u0440\u043C\u0430\u0442 \u0441 \xAB>\xBB.": "How a quote is written into the book note and the colour notes. The same fields. Empty \u2014 the built-in look: \u201C> text *(p. N)* \u21AA link\u201D. For a new colour or comment to update the quote in the note, start the format with \u201C>\u201D.",
+  "\u0412\u0438\u0434 \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044F \u0433\u043B\u0430\u0432\u044B": "Chapter title style",
+  "\u0416\u0438\u0440\u043D\u044B\u043C, \u043A\u0430\u043A \u0440\u0430\u043D\u044C\u0448\u0435, \u0438\u043B\u0438 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u043C \u2014 \u0442\u043E\u0433\u0434\u0430 \u0433\u043B\u0430\u0432\u044B \u0432\u0438\u0434\u043D\u044B \u0432 \xAB\u0421\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0435\xBB \u0438 \u043D\u0430 \u043D\u0438\u0445 \u043C\u043E\u0436\u043D\u043E \u0441\u043E\u0441\u043B\u0430\u0442\u044C\u0441\u044F.": "In bold, as before, or as a real heading \u2014 then chapters show in the Outline and can be linked to.",
+  "\u0416\u0438\u0440\u043D\u044B\u043C": "Bold",
+  "\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A ##": "Heading ##",
+  "\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A ###": "Heading ###",
+  "\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A ####": "Heading ####",
+  "\u041F\u043E\u0434\u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043F\u043E \u0446\u0432\u0435\u0442\u0430\u043C": "Sub-headings by colour",
+  "\u0412\u043D\u0443\u0442\u0440\u0438 \u0433\u043B\u0430\u0432\u044B \u0446\u0438\u0442\u0430\u0442\u044B \u0440\u0430\u0441\u043A\u043B\u0430\u0434\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u043F\u043E \u0446\u0432\u0435\u0442\u0443 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F: \xAB\u0416\u0451\u043B\u0442\u044B\u0439\xBB, \xAB\u0417\u0435\u043B\u0451\u043D\u044B\u0439\xBB\u2026": "Within a chapter, quotes are grouped by highlight colour: \u201CYellow\u201D, \u201CGreen\u201D\u2026",
+  "\u041F\u043E\u0441\u043B\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0446\u0438\u0442\u0430\u0442 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438": "After quotes are added to the book note",
+  "\u041A\u043E\u0433\u0434\u0430 \u0446\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B \u0432\u0440\u0443\u0447\u043D\u0443\u044E. \u0415\u0441\u043B\u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u0443\u0436\u0435 \u043E\u0442\u043A\u0440\u044B\u0442\u0430 \u0438\u043B\u0438 \u0446\u0438\u0442\u0430\u0442\u044B \u0438\u0434\u0443\u0442 \u0442\u0443\u0434\u0430 \u0441\u0430\u043C\u0438 \u2014 \u043D\u0435 \u0441\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u0435\u0442.": "When quotes are added by hand. If the note is already open or quotes go there automatically, nothing is asked.",
+  "\u0421\u043F\u0440\u043E\u0441\u0438\u0442\u044C, \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u043B\u0438": "Ask whether to open it",
+  "\u0421\u0440\u0430\u0437\u0443 \u043E\u0442\u043A\u0440\u044B\u0442\u044C": "Open it right away",
+  "\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0434\u0435\u043B\u0430\u0442\u044C": "Do nothing",
+  "\u041F\u043E\u0447\u0442\u0430": "E-mail",
+  "\u0415\u0441\u043B\u0438 \u0442\u0435\u043B\u0435\u0433\u0440\u0430\u043C\u0430 \u043D\u0435\u0442: ceo@eltonlabs.org": "No Telegram? ceo@eltonlabs.org",
+  "\u041D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043F\u0438\u0441\u044C\u043C\u043E": "Write an e-mail",
+  "\u0412 \u0430\u0440\u0445\u0438\u0432\u0435 \u043D\u0435\u0442 \u0444\u0430\u0439\u043B\u0430 .fb2.": "There is no .fb2 file in the archive.",
+  "\u041D\u0435 \u043F\u043E\u0434\u043E\u0448\u043B\u0438 ({0}): {1}. \u041F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442\u0441\u044F PDF, EPUB, FB2 \u0438 FB2 \u0432 ZIP.": "Not accepted ({0}): {1}. Supported: PDF, EPUB, FB2 and FB2 in a ZIP.",
+  "\u0414\u0432\u0430 \u043F\u0430\u043B\u044C\u0446\u0430 \u2014 \u043C\u0430\u0441\u0448\u0442\u0430\u0431 \xB7 \u0442\u0430\u043F \u2014 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C \xB7 \u0444\u043E\u043D \u0438\u043B\u0438 \u2715 \u2014 \u0437\u0430\u043A\u0440\u044B\u0442\u044C": "Two fingers \u2014 zoom \xB7 tap \u2014 enlarge \xB7 backdrop or \u2715 \u2014 close",
+  "\u041A\u043E\u043B\u0451\u0441\u0438\u043A\u043E \u2014 \u043C\u0430\u0441\u0448\u0442\u0430\u0431 \xB7 \u043A\u043B\u0438\u043A \u2014 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C \xB7 \u0444\u043E\u043D, \u2715 \u0438\u043B\u0438 Esc \u2014 \u0437\u0430\u043A\u0440\u044B\u0442\u044C": "Wheel \u2014 zoom \xB7 click \u2014 enlarge \xB7 backdrop, \u2715 or Esc \u2014 close",
+  "\u041C\u044B\u0441\u043B\u044C \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0435\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435? \u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u203A \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u2014 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u043F\u0435\u0440\u0435\u0439\u0434\u0451\u0442 \u0442\u0443\u0434\u0430 \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F \u043E\u0434\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439.": "Does the thought go on to the next page? Press \u203A in the bar \u2014 the selection carries over and is saved as one quote.",
+  "\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u043E\u0437\u0432\u0443\u0447\u043A\u0443": "Resume reading aloud",
+  "\u041F\u0430\u0443\u0437\u0430": "Pause",
+  "\u041A\u043D\u0438\u0433\u0438, \u0433\u0434\u0435 \u0432\u0435\u0441\u044C \u0442\u0435\u043A\u0441\u0442 \u0448\u0451\u043B \u043E\u0434\u043D\u0438\u043C \u0441\u043F\u043B\u043E\u0448\u043D\u044B\u043C \u0430\u0431\u0437\u0430\u0446\u0435\u043C, \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u0441 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C\u0438 \u0430\u0431\u0437\u0430\u0446\u0430\u043C\u0438 \u0438 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430\u043C\u0438; \u0441\u0434\u0435\u043B\u0430\u043D\u043D\u044B\u0435 \u0440\u0430\u043D\u044C\u0448\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F \u043D\u0430 \u043C\u0435\u0441\u0442\u0435": "Books whose whole text came out as one solid paragraph now open with real paragraphs and headings; highlights made before stay where they were",
+  "\u041A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0440\u043E\u0432\u043D\u043E \u043D\u0430 \u0442\u043E\u0439 \u0441\u0442\u0440\u043E\u043A\u0435, \u0433\u0434\u0435 \u0432\u044B \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0438\u0441\u044C, \u2014 \u0431\u0435\u0437 \u043F\u0435\u0440\u0435\u0441\u043A\u043E\u043A\u0430 \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0443\u044E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443 \u0438\u043B\u0438 \u0433\u043B\u0430\u0432\u0443": "A book opens on the very line where you stopped \u2014 no more jumping to the next page or chapter",
+  "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u0432 \u0434\u043B\u0438\u043D\u043D\u043E\u043C \u0430\u0431\u0437\u0430\u0446\u0435, \u043D\u0430\u0447\u0430\u0442\u043E\u043C \u043D\u0430 \u043F\u0440\u043E\u0448\u043B\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435, \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0441\u0431\u0440\u0430\u0441\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0438 \u043D\u0435 \u0440\u0430\u0437\u0434\u0443\u0432\u0430\u0435\u0442\u0441\u044F \u0434\u043E \u0442\u044B\u0441\u044F\u0447 \u0437\u043D\u0430\u043A\u043E\u0432": "Selecting inside a long paragraph that began on the previous page no longer drops the selection or blows it up to thousands of characters",
+  "\xAB\u203A\xBB \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0442\u0435\u043F\u0435\u0440\u044C \u0438 \u043D\u0430 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435: \u043C\u044B\u0441\u043B\u044C, \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u0443\u0445\u043E\u0434\u0438\u0442 \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0443\u044E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443, \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u043E\u0434\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439": "The \u201C\u203A\u201D in the selection bar now works on desktop too: a thought that runs onto the next page is saved as one quote",
+  "\u0421\u0432\u043E\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u043F\u0440\u044F\u043C\u043E \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435: \xAB\u22EF\xBB \u2192 \xAB\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026\xBB \u2014 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0438\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430, \u0441 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u0438\u043B\u0438 \u043F\u043E \u0441\u0441\u044B\u043B\u043A\u0435": "Your own cover right in the library: \u201C\u22EF\u201D \u2192 \u201CChange cover\u2026\u201D \u2014 an image from the vault, from the device or from a link",
+  "\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0432 \u043E\u043A\u043D\u0435 \u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440\u0430 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0432\u0430\u044E\u0442\u0441\u044F \u043A\u043E\u043B\u0451\u0441\u0438\u043A\u043E\u043C \u0438 \u0434\u0432\u0443\u043C\u044F \u043F\u0430\u043B\u044C\u0446\u0430\u043C\u0438, \u0438\u0445 \u043C\u043E\u0436\u043D\u043E \u0434\u0432\u0438\u0433\u0430\u0442\u044C \u0438 \u0440\u0430\u0441\u0441\u043C\u0430\u0442\u0440\u0438\u0432\u0430\u0442\u044C \u043F\u043E \u0447\u0430\u0441\u0442\u044F\u043C": "Pictures in the viewer zoom with the wheel or two fingers and can be moved around to look at every part",
+  "\u041E\u0437\u0432\u0443\u0447\u043A\u0443 \u043C\u043E\u0436\u043D\u043E \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u043D\u0430 \u043F\u0430\u0443\u0437\u0443 \u0438 \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u0441 \u0442\u043E\u0433\u043E \u0436\u0435 \u0441\u043B\u043E\u0432\u0430; \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0430 \u2014 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E\u0439 \u043A\u043D\u043E\u043F\u043A\u043E\u0439 \u25A0": "Reading aloud can be paused and resumed from the same word; stopping is its own \u25A0 button",
+  "FB2: \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0432\u043D\u0443\u0442\u0440\u0438 \u0442\u0435\u043A\u0441\u0442\u0430 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435; .fbz \u0438 .fb2.zip \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u044E\u0442\u0441\u044F, \u0430 \xAB\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043A\u043D\u0438\u0433\u0443\xBB \u0441\u0430\u043C \u0440\u0430\u0441\u043F\u0430\u043A\u043E\u0432\u044B\u0432\u0430\u0435\u0442 \u0430\u0440\u0445\u0438\u0432": "FB2: pictures inside the text are shown; .fbz and .fb2.zip open, and \u201CAdd book\u201D unpacks the archive by itself",
+  "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438, \u0436\u0430\u043D\u0440\u044B, \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0438 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441, \u043F\u0440\u0438\u0448\u0435\u0434\u0448\u0438\u0435 \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u0435\u0439 \u0441 \u0434\u0440\u0443\u0433\u043E\u0433\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430, \u0432\u0438\u0434\u043D\u044B \u0441\u0440\u0430\u0437\u0443, \u0431\u0435\u0437 \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A\u0430": "Settings, genres, highlights and progress synced from another device show up at once, without a restart",
+  "\u0421\u0432\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0446\u0438\u0442\u0430\u0442\u044B \u0434\u043B\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u0438 \u043D\u043E\u0432\u044B\u0435 \u043F\u043E\u043B\u044F {chapter}, {color}, {date}": "Your own quote format for the book note, and new fields {chapter}, {color}, {date}",
+  "\u0413\u043B\u0430\u0432\u0430 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u2014 \u0436\u0438\u0440\u043D\u044B\u043C \u0438\u043B\u0438 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u043C, \u043F\u043E \u0436\u0435\u043B\u0430\u043D\u0438\u044E \u043F\u043E\u0434\u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043F\u043E \u0446\u0432\u0435\u0442\u0430\u043C; \u0433\u043B\u0430\u0432\u0430 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u043F\u043E\u0432\u0442\u043E\u0440\u044F\u0435\u0442\u0441\u044F \u043D\u0430\u0434 \u043A\u0430\u0436\u0434\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439": "The chapter in the book note \u2014 in bold or as a real heading, with optional sub-headings by colour; the chapter is no longer repeated above every quote",
+  "\u041E\u043A\u043D\u043E \xAB\u0426\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B\xBB \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043A\u043B\u044E\u0447\u0438\u0442\u044C, \u0438 \u043E\u043D\u043E \u043D\u0435 \u043F\u043E\u044F\u0432\u043B\u044F\u0435\u0442\u0441\u044F, \u0435\u0441\u043B\u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u0443\u0436\u0435 \u043E\u0442\u043A\u0440\u044B\u0442\u0430 \u0438\u043B\u0438 \u0446\u0438\u0442\u0430\u0442\u044B \u0438\u0434\u0443\u0442 \u0442\u0443\u0434\u0430 \u0441\u0430\u043C\u0438": "The \u201CQuotes added\u201D window can be turned off, and it does not appear when the note is already open or quotes go there automatically",
+  "\u041F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D\u043D\u044B\u0439 \u0438\u043B\u0438 \u043D\u0435\u0434\u043E\u043A\u0430\u0447\u0430\u043D\u043D\u044B\u0439 EPUB \u2014 \u043F\u043E\u043D\u044F\u0442\u043D\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0432\u043C\u0435\u0441\u0442\u043E \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0439 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438": "A damaged or half-downloaded EPUB gets a clear message instead of endless loading",
+  "\u041F\u043E\u0447\u0442\u0430 \u0434\u043B\u044F \u0441\u0432\u044F\u0437\u0438 \u2014 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445, \u0432\u043A\u043B\u0430\u0434\u043A\u0430 \xAB\u041E \u043F\u043B\u0430\u0433\u0438\u043D\u0435\xBB": "An e-mail address for feedback \u2014 in the settings, \u201CAbout\u201D tab",
+  "\u0421\u0432\u043E\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430": "Your own cover",
+  "\u0418\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430, \u0441 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0430 \u0438\u043B\u0438 \u043F\u043E \u0441\u0441\u044B\u043B\u043A\u0435.": "From the vault, the phone or a link.",
+  "\u041D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0435 \u0430\u0431\u0437\u0430\u0446\u044B": "Real paragraphs",
+  "\u0421\u043A\u043B\u0435\u0435\u043D\u043D\u044B\u0435 \u043A\u043D\u0438\u0433\u0438 \u0440\u0430\u0437\u043B\u043E\u0436\u0435\u043D\u044B \u043F\u043E \u0430\u0431\u0437\u0430\u0446\u0430\u043C \u0438 \u0433\u043B\u0430\u0432\u0430\u043C.": "Glued-together books split into paragraphs and chapters.",
+  "\u0422\u043E\u0447\u043D\u043E \u043D\u0430 \u043C\u0435\u0441\u0442\u0435": "Right where you were",
+  "\u041A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u0442\u043E\u0439 \u0436\u0435 \u0441\u0442\u0440\u043E\u043A\u0435.": "The book opens on the same line.",
+  "\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u043A\u0440\u0443\u043F\u043D\u043E": "Zoom into pictures",
+  "\u041A\u043E\u043B\u0451\u0441\u0438\u043A\u043E \u0438 \u0434\u0432\u0430 \u043F\u0430\u043B\u044C\u0446\u0430 \u2014 \u043C\u0430\u0441\u0448\u0442\u0430\u0431.": "The wheel and two fingers zoom.",
+  "\u041F\u0430\u0443\u0437\u0430 \u0432 \u043E\u0437\u0432\u0443\u0447\u043A\u0435": "Pause reading aloud",
+  "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435\u0441\u044C \u0438 \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u0435 \u0441 \u0442\u043E\u0433\u043E \u0436\u0435 \u0441\u043B\u043E\u0432\u0430.": "Stop and go on from the same word.",
+  "\u0421\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u044F": "Sync",
+  "\u0418\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F \u0441 \u0434\u0440\u0443\u0433\u043E\u0433\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u2014 \u0441\u0440\u0430\u0437\u0443.": "Changes from another device \u2014 at once.",
+  "\u0426\u0438\u0442\u0430\u0442\u044B \u043F\u043E-\u0441\u0432\u043E\u0435\u043C\u0443": "Quotes your way",
+  "\u0421\u0432\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442, \u0433\u043B\u0430\u0432\u044B \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430\u043C\u0438, \u0446\u0432\u0435\u0442\u0430.": "Your format, chapters as headings, colours."
+});
+Object.assign(__erZH, {
+  "\u0424\u0430\u0439\u043B \u043A\u043D\u0438\u0433\u0438 \u043F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D \u0438\u043B\u0438 \u043D\u0435\u0434\u043E\u043A\u0430\u0447\u0430\u043D: \u043E\u043D \u043D\u0435 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043A\u0430\u043A EPUB.": "\u4E66\u7C4D\u6587\u4EF6\u5DF2\u635F\u574F\u6216\u672A\u4E0B\u8F7D\u5B8C\u6574\uFF1A\u65E0\u6CD5\u4F5C\u4E3A EPUB \u6253\u5F00\u3002",
+  "\u041E\u0431\u043B\u043E\u0436\u043A\u0430: {0}": "\u5C01\u9762\uFF1A{0}",
+  "\u0417\u0430\u043F\u0438\u0448\u0435\u0442\u0441\u044F \u0432 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u043E cover \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \xAB{0}\xBB.": "\u5C06\u5199\u5165\u7B14\u8BB0\u201C{0}\u201D\u7684 cover \u5C5E\u6027\u3002",
+  "\u0423 \u043A\u043D\u0438\u0433\u0438 \u043D\u0435\u0442 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u2014 \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0437\u0430\u043F\u043E\u043C\u043D\u0438\u0442\u0441\u044F \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u0447\u0438\u0442\u0430\u043B\u043A\u0438.": "\u8FD9\u672C\u4E66\u6CA1\u6709\u7B14\u8BB0\u2014\u2014\u5C01\u9762\u5C06\u4FDD\u5B58\u5728\u9605\u8BFB\u5668\u8BBE\u7F6E\u4E2D\u3002",
+  "\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0438\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430": "\u4ED3\u5E93\u4E2D\u7684\u56FE\u7247",
+  "\u0412\u044B\u0431\u0440\u0430\u0442\u044C\u2026": "\u9009\u62E9\u2026",
+  "\u0412 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0435 \u043D\u0435\u0442 \u043A\u0430\u0440\u0442\u0438\u043D\u043E\u043A": "\u4ED3\u5E93\u4E2D\u6CA1\u6709\u56FE\u7247",
+  "\u0424\u0430\u0439\u043B \u0441 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430": "\u8BBE\u5907\u4E0A\u7684\u6587\u4EF6",
+  "\u0421\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F \u0440\u044F\u0434\u043E\u043C \u0441 \u043A\u043D\u0438\u0433\u043E\u0439.": "\u5C06\u4FDD\u5B58\u5728\u4E66\u7C4D\u65C1\u8FB9\u3002",
+  "\u0417\u0430\u0433\u0440\u0443\u0437\u0438\u0442\u044C\u2026": "\u4E0A\u4F20\u2026",
+  "\u041F\u043E \u0441\u0441\u044B\u043B\u043A\u0435": "\u901A\u8FC7\u94FE\u63A5",
+  "\u041D\u0443\u0436\u043D\u0430 \u0441\u0441\u044B\u043B\u043A\u0430, \u043D\u0430\u0447\u0438\u043D\u0430\u044E\u0449\u0430\u044F\u0441\u044F \u0441 http": "\u9700\u8981\u4EE5 http \u5F00\u5934\u7684\u94FE\u63A5",
+  "\u0412\u0435\u0440\u043D\u0443\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443 \u0438\u0437 \u043A\u043D\u0438\u0433\u0438": "\u6062\u590D\u4E66\u4E2D\u81EA\u5E26\u7684\u5C01\u9762",
+  "\u0412\u0435\u0440\u043D\u0443\u0442\u044C": "\u6062\u590D",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u044C \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0443": "\u65E0\u6CD5\u4FDD\u5B58\u56FE\u7247",
+  "\u041E\u0431\u043B\u043E\u0436\u043A\u0430 \u0438\u0437 \u043A\u043D\u0438\u0433\u0438": "\u5DF2\u6062\u590D\u4E66\u4E2D\u81EA\u5E26\u7684\u5C01\u9762",
+  "\u041E\u0431\u043B\u043E\u0436\u043A\u0430 \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0430": "\u5C01\u9762\u5DF2\u66F4\u65B0",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443": "\u65E0\u6CD5\u66F4\u6362\u5C01\u9762",
+  "\u0412 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430\u0445 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \xAB{0}\xBB \u043E\u0448\u0438\u0431\u043A\u0430, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u0435\u043D\u0430 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u0447\u0438\u0442\u0430\u043B\u043A\u0438. \u041F\u043E\u043F\u0440\u0430\u0432\u044C\u0442\u0435 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430 (\u043E\u0431\u044B\u0447\u043D\u043E \u2014 \u0442\u0435\u043A\u0441\u0442 \u0441 \u0434\u0432\u043E\u0435\u0442\u043E\u0447\u0438\u0435\u043C \u0431\u0435\u0437 \u043A\u0430\u0432\u044B\u0447\u0435\u043A).": "\u7B14\u8BB0\u201C{0}\u201D\u7684\u5C5E\u6027\u6709\u9519\u8BEF\uFF0C\u56E0\u6B64\u5C01\u9762\u5DF2\u4FDD\u5B58\u5728\u9605\u8BFB\u5668\u8BBE\u7F6E\u4E2D\u3002\u8BF7\u4FEE\u6B63\u5C5E\u6027\uFF08\u901A\u5E38\u662F\u542B\u5192\u53F7\u4F46\u6CA1\u6709\u5F15\u53F7\u7684\u6587\u672C\uFF09\u3002",
+  "\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0434\u043B\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0438\u2026": "\u5C01\u9762\u56FE\u7247\u2026",
+  "\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026": "\u66F4\u6362\u5C01\u9762\u2026",
+  "\u0411\u0435\u0437 \u0446\u0432\u0435\u0442\u0430": "\u65E0\u989C\u8272",
+  "\u0411\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0441\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u0442\u044C": "\u4E0D\u518D\u8BE2\u95EE",
+  "\u0414\u043B\u044F \xAB\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u0430\u043A \u0446\u0438\u0442\u0430\u0442\u0443\xBB \u0438 \u043D\u043E\u0432\u044B\u0445 \u0437\u0430\u043C\u0435\u0442\u043E\u043A \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F. \u041F\u043E\u043B\u044F: {text}, {book}, {page}, {chapter}, {link}, {comment}, {color}, {date}. \u041F\u0443\u0441\u0442\u043E \u2014 \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E.": "\u7528\u4E8E\u201C\u590D\u5236\u4E3A\u5F15\u6587\u201D\u548C\u7531\u9009\u533A\u65B0\u5EFA\u7684\u7B14\u8BB0\u3002\u5B57\u6BB5\uFF1A{text}\u3001{book}\u3001{page}\u3001{chapter}\u3001{link}\u3001{comment}\u3001{color}\u3001{date}\u3002\u7559\u7A7A\u5219\u4F7F\u7528\u9ED8\u8BA4\u683C\u5F0F\u3002",
+  "\u0424\u043E\u0440\u043C\u0430\u0442 \u0446\u0438\u0442\u0430\u0442\u044B \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438": "\u4E66\u7C4D\u7B14\u8BB0\u4E2D\u7684\u5F15\u6587\u683C\u5F0F",
+  "\u041A\u0430\u043A \u0446\u0438\u0442\u0430\u0442\u0430 \u0437\u0430\u043F\u0438\u0441\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u0446\u0432\u0435\u0442\u043E\u0432. \u0422\u0435 \u0436\u0435 \u043F\u043E\u043B\u044F. \u041F\u0443\u0441\u0442\u043E \u2014 \u0432\u0441\u0442\u0440\u043E\u0435\u043D\u043D\u044B\u0439 \u0432\u0438\u0434: \xAB> \u0442\u0435\u043A\u0441\u0442 *(\u0441\u0442\u0440. N)* \u21AA \u0441\u0441\u044B\u043B\u043A\u0430\xBB. \u0427\u0442\u043E\u0431\u044B \u043D\u043E\u0432\u044B\u0439 \u0446\u0432\u0435\u0442 \u0438 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u043E\u0431\u043D\u043E\u0432\u043B\u044F\u043B\u0438 \u0446\u0438\u0442\u0430\u0442\u0443 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435, \u043D\u0430\u0447\u0438\u043D\u0430\u0439\u0442\u0435 \u0444\u043E\u0440\u043C\u0430\u0442 \u0441 \xAB>\xBB.": "\u5F15\u6587\u5199\u5165\u4E66\u7C4D\u7B14\u8BB0\u548C\u989C\u8272\u7B14\u8BB0\u7684\u683C\u5F0F\u3002\u5B57\u6BB5\u76F8\u540C\u3002\u7559\u7A7A\u5219\u4F7F\u7528\u5185\u7F6E\u6837\u5F0F\uFF1A\u201C> \u6587\u672C *(\u7B2C N \u9875)* \u21AA \u94FE\u63A5\u201D\u3002\u82E5\u5E0C\u671B\u66F4\u6539\u989C\u8272\u6216\u8BC4\u8BBA\u65F6\u540C\u6B65\u66F4\u65B0\u7B14\u8BB0\u4E2D\u7684\u5F15\u6587\uFF0C\u8BF7\u4EE5\u201C>\u201D\u5F00\u5934\u3002",
+  "\u0412\u0438\u0434 \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044F \u0433\u043B\u0430\u0432\u044B": "\u7AE0\u8282\u6807\u9898\u6837\u5F0F",
+  "\u0416\u0438\u0440\u043D\u044B\u043C, \u043A\u0430\u043A \u0440\u0430\u043D\u044C\u0448\u0435, \u0438\u043B\u0438 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u043C \u2014 \u0442\u043E\u0433\u0434\u0430 \u0433\u043B\u0430\u0432\u044B \u0432\u0438\u0434\u043D\u044B \u0432 \xAB\u0421\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0435\xBB \u0438 \u043D\u0430 \u043D\u0438\u0445 \u043C\u043E\u0436\u043D\u043E \u0441\u043E\u0441\u043B\u0430\u0442\u044C\u0441\u044F.": "\u50CF\u4EE5\u524D\u4E00\u6837\u7528\u7C97\u4F53\uFF0C\u6216\u7528\u771F\u6B63\u7684\u6807\u9898\u2014\u2014\u8FD9\u6837\u7AE0\u8282\u4F1A\u51FA\u73B0\u5728\u201C\u5927\u7EB2\u201D\u4E2D\uFF0C\u5E76\u53EF\u88AB\u94FE\u63A5\u3002",
+  "\u0416\u0438\u0440\u043D\u044B\u043C": "\u7C97\u4F53",
+  "\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A ##": "\u6807\u9898 ##",
+  "\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A ###": "\u6807\u9898 ###",
+  "\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A ####": "\u6807\u9898 ####",
+  "\u041F\u043E\u0434\u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043F\u043E \u0446\u0432\u0435\u0442\u0430\u043C": "\u6309\u989C\u8272\u5206\u5C0F\u6807\u9898",
+  "\u0412\u043D\u0443\u0442\u0440\u0438 \u0433\u043B\u0430\u0432\u044B \u0446\u0438\u0442\u0430\u0442\u044B \u0440\u0430\u0441\u043A\u043B\u0430\u0434\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u043F\u043E \u0446\u0432\u0435\u0442\u0443 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F: \xAB\u0416\u0451\u043B\u0442\u044B\u0439\xBB, \xAB\u0417\u0435\u043B\u0451\u043D\u044B\u0439\xBB\u2026": "\u5728\u6BCF\u7AE0\u5185\u6309\u9AD8\u4EAE\u989C\u8272\u5F52\u7C7B\u5F15\u6587\uFF1A\u201C\u9EC4\u8272\u201D\u3001\u201C\u7EFF\u8272\u201D\u2026",
+  "\u041F\u043E\u0441\u043B\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0446\u0438\u0442\u0430\u0442 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438": "\u5411\u4E66\u7C4D\u7B14\u8BB0\u6DFB\u52A0\u5F15\u6587\u540E",
+  "\u041A\u043E\u0433\u0434\u0430 \u0446\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B \u0432\u0440\u0443\u0447\u043D\u0443\u044E. \u0415\u0441\u043B\u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u0443\u0436\u0435 \u043E\u0442\u043A\u0440\u044B\u0442\u0430 \u0438\u043B\u0438 \u0446\u0438\u0442\u0430\u0442\u044B \u0438\u0434\u0443\u0442 \u0442\u0443\u0434\u0430 \u0441\u0430\u043C\u0438 \u2014 \u043D\u0435 \u0441\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u0435\u0442.": "\u624B\u52A8\u6DFB\u52A0\u5F15\u6587\u65F6\u9002\u7528\u3002\u82E5\u7B14\u8BB0\u5DF2\u6253\u5F00\u6216\u5F15\u6587\u81EA\u52A8\u5199\u5165\uFF0C\u5219\u4E0D\u4F1A\u8BE2\u95EE\u3002",
+  "\u0421\u043F\u0440\u043E\u0441\u0438\u0442\u044C, \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u043B\u0438": "\u8BE2\u95EE\u662F\u5426\u6253\u5F00",
+  "\u0421\u0440\u0430\u0437\u0443 \u043E\u0442\u043A\u0440\u044B\u0442\u044C": "\u7ACB\u5373\u6253\u5F00",
+  "\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0434\u0435\u043B\u0430\u0442\u044C": "\u4E0D\u505A\u4EFB\u4F55\u4E8B",
+  "\u041F\u043E\u0447\u0442\u0430": "\u90AE\u7BB1",
+  "\u0415\u0441\u043B\u0438 \u0442\u0435\u043B\u0435\u0433\u0440\u0430\u043C\u0430 \u043D\u0435\u0442: ceo@eltonlabs.org": "\u6CA1\u6709 Telegram\uFF1F\u8BF7\u5199\u4FE1\u81F3 ceo@eltonlabs.org",
+  "\u041D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043F\u0438\u0441\u044C\u043C\u043E": "\u53D1\u9001\u90AE\u4EF6",
+  "\u0412 \u0430\u0440\u0445\u0438\u0432\u0435 \u043D\u0435\u0442 \u0444\u0430\u0439\u043B\u0430 .fb2.": "\u538B\u7F29\u5305\u4E2D\u6CA1\u6709 .fb2 \u6587\u4EF6\u3002",
+  "\u041D\u0435 \u043F\u043E\u0434\u043E\u0448\u043B\u0438 ({0}): {1}. \u041F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442\u0441\u044F PDF, EPUB, FB2 \u0438 FB2 \u0432 ZIP.": "\u672A\u63A5\u53D7\uFF08{0}\uFF09\uFF1A{1}\u3002\u652F\u6301 PDF\u3001EPUB\u3001FB2 \u4EE5\u53CA ZIP \u4E2D\u7684 FB2\u3002",
+  "\u0414\u0432\u0430 \u043F\u0430\u043B\u044C\u0446\u0430 \u2014 \u043C\u0430\u0441\u0448\u0442\u0430\u0431 \xB7 \u0442\u0430\u043F \u2014 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C \xB7 \u0444\u043E\u043D \u0438\u043B\u0438 \u2715 \u2014 \u0437\u0430\u043A\u0440\u044B\u0442\u044C": "\u53CC\u6307\u7F29\u653E \xB7 \u8F7B\u70B9\u653E\u5927 \xB7 \u70B9\u80CC\u666F\u6216 \u2715 \u5173\u95ED",
+  "\u041A\u043E\u043B\u0451\u0441\u0438\u043A\u043E \u2014 \u043C\u0430\u0441\u0448\u0442\u0430\u0431 \xB7 \u043A\u043B\u0438\u043A \u2014 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C \xB7 \u0444\u043E\u043D, \u2715 \u0438\u043B\u0438 Esc \u2014 \u0437\u0430\u043A\u0440\u044B\u0442\u044C": "\u6EDA\u8F6E\u7F29\u653E \xB7 \u70B9\u51FB\u653E\u5927 \xB7 \u70B9\u80CC\u666F\u3001\u2715 \u6216 Esc \u5173\u95ED",
+  "\u041C\u044B\u0441\u043B\u044C \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0435\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435? \u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u203A \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u2014 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u043F\u0435\u0440\u0435\u0439\u0434\u0451\u0442 \u0442\u0443\u0434\u0430 \u0438 \u0441\u043E\u0445\u0440\u0430\u043D\u0438\u0442\u0441\u044F \u043E\u0434\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439.": "\u5185\u5BB9\u5EF6\u7EED\u5230\u4E0B\u4E00\u9875\uFF1F\u70B9\u51FB\u5DE5\u5177\u680F\u4E2D\u7684 \u203A\u2014\u2014\u9009\u533A\u4F1A\u5EF6\u7EED\u8FC7\u53BB\uFF0C\u5E76\u4FDD\u5B58\u4E3A\u4E00\u6761\u5F15\u6587\u3002",
+  "\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u043E\u0437\u0432\u0443\u0447\u043A\u0443": "\u7EE7\u7EED\u6717\u8BFB",
+  "\u041F\u0430\u0443\u0437\u0430": "\u6682\u505C",
+  "\u041A\u043D\u0438\u0433\u0438, \u0433\u0434\u0435 \u0432\u0435\u0441\u044C \u0442\u0435\u043A\u0441\u0442 \u0448\u0451\u043B \u043E\u0434\u043D\u0438\u043C \u0441\u043F\u043B\u043E\u0448\u043D\u044B\u043C \u0430\u0431\u0437\u0430\u0446\u0435\u043C, \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u0441 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C\u0438 \u0430\u0431\u0437\u0430\u0446\u0430\u043C\u0438 \u0438 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430\u043C\u0438; \u0441\u0434\u0435\u043B\u0430\u043D\u043D\u044B\u0435 \u0440\u0430\u043D\u044C\u0448\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F \u043D\u0430 \u043C\u0435\u0441\u0442\u0435": "\u6574\u672C\u6587\u5B57\u6324\u6210\u4E00\u4E2A\u6BB5\u843D\u7684\u4E66\uFF0C\u73B0\u5728\u80FD\u6309\u771F\u6B63\u7684\u6BB5\u843D\u548C\u6807\u9898\u6253\u5F00\uFF1B\u4E4B\u524D\u7684\u9AD8\u4EAE\u4ECD\u5728\u539F\u5904",
+  "\u041A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0440\u043E\u0432\u043D\u043E \u043D\u0430 \u0442\u043E\u0439 \u0441\u0442\u0440\u043E\u043A\u0435, \u0433\u0434\u0435 \u0432\u044B \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0438\u0441\u044C, \u2014 \u0431\u0435\u0437 \u043F\u0435\u0440\u0435\u0441\u043A\u043E\u043A\u0430 \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0443\u044E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443 \u0438\u043B\u0438 \u0433\u043B\u0430\u0432\u0443": "\u4E66\u4F1A\u5728\u4F60\u505C\u4E0B\u7684\u90A3\u4E00\u884C\u6253\u5F00\u2014\u2014\u4E0D\u518D\u8DF3\u5230\u4E0B\u4E00\u9875\u6216\u4E0B\u4E00\u7AE0",
+  "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u0432 \u0434\u043B\u0438\u043D\u043D\u043E\u043C \u0430\u0431\u0437\u0430\u0446\u0435, \u043D\u0430\u0447\u0430\u0442\u043E\u043C \u043D\u0430 \u043F\u0440\u043E\u0448\u043B\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435, \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0441\u0431\u0440\u0430\u0441\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0438 \u043D\u0435 \u0440\u0430\u0437\u0434\u0443\u0432\u0430\u0435\u0442\u0441\u044F \u0434\u043E \u0442\u044B\u0441\u044F\u0447 \u0437\u043D\u0430\u043A\u043E\u0432": "\u5728\u4E0A\u4E00\u9875\u5F00\u59CB\u7684\u957F\u6BB5\u843D\u4E2D\u9009\u62E9\u6587\u5B57\u65F6\uFF0C\u9009\u533A\u4E0D\u518D\u6D88\u5931\uFF0C\u4E5F\u4E0D\u4F1A\u81A8\u80C0\u6210\u6570\u5343\u4E2A\u5B57\u7B26",
+  "\xAB\u203A\xBB \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0442\u0435\u043F\u0435\u0440\u044C \u0438 \u043D\u0430 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435: \u043C\u044B\u0441\u043B\u044C, \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u0443\u0445\u043E\u0434\u0438\u0442 \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0443\u044E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443, \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u043E\u0434\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439": "\u9009\u533A\u5DE5\u5177\u680F\u4E2D\u7684\u201C\u203A\u201D\u73B0\u5728\u5728\u7535\u8111\u4E0A\u4E5F\u53EF\u7528\uFF1A\u5EF6\u7EED\u5230\u4E0B\u4E00\u9875\u7684\u5185\u5BB9\u4F1A\u4FDD\u5B58\u4E3A\u4E00\u6761\u5F15\u6587",
+  "\u0421\u0432\u043E\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u043F\u0440\u044F\u043C\u043E \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435: \xAB\u22EF\xBB \u2192 \xAB\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026\xBB \u2014 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0438\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430, \u0441 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u0438\u043B\u0438 \u043F\u043E \u0441\u0441\u044B\u043B\u043A\u0435": "\u5728\u4E66\u5E93\u4E2D\u76F4\u63A5\u66F4\u6362\u5C01\u9762\uFF1A\u201C\u22EF\u201D \u2192 \u201C\u66F4\u6362\u5C01\u9762\u2026\u201D\u2014\u2014\u53EF\u7528\u4ED3\u5E93\u4E2D\u7684\u56FE\u7247\u3001\u8BBE\u5907\u4E0A\u7684\u6587\u4EF6\u6216\u94FE\u63A5",
+  "\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0432 \u043E\u043A\u043D\u0435 \u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440\u0430 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0432\u0430\u044E\u0442\u0441\u044F \u043A\u043E\u043B\u0451\u0441\u0438\u043A\u043E\u043C \u0438 \u0434\u0432\u0443\u043C\u044F \u043F\u0430\u043B\u044C\u0446\u0430\u043C\u0438, \u0438\u0445 \u043C\u043E\u0436\u043D\u043E \u0434\u0432\u0438\u0433\u0430\u0442\u044C \u0438 \u0440\u0430\u0441\u0441\u043C\u0430\u0442\u0440\u0438\u0432\u0430\u0442\u044C \u043F\u043E \u0447\u0430\u0441\u0442\u044F\u043C": "\u67E5\u770B\u5668\u4E2D\u7684\u56FE\u7247\u53EF\u7528\u6EDA\u8F6E\u6216\u53CC\u6307\u7F29\u653E\uFF0C\u5E76\u53EF\u62D6\u52A8\u67E5\u770B\u5404\u4E2A\u90E8\u5206",
+  "\u041E\u0437\u0432\u0443\u0447\u043A\u0443 \u043C\u043E\u0436\u043D\u043E \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u043D\u0430 \u043F\u0430\u0443\u0437\u0443 \u0438 \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u0441 \u0442\u043E\u0433\u043E \u0436\u0435 \u0441\u043B\u043E\u0432\u0430; \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0430 \u2014 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E\u0439 \u043A\u043D\u043E\u043F\u043A\u043E\u0439 \u25A0": "\u6717\u8BFB\u53EF\u4EE5\u6682\u505C\uFF0C\u5E76\u4ECE\u540C\u4E00\u4E2A\u8BCD\u7EE7\u7EED\uFF1B\u505C\u6B62\u4E3A\u5355\u72EC\u7684 \u25A0 \u6309\u94AE",
+  "FB2: \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0432\u043D\u0443\u0442\u0440\u0438 \u0442\u0435\u043A\u0441\u0442\u0430 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435; .fbz \u0438 .fb2.zip \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u044E\u0442\u0441\u044F, \u0430 \xAB\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043A\u043D\u0438\u0433\u0443\xBB \u0441\u0430\u043C \u0440\u0430\u0441\u043F\u0430\u043A\u043E\u0432\u044B\u0432\u0430\u0435\u0442 \u0430\u0440\u0445\u0438\u0432": "FB2\uFF1A\u6B63\u6587\u4E2D\u7684\u56FE\u7247\u6B63\u5E38\u663E\u793A\uFF1B.fbz \u548C .fb2.zip \u53EF\u4EE5\u6253\u5F00\uFF0C\u201C\u6DFB\u52A0\u4E66\u7C4D\u201D\u4F1A\u81EA\u52A8\u89E3\u538B",
+  "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438, \u0436\u0430\u043D\u0440\u044B, \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0438 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441, \u043F\u0440\u0438\u0448\u0435\u0434\u0448\u0438\u0435 \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u0435\u0439 \u0441 \u0434\u0440\u0443\u0433\u043E\u0433\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430, \u0432\u0438\u0434\u043D\u044B \u0441\u0440\u0430\u0437\u0443, \u0431\u0435\u0437 \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A\u0430": "\u4ECE\u5176\u4ED6\u8BBE\u5907\u540C\u6B65\u6765\u7684\u8BBE\u7F6E\u3001\u7C7B\u578B\u3001\u9AD8\u4EAE\u548C\u8FDB\u5EA6\u4F1A\u7ACB\u5373\u751F\u6548\uFF0C\u65E0\u9700\u91CD\u542F",
+  "\u0421\u0432\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0446\u0438\u0442\u0430\u0442\u044B \u0434\u043B\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u0438 \u043D\u043E\u0432\u044B\u0435 \u043F\u043E\u043B\u044F {chapter}, {color}, {date}": "\u53EF\u4E3A\u4E66\u7C4D\u7B14\u8BB0\u8BBE\u7F6E\u81EA\u5DF1\u7684\u5F15\u6587\u683C\u5F0F\uFF0C\u5E76\u65B0\u589E\u5B57\u6BB5 {chapter}\u3001{color}\u3001{date}",
+  "\u0413\u043B\u0430\u0432\u0430 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u2014 \u0436\u0438\u0440\u043D\u044B\u043C \u0438\u043B\u0438 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u043C, \u043F\u043E \u0436\u0435\u043B\u0430\u043D\u0438\u044E \u043F\u043E\u0434\u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043F\u043E \u0446\u0432\u0435\u0442\u0430\u043C; \u0433\u043B\u0430\u0432\u0430 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u043F\u043E\u0432\u0442\u043E\u0440\u044F\u0435\u0442\u0441\u044F \u043D\u0430\u0434 \u043A\u0430\u0436\u0434\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439": "\u4E66\u7C4D\u7B14\u8BB0\u4E2D\u7684\u7AE0\u8282\u53EF\u7528\u7C97\u4F53\u6216\u771F\u6B63\u7684\u6807\u9898\uFF0C\u5E76\u53EF\u6309\u989C\u8272\u5206\u5C0F\u6807\u9898\uFF1B\u7AE0\u8282\u4E0D\u518D\u5728\u6BCF\u6761\u5F15\u6587\u4E0A\u65B9\u91CD\u590D",
+  "\u041E\u043A\u043D\u043E \xAB\u0426\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B\xBB \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043A\u043B\u044E\u0447\u0438\u0442\u044C, \u0438 \u043E\u043D\u043E \u043D\u0435 \u043F\u043E\u044F\u0432\u043B\u044F\u0435\u0442\u0441\u044F, \u0435\u0441\u043B\u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u0443\u0436\u0435 \u043E\u0442\u043A\u0440\u044B\u0442\u0430 \u0438\u043B\u0438 \u0446\u0438\u0442\u0430\u0442\u044B \u0438\u0434\u0443\u0442 \u0442\u0443\u0434\u0430 \u0441\u0430\u043C\u0438": "\u201C\u5F15\u6587\u5DF2\u6DFB\u52A0\u201D\u7A97\u53E3\u53EF\u4EE5\u5173\u95ED\uFF1B\u5F53\u7B14\u8BB0\u5DF2\u6253\u5F00\u6216\u5F15\u6587\u81EA\u52A8\u5199\u5165\u65F6\u4E5F\u4E0D\u4F1A\u51FA\u73B0",
+  "\u041F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D\u043D\u044B\u0439 \u0438\u043B\u0438 \u043D\u0435\u0434\u043E\u043A\u0430\u0447\u0430\u043D\u043D\u044B\u0439 EPUB \u2014 \u043F\u043E\u043D\u044F\u0442\u043D\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0432\u043C\u0435\u0441\u0442\u043E \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0439 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438": "\u635F\u574F\u6216\u672A\u4E0B\u8F7D\u5B8C\u6574\u7684 EPUB \u4F1A\u663E\u793A\u660E\u786E\u63D0\u793A\uFF0C\u800C\u4E0D\u662F\u65E0\u9650\u52A0\u8F7D",
+  "\u041F\u043E\u0447\u0442\u0430 \u0434\u043B\u044F \u0441\u0432\u044F\u0437\u0438 \u2014 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445, \u0432\u043A\u043B\u0430\u0434\u043A\u0430 \xAB\u041E \u043F\u043B\u0430\u0433\u0438\u043D\u0435\xBB": "\u8054\u7CFB\u90AE\u7BB1\u2014\u2014\u89C1\u8BBE\u7F6E\u7684\u201C\u5173\u4E8E\u201D\u9009\u9879\u5361",
+  "\u0421\u0432\u043E\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430": "\u81EA\u5B9A\u4E49\u5C01\u9762",
+  "\u0418\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430, \u0441 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0430 \u0438\u043B\u0438 \u043F\u043E \u0441\u0441\u044B\u043B\u043A\u0435.": "\u6765\u81EA\u4ED3\u5E93\u3001\u624B\u673A\u6216\u94FE\u63A5\u3002",
+  "\u041D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0435 \u0430\u0431\u0437\u0430\u0446\u044B": "\u771F\u6B63\u7684\u6BB5\u843D",
+  "\u0421\u043A\u043B\u0435\u0435\u043D\u043D\u044B\u0435 \u043A\u043D\u0438\u0433\u0438 \u0440\u0430\u0437\u043B\u043E\u0436\u0435\u043D\u044B \u043F\u043E \u0430\u0431\u0437\u0430\u0446\u0430\u043C \u0438 \u0433\u043B\u0430\u0432\u0430\u043C.": "\u6324\u5728\u4E00\u8D77\u7684\u4E66\u6309\u6BB5\u843D\u548C\u7AE0\u8282\u6392\u597D\u3002",
+  "\u0422\u043E\u0447\u043D\u043E \u043D\u0430 \u043C\u0435\u0441\u0442\u0435": "\u7CBE\u786E\u5B9A\u4F4D",
+  "\u041A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u0442\u043E\u0439 \u0436\u0435 \u0441\u0442\u0440\u043E\u043A\u0435.": "\u4E66\u5728\u540C\u4E00\u884C\u6253\u5F00\u3002",
+  "\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u043A\u0440\u0443\u043F\u043D\u043E": "\u653E\u5927\u56FE\u7247",
+  "\u041A\u043E\u043B\u0451\u0441\u0438\u043A\u043E \u0438 \u0434\u0432\u0430 \u043F\u0430\u043B\u044C\u0446\u0430 \u2014 \u043C\u0430\u0441\u0448\u0442\u0430\u0431.": "\u6EDA\u8F6E\u6216\u53CC\u6307\u5373\u53EF\u7F29\u653E\u3002",
+  "\u041F\u0430\u0443\u0437\u0430 \u0432 \u043E\u0437\u0432\u0443\u0447\u043A\u0435": "\u6717\u8BFB\u53EF\u6682\u505C",
+  "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435\u0441\u044C \u0438 \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u0435 \u0441 \u0442\u043E\u0433\u043E \u0436\u0435 \u0441\u043B\u043E\u0432\u0430.": "\u6682\u505C\u540E\u4ECE\u540C\u4E00\u4E2A\u8BCD\u7EE7\u7EED\u3002",
+  "\u0421\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u044F": "\u540C\u6B65",
+  "\u0418\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F \u0441 \u0434\u0440\u0443\u0433\u043E\u0433\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u2014 \u0441\u0440\u0430\u0437\u0443.": "\u5176\u4ED6\u8BBE\u5907\u4E0A\u7684\u66F4\u6539\u7ACB\u5373\u751F\u6548\u3002",
+  "\u0426\u0438\u0442\u0430\u0442\u044B \u043F\u043E-\u0441\u0432\u043E\u0435\u043C\u0443": "\u5F15\u6587\u968F\u5FC3\u8BBE",
+  "\u0421\u0432\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442, \u0433\u043B\u0430\u0432\u044B \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430\u043C\u0438, \u0446\u0432\u0435\u0442\u0430.": "\u81EA\u5B9A\u683C\u5F0F\u3001\u7AE0\u8282\u6807\u9898\u3001\u6309\u989C\u8272\u5206\u7EC4\u3002"
+});
+Object.assign(__erEN, {
+  "\u041F\u0430\u043F\u043A\u0438 \u0438 \u0441\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u043A\u0430": "Folders and sorting",
+  "\u041F\u043E\u043B\u043A\u0438, \u043F\u0435\u0440\u0435\u043D\u043E\u0441 \u043A\u043D\u0438\u0433 \u043F\u0435\u0440\u0435\u0442\u0430\u0441\u043A\u0438\u0432\u0430\u043D\u0438\u0435\u043C, \u043F\u043E\u0440\u044F\u0434\u043E\u043A.": "Shelves, drag-and-drop, your own order.",
+  "\u0427\u0438\u043F\u044B \u043D\u0430\u0434 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u043E\u0439 \u2014 \u044D\u0442\u043E \u043F\u0430\u043F\u043A\u0438 \u0432\u043D\u0443\u0442\u0440\u0438 \u043F\u0430\u043F\u043A\u0438 \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438. \xAB+ \u041F\u0430\u043F\u043A\u0430\xBB \u0441\u043E\u0437\u0434\u0430\u0451\u0442 \u043D\u043E\u0432\u0443\u044E \u043F\u043E\u043B\u043A\u0443, \u043A\u043D\u0438\u0433\u0443 \u043C\u043E\u0436\u043D\u043E \u043F\u0435\u0440\u0435\u0442\u0430\u0449\u0438\u0442\u044C \u043D\u0430 \u0447\u0438\u043F \u043C\u044B\u0448\u044C\u044E \u0438\u043B\u0438 \u0432\u044B\u0431\u0440\u0430\u0442\u044C \u0443 \u043D\u0435\u0451 \xAB\u22EF\xBB \u2192 \xAB\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0432 \u043F\u0430\u043F\u043A\u0443\u2026\xBB \u2014 \u0442\u0430\u043A \u0438 \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435.": "The chips above the library are folders inside your books folder. \u201C+ Folder\u201D makes a new shelf; drag a book onto a chip with the mouse, or use its \u201C\u22EF\u201D \u2192 \u201CMove to folder\u2026\u201D \u2014 that works on the phone too.",
+  "\u041A\u043D\u043E\u043F\u043A\u0430 \u21C5 \u0440\u044F\u0434\u043E\u043C \u0441 \u043F\u043E\u0438\u0441\u043A\u043E\u043C: \u043F\u043E \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0435\u043C\u0443 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u044E, \u043F\u043E \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044E, \u043F\u043E \u0434\u0430\u0442\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0438\u043B\u0438 \u043F\u043E \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441\u0443; \u0437\u0430\u043A\u0440\u0435\u043F\u043B\u0451\u043D\u043D\u044B\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432\u0441\u0435\u0433\u0434\u0430 \u043D\u0430\u0432\u0435\u0440\u0445\u0443. \u0422\u0430\u043C \u0436\u0435 \xAB\u041A\u043E\u043C\u043F\u0430\u043A\u0442\u043D\u0430\u044F \u0448\u0430\u043F\u043A\u0430\xBB \u0434\u043B\u044F \u0443\u0437\u043A\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438.": "The \u21C5 button next to search sorts by last opened, title, date added or progress; pinned books stay on top. \u201CCompact header\u201D for a narrow panel is there too.",
+  "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F, \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u043A\u043D\u0438\u0433\u0438 \u043F\u0435\u0440\u0435\u0435\u0437\u0436\u0430\u044E\u0442 \u0432\u043C\u0435\u0441\u0442\u0435 \u0441 \u043D\u0435\u0439.": "Highlights, progress and the book note move with the book.",
+  "\u0411\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0430 \u2192 \xAB+ \u041F\u0430\u043F\u043A\u0430\xBB, \u043A\u043D\u043E\u043F\u043A\u0430 \u21C5 \u0438 \xAB\u22EF\xBB \u0443 \u043A\u043D\u0438\u0433\u0438": "Library \u2192 \u201C+ Folder\u201D, the \u21C5 button and a book\u2019s \u201C\u22EF\u201D",
+  "\u041F\u0435\u0440\u0435\u043D\u0435\u0441\u043B\u0438 \u2014 \u043D\u0435 \u043F\u043E\u0442\u0435\u0440\u044F\u043B\u043E\u0441\u044C": "Moved, not lost",
+  "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043D\u0430\u0445\u043E\u0434\u044F\u0442 \u043A\u043D\u0438\u0433\u0443 \u0438 \u043F\u043E\u0441\u043B\u0435 \u043F\u0435\u0440\u0435\u043D\u043E\u0441\u0430 \u0432\u043D\u0435 Obsidian.": "Highlights find the book even after a move outside Obsidian.",
+  "\u0415\u0441\u043B\u0438 \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0442\u0438 \u043A\u043D\u0438\u0433\u0443 \u043F\u0440\u043E\u0432\u043E\u0434\u043D\u0438\u043A\u043E\u043C, Finder \u0438\u043B\u0438 \u043E\u0431\u043B\u0430\u043A\u043E\u043C, Obsidian \u0432\u0438\u0434\u0438\u0442 \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u0435 \u0438 \u043D\u043E\u0432\u044B\u0439 \u0444\u0430\u0439\u043B. \u0420\u0430\u043D\u044C\u0448\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F, \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043E\u0441\u0442\u0430\u0432\u0430\u043B\u0438\u0441\u044C \u043F\u043E\u0434 \u0441\u0442\u0430\u0440\u044B\u043C \u043F\u0443\u0442\u0451\u043C, \u0438 \u043A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u043B\u0430\u0441\u044C \u043A\u0430\u043A \u043D\u043E\u0432\u0430\u044F.": "Move a book with Explorer, Finder or a cloud drive and Obsidian sees a deletion and a new file. Highlights, progress and settings used to stay under the old path, and the book opened as a new one.",
+  "\u0422\u0435\u043F\u0435\u0440\u044C \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u043D\u0430\u0445\u043E\u0434\u0438\u0442 \u043A\u043D\u0438\u0433\u0443 \u0441 \u0442\u0435\u043C \u0436\u0435 \u0438\u043C\u0435\u043D\u0435\u043C, \u0443 \u043A\u043E\u0442\u043E\u0440\u043E\u0439 \u0435\u0449\u0451 \u043D\u0435\u0442 \u0441\u0432\u043E\u0438\u0445 \u0434\u0430\u043D\u043D\u044B\u0445, \u0438 \u043F\u0435\u0440\u0435\u043D\u043E\u0441\u0438\u0442 \u043D\u0430 \u043D\u0435\u0451 \u0432\u0441\u0451 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u043E\u0435: \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0441\u043D\u043E\u0432\u0430 \u0432\u0438\u0434\u043D\u044B \u0432 \u0442\u0435\u043A\u0441\u0442\u0435, \u043A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u043F\u0440\u0435\u0436\u043D\u0435\u043C \u043C\u0435\u0441\u0442\u0435.": "Now the reader finds the book with the same name that has no data of its own yet and moves everything over: highlights show in the text again, the book opens where you were.",
+  "\u0420\u0430\u0431\u043E\u0442\u0430\u0435\u0442 \u0441\u0430\u043C\u043E. \u0415\u0441\u043B\u0438 \u043A\u043D\u0438\u0433 \u0441 \u0442\u0430\u043A\u0438\u043C \u0438\u043C\u0435\u043D\u0435\u043C \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E, \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0442\u0440\u043E\u0433\u0430\u0435\u0442.": "It happens by itself. When several books share the name, the reader leaves them alone.",
+  "\u0421\u0430\u043C\u043E, \u0432\u043A\u043B\u044E\u0447\u0430\u0442\u044C \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043D\u0443\u0436\u043D\u043E": "Automatic, nothing to turn on",
+  "\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u043A\u043D\u0438\u0433\u0435": "Pages like a book",
+  "\xAB\u0441\u0442\u0440. 45 \u0438\u0437 210\xBB \u0432\u043D\u0438\u0437\u0443 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B.": "\u201Cp. 45 of 210\u201D at the bottom of the page.",
+  "\u0412\u043D\u0438\u0437\u0443 \u0432\u0438\u0434\u0435\u043D \u043D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B, \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u043C \u0438\u0437\u0434\u0430\u043D\u0438\u0438. \u0421\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u2014 \u043E\u043A\u043E\u043B\u043E 1800 \u0437\u043D\u0430\u043A\u043E\u0432, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043D\u043E\u043C\u0435\u0440 \u043D\u0435 \u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F \u043E\u0442 \u0448\u0440\u0438\u0444\u0442\u0430 \u0438 \u0440\u0430\u0437\u043C\u0435\u0440\u0430 \u043E\u043A\u043D\u0430 \u0438 \u0441\u043E\u0432\u043F\u0430\u0434\u0430\u0435\u0442 \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435 \u0438 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435.": "The page number shows at the bottom, like in a printed book. A page is about 1,800 characters, so the number does not change with the font or window size and matches on the phone and the computer.",
+  "\u0423 PDF \u2014 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0435 \u043D\u043E\u043C\u0435\u0440\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446 \u0444\u0430\u0439\u043B\u0430. \u0412\u044B\u043A\u043B\u044E\u0447\u0430\u0435\u0442\u0441\u044F \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445.": "PDFs show the file\u2019s real page numbers. It can be turned off in the settings.",
+  "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0427\u0442\u0435\u043D\u0438\u0435 \u2192 \xAB\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435\xBB": "Settings \u2192 Reading \u2192 \u201CPages like a printed book\u201D",
+  "\u0426\u0435\u043B\u044C \u0432 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445": "A goal in pages",
+  "\u0414\u043D\u0435\u0432\u043D\u0430\u044F \u0446\u0435\u043B\u044C \u2014 \u0432 \u043C\u0438\u043D\u0443\u0442\u0430\u0445 \u0438\u043B\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445.": "A daily goal in minutes or pages.",
+  "\u0426\u0435\u043B\u044C \u043D\u0430 \u0434\u0435\u043D\u044C \u043C\u043E\u0436\u043D\u043E \u0441\u0447\u0438\u0442\u0430\u0442\u044C \u0432 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445: \xAB20 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\xBB \u0432\u043C\u0435\u0441\u0442\u043E \xAB30 \u043C\u0438\u043D\u0443\u0442\xBB. \u0417\u0430\u0441\u0447\u0438\u0442\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u043D\u044B\u0435 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u2014 \u043F\u0440\u044B\u0436\u043E\u043A \u0447\u0435\u0440\u0435\u0437 \u043F\u043E\u043B\u043A\u043D\u0438\u0433\u0438 \u043D\u0435 \u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044F.": "The daily goal can count pages: \u201C20 pages\u201D instead of \u201C30 minutes\u201D. Only pages you read count \u2014 jumping half the book does not.",
+  "\u0412 \u0448\u0430\u043F\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u2014 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446 \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u043E \u0441\u0435\u0433\u043E\u0434\u043D\u044F, \u043F\u043E\u043B\u043E\u0441\u043A\u0430 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442, \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043E\u0441\u0442\u0430\u043B\u043E\u0441\u044C \u0434\u043E \u0446\u0435\u043B\u0438.": "The book\u2019s header shows today\u2019s pages, and the bar shows what is left to the goal.",
+  "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0427\u0442\u0435\u043D\u0438\u0435 \u2192 \xAB\u0426\u0435\u043B\u044C \u0441\u0447\u0438\u0442\u0430\u0442\u044C\xBB": "Settings \u2192 Reading \u2192 \u201CCount the goal in\u201D",
+  "\u0413\u0440\u0430\u043D\u0438\u0446\u044B \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F": "Highlight boundaries",
+  "\u0421\u0434\u0432\u0438\u043D\u044C\u0442\u0435 \u043D\u0430\u0447\u0430\u043B\u043E \u0438 \u043A\u043E\u043D\u0435\u0446 \u0446\u0438\u0442\u0430\u0442\u044B.": "Move the start and end of a quote.",
+  "\u0417\u0430\u0445\u0432\u0430\u0442\u0438\u043B\u0438 \u043B\u0438\u0448\u043D\u0435\u0435 \u0441\u043B\u043E\u0432\u043E \u0438\u043B\u0438 \u043D\u0435 \u0434\u043E\u0442\u044F\u043D\u0443\u043B\u0438 \u0434\u043E \u0442\u043E\u0447\u043A\u0438 \u2014 \u043D\u0435 \u043D\u0443\u0436\u043D\u043E \u0443\u0434\u0430\u043B\u044F\u0442\u044C \u0438 \u0432\u044B\u0434\u0435\u043B\u044F\u0442\u044C \u0437\u0430\u043D\u043E\u0432\u043E. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u043D\u0430 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u2192 \xAB\u22EF\xBB \u2192 \xAB\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B\xBB: \u0432\u043D\u0438\u0437\u0443 \u043F\u043E\u044F\u0432\u044F\u0442\u0441\u044F \u043A\u043D\u043E\u043F\u043A\u0438, \u043D\u0430\u0447\u0430\u043B\u043E \u0438 \u043A\u043E\u043D\u0435\u0446 \u0434\u0432\u0438\u0433\u0430\u044E\u0442\u0441\u044F \u043F\u043E \u0441\u043B\u043E\u0432\u0430\u043C.": "Caught an extra word or stopped short of the full stop \u2014 no need to delete and highlight again. Tap the highlight \u2192 \u201C\u22EF\u201D \u2192 \u201CAdjust boundaries\u201D: buttons appear at the bottom, and the start and end move word by word.",
+  "\u0426\u0432\u0435\u0442 \u0438 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F, \u0446\u0438\u0442\u0430\u0442\u0430 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u043E\u0431\u043D\u043E\u0432\u043B\u044F\u0435\u0442\u0441\u044F.": "The colour and comment stay, and the quote in the book note is updated.",
+  "\u041D\u0430\u0436\u0430\u0442\u044C \u043D\u0430 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u2192 \xAB\u22EF\xBB \u2192 \xAB\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B\xBB": "Tap a highlight \u2192 \u201C\u22EF\u201D \u2192 \u201CAdjust boundaries\u201D",
+  "\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0446\u0438\u0442\u0430\u0442\u044B": "Quote context",
+  "\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u043E \u0438 \u043F\u043E\u0441\u043B\u0435 \u2014 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C.": "The sentence before and after, in italics.",
+  "\u0426\u0438\u0442\u0430\u0442\u0430 \u0431\u0435\u0437 \u043E\u043A\u0440\u0443\u0436\u0435\u043D\u0438\u044F \u0447\u0435\u0440\u0435\u0437 \u043C\u0435\u0441\u044F\u0446 \u0431\u044B\u0432\u0430\u0435\u0442 \u043D\u0435\u043F\u043E\u043D\u044F\u0442\u043D\u0430. \u0421 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u043E\u0439 \xAB\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0432\u043E\u043A\u0440\u0443\u0433 \u0446\u0438\u0442\u0430\u0442\u044B\xBB \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0432 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u0435 \u0440\u044F\u0434\u043E\u043C \u043F\u043E\u044F\u0432\u043B\u044F\u044E\u0442\u0441\u044F \u0441\u043E\u0441\u0435\u0434\u043D\u0438\u0435 \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u044F \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C, \u0430 \u0441\u0430\u043C\u0430 \u0446\u0438\u0442\u0430\u0442\u0430 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u043E\u0439.": "A quote on its own can be hard to follow a month later. With \u201CContext around the quote\u201D the neighbouring sentences appear in italics in the book note and in copied quotes, and the quote itself stays highlighted.",
+  "\u0412 \u0441\u0432\u043E\u0451\u043C \u0444\u043E\u0440\u043C\u0430\u0442\u0435 \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u043F\u043E\u043B\u044F {before} \u0438 {after}.": "Your own quote format gets the {before} and {after} fields.",
+  "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0417\u0430\u043C\u0435\u0442\u043A\u0438 \u2192 \xAB\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0432\u043E\u043A\u0440\u0443\u0433 \u0446\u0438\u0442\u0430\u0442\u044B\xBB": "Settings \u2192 Notes \u2192 \u201CContext around the quote\u201D",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u0441\u0431\u043E\u043A\u0443": "Contents on the side",
+  "\u041E\u0433\u043B\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438.": "The book\u2019s contents in the right sidebar.",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043C\u043E\u0436\u043D\u043E \u0434\u0435\u0440\u0436\u0430\u0442\u044C \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u043C \u0440\u044F\u0434\u043E\u043C \u0441 \u0442\u0435\u043A\u0441\u0442\u043E\u043C, \u043A\u0430\u043A \xAB\u0421\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0443\xBB \u0443 \u0437\u0430\u043C\u0435\u0442\u043E\u043A: \u0442\u0435\u043A\u0443\u0449\u0430\u044F \u0433\u043B\u0430\u0432\u0430 \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0435\u043D\u0430 \u0438 \u0441\u043B\u0435\u0434\u0443\u0435\u0442 \u0437\u0430 \u0447\u0442\u0435\u043D\u0438\u0435\u043C, \u043D\u0430\u0436\u0430\u0442\u0438\u0435 \u2014 \u043F\u0435\u0440\u0435\u0445\u043E\u0434.": "Keep the contents open next to the text, like the Outline for notes: the current chapter is marked and follows your reading, a click jumps there.",
+  "\u0421\u0441\u044B\u043B\u043A\u0430 \xAB\u0432 \u0431\u043E\u043A\u043E\u0432\u0443\u044E \u043F\u0430\u043D\u0435\u043B\u044C\xBB \u0432 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0438 \u043A\u043D\u0438\u0433\u0438 \u0438\u043B\u0438 \u043A\u043E\u043C\u0430\u043D\u0434\u0430 \xAB\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438\xBB.": "Use the \u201Cto the sidebar\u201D link in the book\u2019s contents or the \u201CBook contents in the right sidebar\u201D command.",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u2192 \xAB\u0432 \u0431\u043E\u043A\u043E\u0432\u0443\u044E \u043F\u0430\u043D\u0435\u043B\u044C\xBB": "Book contents \u2192 \u201Cto the sidebar\u201D",
+  "\u0423 \u043A\u043D\u0438\u0433\u0438 \u0431\u0435\u0437 \u043E\u0431\u043B\u043E\u0436\u043A\u0438 \u0438\u043B\u0438 \u0441 \u043D\u0435\u0443\u0434\u0430\u0447\u043D\u043E\u0439 \u0442\u0435\u043F\u0435\u0440\u044C \u043C\u043E\u0436\u043D\u043E \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u0441\u0432\u043E\u044E: \xAB\u22EF\xBB \u043D\u0430 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0435 \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435 \u2192 \xAB\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026\xBB. \u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0438\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430, \u0444\u0430\u0439\u043B \u0441 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0430 \u0438\u043B\u0438 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0430, \u0438\u043B\u0438 \u0441\u0441\u044B\u043B\u043A\u0430 \u0438\u0437 \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442\u0430.": "A book with no cover, or a poor one, can now get your own: the \u201C\u22EF\u201D on its card in the library \u2192 \u201CChange cover\u2026\u201D. A picture from the vault, a file from the phone or computer, or a link from the web.",
+  "\u041E\u0431\u043B\u043E\u0436\u043A\u0430 \u0437\u0430\u043F\u0438\u0441\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0432 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438, \u0430 \u0435\u0441\u043B\u0438 \u0432 \u043D\u0438\u0445 \u043E\u0448\u0438\u0431\u043A\u0430 \u2014 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0447\u0438\u0442\u0430\u043B\u043A\u0438.": "The cover goes into the book note\u2019s properties, or into the reader\u2019s settings when those properties have an error.",
+  "\u0411\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0430 \u2192 \xAB\u22EF\xBB \u0443 \u043A\u043D\u0438\u0433\u0438 \u2192 \xAB\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026\xBB": "Library \u2192 a book\u2019s \u201C\u22EF\u201D \u2192 \u201CChange cover\u2026\u201D",
+  "\u041A\u043D\u0438\u0433\u0438, \u0433\u0434\u0435 \u0432\u0435\u0441\u044C \u0442\u0435\u043A\u0441\u0442 \u0448\u0451\u043B \u043E\u0434\u043D\u0438\u043C \u0430\u0431\u0437\u0430\u0446\u0435\u043C \u043D\u0430 \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446, \u0440\u0430\u0437\u043B\u043E\u0436\u0435\u043D\u044B \u043F\u043E \u0430\u0431\u0437\u0430\u0446\u0430\u043C \u0438 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430\u043C: \u0432 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0438 \u043F\u043E\u044F\u0432\u0438\u043B\u0438\u0441\u044C \u0433\u043B\u0430\u0432\u044B, \u043F\u043E\u0438\u0441\u043A \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0438\u0432\u0430\u0435\u0442 \u0444\u0440\u0430\u0437\u0443, \u0430 \u043D\u0435 \u043F\u043E\u043B\u043A\u043D\u0438\u0433\u0438.": "Books where the whole text came as one paragraph several pages long are now split into paragraphs and headings: chapters appear in the contents, and search lights up the phrase, not half the book.",
+  "\u0412 \u043D\u0435\u043A\u043E\u0442\u043E\u0440\u044B\u0445 EPUB (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0441 Royallib) \u0440\u0430\u043D\u044C\u0448\u0435 \u043D\u0435 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u043B\u0430\u0441\u044C \u0431\u043E\u0301\u043B\u044C\u0448\u0430\u044F \u0447\u0430\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430 \u2014 \u0442\u0435\u043F\u0435\u0440\u044C \u043E\u043D \u043D\u0430 \u043C\u0435\u0441\u0442\u0435.": "Some EPUBs (Royallib ones, for example) used to show only a part of their text \u2014 all of it is there now.",
+  "\u0421\u0434\u0435\u043B\u0430\u043D\u043D\u044B\u0435 \u0440\u0430\u043D\u044C\u0448\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043D\u0430\u0445\u043E\u0434\u044F\u0442\u0441\u044F \u043F\u043E \u0442\u0435\u043A\u0441\u0442\u0443 \u0438 \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F \u043D\u0430 \u043C\u0435\u0441\u0442\u0435.": "Earlier highlights are found again by their text and stay in place.",
+  "\u0421\u0430\u043C\u043E, \u043F\u0440\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0438 \u043A\u043D\u0438\u0433\u0438": "Automatic, when the book opens",
+  "\u041A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u0442\u043E\u0439 \u0436\u0435 \u0441\u0442\u0440\u043E\u043A\u0435, \u0433\u0434\u0435 \u0432\u044B \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0438\u0441\u044C, \u0430 \u043D\u0435 \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0435\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435 \u0438\u043B\u0438 \u0432 \u043D\u0430\u0447\u0430\u043B\u0435 \u0433\u043B\u0430\u0432\u044B \u2014 \u0438 \u043F\u043E\u0441\u043B\u0435 \u0441\u043C\u0435\u043D\u044B \u0448\u0440\u0438\u0444\u0442\u0430 \u0438\u043B\u0438 \u0440\u0430\u0437\u043C\u0435\u0440\u0430 \u043E\u043A\u043D\u0430.": "The book opens on the very line where you stopped, not on the next page or at the start of the chapter \u2014 also after changing the font or window size.",
+  "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u0432 \u0434\u043B\u0438\u043D\u043D\u043E\u043C \u0430\u0431\u0437\u0430\u0446\u0435, \u043D\u0430\u0447\u0430\u0442\u043E\u043C \u043D\u0430 \u043F\u0440\u043E\u0448\u043B\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435, \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0441\u0431\u0440\u0430\u0441\u044B\u0432\u0430\u0435\u0442\u0441\u044F.": "A selection in a long paragraph that began on the previous page no longer resets.",
+  "\u0421\u0430\u043C\u043E": "Automatic",
+  "\u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u043D\u0430 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0443 \u0432 \u043A\u043D\u0438\u0433\u0435 \u2014 \u043E\u043D\u0430 \u043E\u0442\u043A\u0440\u043E\u0435\u0442\u0441\u044F \u043D\u0430 \u0432\u0435\u0441\u044C \u044D\u043A\u0440\u0430\u043D. \u041A\u043E\u043B\u0451\u0441\u0438\u043A\u043E\u043C \u043C\u044B\u0448\u0438 \u0438\u043B\u0438 \u0434\u0432\u0443\u043C\u044F \u043F\u0430\u043B\u044C\u0446\u0430\u043C\u0438 \u0435\u0451 \u043C\u043E\u0436\u043D\u043E \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C, \u0430 \u043F\u043E\u0442\u043E\u043C \u0434\u0432\u0438\u0433\u0430\u0442\u044C \u0438 \u0440\u0430\u0441\u0441\u043C\u0430\u0442\u0440\u0438\u0432\u0430\u0442\u044C \u043F\u043E \u0447\u0430\u0441\u0442\u044F\u043C.": "Tap a picture in the book and it opens full screen. Zoom with the mouse wheel or two fingers, then drag it around to look at the details.",
+  "\u041D\u0430\u0436\u0430\u0442\u044C \u043D\u0430 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0443 \u0432 \u043A\u043D\u0438\u0433\u0435": "Tap a picture in the book",
+  "\u0427\u0442\u0435\u043D\u0438\u0435 \u0432\u0441\u043B\u0443\u0445 \u043C\u043E\u0436\u043D\u043E \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u043D\u0430 \u043F\u0430\u0443\u0437\u0443 \u0438 \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u0441 \u0442\u043E\u0433\u043E \u0436\u0435 \u0441\u043B\u043E\u0432\u0430. \u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043E\u0432\u0441\u0435\u043C \u2014 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u0430\u044F \u043A\u043D\u043E\u043F\u043A\u0430 \u25A0.": "Reading aloud can be paused and resumed from the same word. The \u25A0 button stops it altogether.",
+  "\u041A\u043D\u043E\u043F\u043A\u0430 \u{1F50A} \u0432 \u0448\u0430\u043F\u043A\u0435 \u043A\u043D\u0438\u0433\u0438": "The \u{1F50A} button in the book\u2019s header",
+  "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438, \u0436\u0430\u043D\u0440\u044B, \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0438 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441, \u043F\u0440\u0438\u0448\u0435\u0434\u0448\u0438\u0435 \u0441 \u0434\u0440\u0443\u0433\u043E\u0433\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u0447\u0435\u0440\u0435\u0437 Obsidian Sync \u0438\u043B\u0438 \u043E\u0431\u043B\u0430\u043A\u043E, \u0432\u0438\u0434\u043D\u044B \u0441\u0440\u0430\u0437\u0443 \u2014 \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0442\u044C Obsidian \u043D\u0435 \u043D\u0443\u0436\u043D\u043E.": "Settings, genres, highlights and progress that arrive from another device through Obsidian Sync or a cloud drive show up at once \u2014 no need to restart Obsidian.",
+  "\u0421\u0432\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0446\u0438\u0442\u0430\u0442\u044B \u0434\u043B\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u0441 \u043F\u043E\u043B\u044F\u043C\u0438 {chapter}, {color}, {date}. \u0413\u043B\u0430\u0432\u0430 \u2014 \u0436\u0438\u0440\u043D\u044B\u043C \u0438\u043B\u0438 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u043C \u0438 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u043F\u043E\u0432\u0442\u043E\u0440\u044F\u0435\u0442\u0441\u044F \u043D\u0430\u0434 \u043A\u0430\u0436\u0434\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439; \u043F\u043E \u0436\u0435\u043B\u0430\u043D\u0438\u044E \u043F\u043E\u0434\u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043F\u043E \u0446\u0432\u0435\u0442\u0430\u043C.": "Your own quote format for the book note, with {chapter}, {color} and {date}. The chapter goes in bold or as a real heading and is no longer repeated above every quote; optional sub-headings by colour.",
+  "\u041E\u043A\u043D\u043E \xAB\u0426\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B\xBB \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043A\u043B\u044E\u0447\u0438\u0442\u044C.": "The \u201CQuotes added\u201D window can be turned off.",
+  "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0417\u0430\u043C\u0435\u0442\u043A\u0438": "Settings \u2192 Notes",
+  "\u041F\u043E\u0434\u0440\u043E\u0431\u043D\u0435\u0435": "More",
+  "\u0413\u0434\u0435 \u043D\u0430\u0439\u0442\u0438": "Where to find it",
+  "\u041D\u0430\u0437\u0430\u0434": "Back",
+  "\u0421\u043B\u0435\u0434\u0443\u044E\u0449\u0430\u044F": "Next",
+  "\u0421\u043A\u0440\u0438\u043D\u0448\u043E\u0442 \u043D\u0435 \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u043B\u0441\u044F \u2014 \u043D\u0443\u0436\u0435\u043D \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442": "The screenshot did not load \u2014 it needs the internet"
+});
+Object.assign(__erZH, {
+  "\u041F\u0430\u043F\u043A\u0438 \u0438 \u0441\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u043A\u0430": "\u6587\u4EF6\u5939\u4E0E\u6392\u5E8F",
+  "\u041F\u043E\u043B\u043A\u0438, \u043F\u0435\u0440\u0435\u043D\u043E\u0441 \u043A\u043D\u0438\u0433 \u043F\u0435\u0440\u0435\u0442\u0430\u0441\u043A\u0438\u0432\u0430\u043D\u0438\u0435\u043C, \u043F\u043E\u0440\u044F\u0434\u043E\u043A.": "\u4E66\u67B6\u3001\u62D6\u653E\u79FB\u52A8\u3001\u81EA\u5B9A\u6392\u5E8F\u3002",
+  "\u0427\u0438\u043F\u044B \u043D\u0430\u0434 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u043E\u0439 \u2014 \u044D\u0442\u043E \u043F\u0430\u043F\u043A\u0438 \u0432\u043D\u0443\u0442\u0440\u0438 \u043F\u0430\u043F\u043A\u0438 \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438. \xAB+ \u041F\u0430\u043F\u043A\u0430\xBB \u0441\u043E\u0437\u0434\u0430\u0451\u0442 \u043D\u043E\u0432\u0443\u044E \u043F\u043E\u043B\u043A\u0443, \u043A\u043D\u0438\u0433\u0443 \u043C\u043E\u0436\u043D\u043E \u043F\u0435\u0440\u0435\u0442\u0430\u0449\u0438\u0442\u044C \u043D\u0430 \u0447\u0438\u043F \u043C\u044B\u0448\u044C\u044E \u0438\u043B\u0438 \u0432\u044B\u0431\u0440\u0430\u0442\u044C \u0443 \u043D\u0435\u0451 \xAB\u22EF\xBB \u2192 \xAB\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0432 \u043F\u0430\u043F\u043A\u0443\u2026\xBB \u2014 \u0442\u0430\u043A \u0438 \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435.": "\u4E66\u5E93\u4E0A\u65B9\u7684\u6807\u7B7E\u5C31\u662F\u4E66\u7C4D\u6587\u4EF6\u5939\u91CC\u7684\u5B50\u6587\u4EF6\u5939\u3002\u201C+ \u6587\u4EF6\u5939\u201D\u65B0\u5EFA\u4E66\u67B6\uFF1B\u7528\u9F20\u6807\u628A\u4E66\u62D6\u5230\u6807\u7B7E\u4E0A\uFF0C\u6216\u5728\u4E66\u7684\u201C\u22EF\u201D\u2192\u201C\u79FB\u52A8\u5230\u6587\u4EF6\u5939\u2026\u201D\u2014\u2014\u624B\u673A\u4E0A\u540C\u6837\u53EF\u7528\u3002",
+  "\u041A\u043D\u043E\u043F\u043A\u0430 \u21C5 \u0440\u044F\u0434\u043E\u043C \u0441 \u043F\u043E\u0438\u0441\u043A\u043E\u043C: \u043F\u043E \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0435\u043C\u0443 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u044E, \u043F\u043E \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044E, \u043F\u043E \u0434\u0430\u0442\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0438\u043B\u0438 \u043F\u043E \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441\u0443; \u0437\u0430\u043A\u0440\u0435\u043F\u043B\u0451\u043D\u043D\u044B\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432\u0441\u0435\u0433\u0434\u0430 \u043D\u0430\u0432\u0435\u0440\u0445\u0443. \u0422\u0430\u043C \u0436\u0435 \xAB\u041A\u043E\u043C\u043F\u0430\u043A\u0442\u043D\u0430\u044F \u0448\u0430\u043F\u043A\u0430\xBB \u0434\u043B\u044F \u0443\u0437\u043A\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438.": "\u641C\u7D22\u65C1\u7684 \u21C5 \u6309\u94AE\uFF1A\u6309\u6700\u8FD1\u6253\u5F00\u3001\u4E66\u540D\u3001\u6DFB\u52A0\u65E5\u671F\u6216\u8FDB\u5EA6\u6392\u5E8F\uFF1B\u7F6E\u9876\u7684\u4E66\u59CB\u7EC8\u5728\u6700\u524D\u3002\u7A84\u9762\u677F\u53EF\u7528\u7684\u201C\u7D27\u51D1\u6807\u9898\u680F\u201D\u4E5F\u5728\u8FD9\u91CC\u3002",
+  "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F, \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u043A\u043D\u0438\u0433\u0438 \u043F\u0435\u0440\u0435\u0435\u0437\u0436\u0430\u044E\u0442 \u0432\u043C\u0435\u0441\u0442\u0435 \u0441 \u043D\u0435\u0439.": "\u9AD8\u4EAE\u3001\u8FDB\u5EA6\u548C\u4E66\u7C4D\u7B14\u8BB0\u4F1A\u968F\u4E66\u4E00\u8D77\u79FB\u52A8\u3002",
+  "\u0411\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0430 \u2192 \xAB+ \u041F\u0430\u043F\u043A\u0430\xBB, \u043A\u043D\u043E\u043F\u043A\u0430 \u21C5 \u0438 \xAB\u22EF\xBB \u0443 \u043A\u043D\u0438\u0433\u0438": "\u4E66\u5E93 \u2192 \u201C+ \u6587\u4EF6\u5939\u201D\u3001\u21C5 \u6309\u94AE\u548C\u4E66\u7684\u201C\u22EF\u201D",
+  "\u041F\u0435\u0440\u0435\u043D\u0435\u0441\u043B\u0438 \u2014 \u043D\u0435 \u043F\u043E\u0442\u0435\u0440\u044F\u043B\u043E\u0441\u044C": "\u79FB\u52A8\u4E86\u4E5F\u4E0D\u4E22",
+  "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043D\u0430\u0445\u043E\u0434\u044F\u0442 \u043A\u043D\u0438\u0433\u0443 \u0438 \u043F\u043E\u0441\u043B\u0435 \u043F\u0435\u0440\u0435\u043D\u043E\u0441\u0430 \u0432\u043D\u0435 Obsidian.": "\u5728 Obsidian \u5916\u79FB\u52A8\u4E66\u7C4D\u540E\uFF0C\u9AD8\u4EAE\u4E5F\u80FD\u627E\u56DE\u3002",
+  "\u0415\u0441\u043B\u0438 \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0442\u0438 \u043A\u043D\u0438\u0433\u0443 \u043F\u0440\u043E\u0432\u043E\u0434\u043D\u0438\u043A\u043E\u043C, Finder \u0438\u043B\u0438 \u043E\u0431\u043B\u0430\u043A\u043E\u043C, Obsidian \u0432\u0438\u0434\u0438\u0442 \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u0435 \u0438 \u043D\u043E\u0432\u044B\u0439 \u0444\u0430\u0439\u043B. \u0420\u0430\u043D\u044C\u0448\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F, \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043E\u0441\u0442\u0430\u0432\u0430\u043B\u0438\u0441\u044C \u043F\u043E\u0434 \u0441\u0442\u0430\u0440\u044B\u043C \u043F\u0443\u0442\u0451\u043C, \u0438 \u043A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u043B\u0430\u0441\u044C \u043A\u0430\u043A \u043D\u043E\u0432\u0430\u044F.": "\u7528\u8D44\u6E90\u7BA1\u7406\u5668\u3001Finder \u6216\u7F51\u76D8\u79FB\u52A8\u4E66\u7C4D\u65F6\uFF0CObsidian \u770B\u5230\u7684\u662F\u5220\u9664\u548C\u4E00\u4E2A\u65B0\u6587\u4EF6\u3002\u4EE5\u524D\u9AD8\u4EAE\u3001\u8FDB\u5EA6\u548C\u8BBE\u7F6E\u7559\u5728\u65E7\u8DEF\u5F84\u4E0B\uFF0C\u4E66\u4F1A\u50CF\u65B0\u4E66\u4E00\u6837\u6253\u5F00\u3002",
+  "\u0422\u0435\u043F\u0435\u0440\u044C \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u043D\u0430\u0445\u043E\u0434\u0438\u0442 \u043A\u043D\u0438\u0433\u0443 \u0441 \u0442\u0435\u043C \u0436\u0435 \u0438\u043C\u0435\u043D\u0435\u043C, \u0443 \u043A\u043E\u0442\u043E\u0440\u043E\u0439 \u0435\u0449\u0451 \u043D\u0435\u0442 \u0441\u0432\u043E\u0438\u0445 \u0434\u0430\u043D\u043D\u044B\u0445, \u0438 \u043F\u0435\u0440\u0435\u043D\u043E\u0441\u0438\u0442 \u043D\u0430 \u043D\u0435\u0451 \u0432\u0441\u0451 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u043E\u0435: \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0441\u043D\u043E\u0432\u0430 \u0432\u0438\u0434\u043D\u044B \u0432 \u0442\u0435\u043A\u0441\u0442\u0435, \u043A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u043F\u0440\u0435\u0436\u043D\u0435\u043C \u043C\u0435\u0441\u0442\u0435.": "\u73B0\u5728\u9605\u8BFB\u5668\u4F1A\u627E\u5230\u540C\u540D\u4E14\u5C1A\u65E0\u81EA\u8EAB\u6570\u636E\u7684\u4E66\uFF0C\u628A\u4FDD\u5B58\u7684\u5185\u5BB9\u5168\u90E8\u8FC1\u79FB\u8FC7\u53BB\uFF1A\u9AD8\u4EAE\u91CD\u65B0\u663E\u793A\u5728\u6B63\u6587\u4E2D\uFF0C\u4E66\u4ECE\u539F\u6765\u7684\u4F4D\u7F6E\u6253\u5F00\u3002",
+  "\u0420\u0430\u0431\u043E\u0442\u0430\u0435\u0442 \u0441\u0430\u043C\u043E. \u0415\u0441\u043B\u0438 \u043A\u043D\u0438\u0433 \u0441 \u0442\u0430\u043A\u0438\u043C \u0438\u043C\u0435\u043D\u0435\u043C \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E, \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0442\u0440\u043E\u0433\u0430\u0435\u0442.": "\u5168\u81EA\u52A8\u3002\u82E5\u6709\u591A\u672C\u540C\u540D\u4E66\uFF0C\u9605\u8BFB\u5668\u4E0D\u505A\u4EFB\u4F55\u6539\u52A8\u3002",
+  "\u0421\u0430\u043C\u043E, \u0432\u043A\u043B\u044E\u0447\u0430\u0442\u044C \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043D\u0443\u0436\u043D\u043E": "\u81EA\u52A8\u8FDB\u884C\uFF0C\u65E0\u9700\u5F00\u542F",
+  "\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u043A\u043D\u0438\u0433\u0435": "\u50CF\u7EB8\u4E66\u4E00\u6837\u7684\u9875\u7801",
+  "\xAB\u0441\u0442\u0440. 45 \u0438\u0437 210\xBB \u0432\u043D\u0438\u0437\u0443 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B.": "\u9875\u9762\u5E95\u90E8\u663E\u793A\u201C\u7B2C 45 \u9875\uFF0C\u5171 210 \u9875\u201D\u3002",
+  "\u0412\u043D\u0438\u0437\u0443 \u0432\u0438\u0434\u0435\u043D \u043D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B, \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u043C \u0438\u0437\u0434\u0430\u043D\u0438\u0438. \u0421\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u2014 \u043E\u043A\u043E\u043B\u043E 1800 \u0437\u043D\u0430\u043A\u043E\u0432, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043D\u043E\u043C\u0435\u0440 \u043D\u0435 \u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F \u043E\u0442 \u0448\u0440\u0438\u0444\u0442\u0430 \u0438 \u0440\u0430\u0437\u043C\u0435\u0440\u0430 \u043E\u043A\u043D\u0430 \u0438 \u0441\u043E\u0432\u043F\u0430\u0434\u0430\u0435\u0442 \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435 \u0438 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435.": "\u9875\u9762\u5E95\u90E8\u663E\u793A\u9875\u7801\uFF0C\u5C31\u50CF\u7EB8\u8D28\u4E66\u3002\u6BCF\u9875\u7EA6 1800 \u4E2A\u5B57\u7B26\uFF0C\u56E0\u6B64\u9875\u7801\u4E0D\u968F\u5B57\u4F53\u548C\u7A97\u53E3\u5927\u5C0F\u53D8\u5316\uFF0C\u624B\u673A\u548C\u7535\u8111\u4E0A\u4E00\u81F4\u3002",
+  "\u0423 PDF \u2014 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0435 \u043D\u043E\u043C\u0435\u0440\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446 \u0444\u0430\u0439\u043B\u0430. \u0412\u044B\u043A\u043B\u044E\u0447\u0430\u0435\u0442\u0441\u044F \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445.": "PDF \u663E\u793A\u6587\u4EF6\u7684\u771F\u5B9E\u9875\u7801\u3002\u53EF\u5728\u8BBE\u7F6E\u4E2D\u5173\u95ED\u3002",
+  "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0427\u0442\u0435\u043D\u0438\u0435 \u2192 \xAB\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435\xBB": "\u8BBE\u7F6E \u2192 \u9605\u8BFB \u2192 \u201C\u50CF\u7EB8\u4E66\u4E00\u6837\u7684\u9875\u7801\u201D",
+  "\u0426\u0435\u043B\u044C \u0432 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445": "\u6309\u9875\u8BA1\u7684\u76EE\u6807",
+  "\u0414\u043D\u0435\u0432\u043D\u0430\u044F \u0446\u0435\u043B\u044C \u2014 \u0432 \u043C\u0438\u043D\u0443\u0442\u0430\u0445 \u0438\u043B\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445.": "\u6BCF\u65E5\u76EE\u6807\u53EF\u6309\u5206\u949F\u6216\u9875\u6570\u3002",
+  "\u0426\u0435\u043B\u044C \u043D\u0430 \u0434\u0435\u043D\u044C \u043C\u043E\u0436\u043D\u043E \u0441\u0447\u0438\u0442\u0430\u0442\u044C \u0432 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445: \xAB20 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\xBB \u0432\u043C\u0435\u0441\u0442\u043E \xAB30 \u043C\u0438\u043D\u0443\u0442\xBB. \u0417\u0430\u0441\u0447\u0438\u0442\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u043D\u044B\u0435 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u2014 \u043F\u0440\u044B\u0436\u043E\u043A \u0447\u0435\u0440\u0435\u0437 \u043F\u043E\u043B\u043A\u043D\u0438\u0433\u0438 \u043D\u0435 \u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044F.": "\u6BCF\u65E5\u76EE\u6807\u53EF\u4EE5\u6309\u9875\u8BA1\u7B97\uFF1A\u201C20 \u9875\u201D\u800C\u4E0D\u662F\u201C30 \u5206\u949F\u201D\u3002\u53EA\u8BA1\u7B97\u771F\u6B63\u8BFB\u8FC7\u7684\u9875\u2014\u2014\u8DF3\u8FC7\u534A\u672C\u4E66\u4E0D\u7B97\u3002",
+  "\u0412 \u0448\u0430\u043F\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u2014 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446 \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u043E \u0441\u0435\u0433\u043E\u0434\u043D\u044F, \u043F\u043E\u043B\u043E\u0441\u043A\u0430 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442, \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u043E\u0441\u0442\u0430\u043B\u043E\u0441\u044C \u0434\u043E \u0446\u0435\u043B\u0438.": "\u4E66\u7684\u9876\u680F\u663E\u793A\u4ECA\u5929\u8BFB\u4E86\u591A\u5C11\u9875\uFF0C\u8FDB\u5EA6\u6761\u663E\u793A\u8DDD\u76EE\u6807\u8FD8\u5DEE\u591A\u5C11\u3002",
+  "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0427\u0442\u0435\u043D\u0438\u0435 \u2192 \xAB\u0426\u0435\u043B\u044C \u0441\u0447\u0438\u0442\u0430\u0442\u044C\xBB": "\u8BBE\u7F6E \u2192 \u9605\u8BFB \u2192 \u201C\u76EE\u6807\u8BA1\u7B97\u65B9\u5F0F\u201D",
+  "\u0413\u0440\u0430\u043D\u0438\u0446\u044B \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F": "\u8C03\u6574\u9AD8\u4EAE\u8303\u56F4",
+  "\u0421\u0434\u0432\u0438\u043D\u044C\u0442\u0435 \u043D\u0430\u0447\u0430\u043B\u043E \u0438 \u043A\u043E\u043D\u0435\u0446 \u0446\u0438\u0442\u0430\u0442\u044B.": "\u79FB\u52A8\u5F15\u6587\u7684\u8D77\u70B9\u548C\u7EC8\u70B9\u3002",
+  "\u0417\u0430\u0445\u0432\u0430\u0442\u0438\u043B\u0438 \u043B\u0438\u0448\u043D\u0435\u0435 \u0441\u043B\u043E\u0432\u043E \u0438\u043B\u0438 \u043D\u0435 \u0434\u043E\u0442\u044F\u043D\u0443\u043B\u0438 \u0434\u043E \u0442\u043E\u0447\u043A\u0438 \u2014 \u043D\u0435 \u043D\u0443\u0436\u043D\u043E \u0443\u0434\u0430\u043B\u044F\u0442\u044C \u0438 \u0432\u044B\u0434\u0435\u043B\u044F\u0442\u044C \u0437\u0430\u043D\u043E\u0432\u043E. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u043D\u0430 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u2192 \xAB\u22EF\xBB \u2192 \xAB\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B\xBB: \u0432\u043D\u0438\u0437\u0443 \u043F\u043E\u044F\u0432\u044F\u0442\u0441\u044F \u043A\u043D\u043E\u043F\u043A\u0438, \u043D\u0430\u0447\u0430\u043B\u043E \u0438 \u043A\u043E\u043D\u0435\u0446 \u0434\u0432\u0438\u0433\u0430\u044E\u0442\u0441\u044F \u043F\u043E \u0441\u043B\u043E\u0432\u0430\u043C.": "\u591A\u9009\u4E86\u4E00\u4E2A\u8BCD\u6216\u6CA1\u9009\u5230\u53E5\u53F7\u2014\u2014\u65E0\u9700\u5220\u9664\u91CD\u9009\u3002\u70B9\u6309\u9AD8\u4EAE \u2192 \u201C\u22EF\u201D \u2192 \u201C\u8C03\u6574\u8303\u56F4\u201D\uFF1A\u5E95\u90E8\u51FA\u73B0\u6309\u94AE\uFF0C\u8D77\u70B9\u548C\u7EC8\u70B9\u6309\u8BCD\u79FB\u52A8\u3002",
+  "\u0426\u0432\u0435\u0442 \u0438 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F, \u0446\u0438\u0442\u0430\u0442\u0430 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u043E\u0431\u043D\u043E\u0432\u043B\u044F\u0435\u0442\u0441\u044F.": "\u989C\u8272\u548C\u6279\u6CE8\u4FDD\u7559\uFF0C\u4E66\u7C4D\u7B14\u8BB0\u4E2D\u7684\u5F15\u6587\u540C\u6B65\u66F4\u65B0\u3002",
+  "\u041D\u0430\u0436\u0430\u0442\u044C \u043D\u0430 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u2192 \xAB\u22EF\xBB \u2192 \xAB\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B\xBB": "\u70B9\u6309\u9AD8\u4EAE \u2192 \u201C\u22EF\u201D \u2192 \u201C\u8C03\u6574\u8303\u56F4\u201D",
+  "\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0446\u0438\u0442\u0430\u0442\u044B": "\u5F15\u6587\u4E0A\u4E0B\u6587",
+  "\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u043E \u0438 \u043F\u043E\u0441\u043B\u0435 \u2014 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C.": "\u524D\u540E\u5404\u4E00\u53E5\uFF0C\u4EE5\u659C\u4F53\u663E\u793A\u3002",
+  "\u0426\u0438\u0442\u0430\u0442\u0430 \u0431\u0435\u0437 \u043E\u043A\u0440\u0443\u0436\u0435\u043D\u0438\u044F \u0447\u0435\u0440\u0435\u0437 \u043C\u0435\u0441\u044F\u0446 \u0431\u044B\u0432\u0430\u0435\u0442 \u043D\u0435\u043F\u043E\u043D\u044F\u0442\u043D\u0430. \u0421 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u043E\u0439 \xAB\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0432\u043E\u043A\u0440\u0443\u0433 \u0446\u0438\u0442\u0430\u0442\u044B\xBB \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0432 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u0435 \u0440\u044F\u0434\u043E\u043C \u043F\u043E\u044F\u0432\u043B\u044F\u044E\u0442\u0441\u044F \u0441\u043E\u0441\u0435\u0434\u043D\u0438\u0435 \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u044F \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C, \u0430 \u0441\u0430\u043C\u0430 \u0446\u0438\u0442\u0430\u0442\u0430 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u043E\u0439.": "\u8131\u79BB\u4E0A\u4E0B\u6587\u7684\u5F15\u6587\uFF0C\u8FC7\u4E00\u4E2A\u6708\u53EF\u80FD\u5C31\u770B\u4E0D\u61C2\u4E86\u3002\u5F00\u542F\u201C\u5F15\u6587\u4E0A\u4E0B\u6587\u201D\u540E\uFF0C\u4E66\u7C4D\u7B14\u8BB0\u548C\u590D\u5236\u7684\u5F15\u6587\u4E2D\u4F1A\u4EE5\u659C\u4F53\u663E\u793A\u76F8\u90BB\u7684\u53E5\u5B50\uFF0C\u5F15\u6587\u672C\u8EAB\u4ECD\u4FDD\u6301\u9AD8\u4EAE\u3002",
+  "\u0412 \u0441\u0432\u043E\u0451\u043C \u0444\u043E\u0440\u043C\u0430\u0442\u0435 \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u043F\u043E\u043B\u044F {before} \u0438 {after}.": "\u81EA\u5B9A\u4E49\u5F15\u6587\u683C\u5F0F\u53EF\u4F7F\u7528 {before} \u548C {after} \u5B57\u6BB5\u3002",
+  "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0417\u0430\u043C\u0435\u0442\u043A\u0438 \u2192 \xAB\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0432\u043E\u043A\u0440\u0443\u0433 \u0446\u0438\u0442\u0430\u0442\u044B\xBB": "\u8BBE\u7F6E \u2192 \u7B14\u8BB0 \u2192 \u201C\u5F15\u6587\u4E0A\u4E0B\u6587\u201D",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u0441\u0431\u043E\u043A\u0443": "\u4FA7\u8FB9\u76EE\u5F55",
+  "\u041E\u0433\u043B\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438.": "\u5728\u53F3\u4FA7\u8FB9\u680F\u663E\u793A\u4E66\u7C4D\u76EE\u5F55\u3002",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043C\u043E\u0436\u043D\u043E \u0434\u0435\u0440\u0436\u0430\u0442\u044C \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u043C \u0440\u044F\u0434\u043E\u043C \u0441 \u0442\u0435\u043A\u0441\u0442\u043E\u043C, \u043A\u0430\u043A \xAB\u0421\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0443\xBB \u0443 \u0437\u0430\u043C\u0435\u0442\u043E\u043A: \u0442\u0435\u043A\u0443\u0449\u0430\u044F \u0433\u043B\u0430\u0432\u0430 \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0435\u043D\u0430 \u0438 \u0441\u043B\u0435\u0434\u0443\u0435\u0442 \u0437\u0430 \u0447\u0442\u0435\u043D\u0438\u0435\u043C, \u043D\u0430\u0436\u0430\u0442\u0438\u0435 \u2014 \u043F\u0435\u0440\u0435\u0445\u043E\u0434.": "\u53EF\u4EE5\u628A\u76EE\u5F55\u4E00\u76F4\u5F00\u5728\u6B63\u6587\u65C1\u8FB9\uFF0C\u5C31\u50CF\u7B14\u8BB0\u7684\u201C\u5927\u7EB2\u201D\uFF1A\u5F53\u524D\u7AE0\u8282\u9AD8\u4EAE\u5E76\u968F\u9605\u8BFB\u79FB\u52A8\uFF0C\u70B9\u51FB\u5373\u8DF3\u8F6C\u3002",
+  "\u0421\u0441\u044B\u043B\u043A\u0430 \xAB\u0432 \u0431\u043E\u043A\u043E\u0432\u0443\u044E \u043F\u0430\u043D\u0435\u043B\u044C\xBB \u0432 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0438 \u043A\u043D\u0438\u0433\u0438 \u0438\u043B\u0438 \u043A\u043E\u043C\u0430\u043D\u0434\u0430 \xAB\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438\xBB.": "\u5728\u4E66\u7C4D\u76EE\u5F55\u4E2D\u70B9\u201C\u79FB\u5230\u4FA7\u8FB9\u680F\u201D\uFF0C\u6216\u4F7F\u7528\u547D\u4EE4\u201C\u5728\u53F3\u4FA7\u8FB9\u680F\u663E\u793A\u4E66\u7C4D\u76EE\u5F55\u201D\u3002",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u2192 \xAB\u0432 \u0431\u043E\u043A\u043E\u0432\u0443\u044E \u043F\u0430\u043D\u0435\u043B\u044C\xBB": "\u4E66\u7C4D\u76EE\u5F55 \u2192 \u201C\u79FB\u5230\u4FA7\u8FB9\u680F\u201D",
+  "\u0423 \u043A\u043D\u0438\u0433\u0438 \u0431\u0435\u0437 \u043E\u0431\u043B\u043E\u0436\u043A\u0438 \u0438\u043B\u0438 \u0441 \u043D\u0435\u0443\u0434\u0430\u0447\u043D\u043E\u0439 \u0442\u0435\u043F\u0435\u0440\u044C \u043C\u043E\u0436\u043D\u043E \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u0441\u0432\u043E\u044E: \xAB\u22EF\xBB \u043D\u0430 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0435 \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435 \u2192 \xAB\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026\xBB. \u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0438\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430, \u0444\u0430\u0439\u043B \u0441 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0430 \u0438\u043B\u0438 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0430, \u0438\u043B\u0438 \u0441\u0441\u044B\u043B\u043A\u0430 \u0438\u0437 \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442\u0430.": "\u6CA1\u6709\u5C01\u9762\u6216\u5C01\u9762\u4E0D\u7406\u60F3\u7684\u4E66\uFF0C\u73B0\u5728\u53EF\u4EE5\u6362\u6210\u81EA\u5DF1\u7684\uFF1A\u4E66\u5E93\u5361\u7247\u4E0A\u7684\u201C\u22EF\u201D\u2192\u201C\u66F4\u6362\u5C01\u9762\u2026\u201D\u3002\u53EF\u9009\u4ED3\u5E93\u4E2D\u7684\u56FE\u7247\u3001\u624B\u673A\u6216\u7535\u8111\u4E0A\u7684\u6587\u4EF6\uFF0C\u6216\u7F51\u7EDC\u94FE\u63A5\u3002",
+  "\u041E\u0431\u043B\u043E\u0436\u043A\u0430 \u0437\u0430\u043F\u0438\u0441\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0432 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438, \u0430 \u0435\u0441\u043B\u0438 \u0432 \u043D\u0438\u0445 \u043E\u0448\u0438\u0431\u043A\u0430 \u2014 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0447\u0438\u0442\u0430\u043B\u043A\u0438.": "\u5C01\u9762\u5199\u5165\u4E66\u7C4D\u7B14\u8BB0\u7684\u5C5E\u6027\uFF1B\u82E5\u5C5E\u6027\u6709\u9519\u8BEF\uFF0C\u5219\u4FDD\u5B58\u5728\u9605\u8BFB\u5668\u8BBE\u7F6E\u4E2D\u3002",
+  "\u0411\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0430 \u2192 \xAB\u22EF\xBB \u0443 \u043A\u043D\u0438\u0433\u0438 \u2192 \xAB\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026\xBB": "\u4E66\u5E93 \u2192 \u4E66\u7684\u201C\u22EF\u201D \u2192 \u201C\u66F4\u6362\u5C01\u9762\u2026\u201D",
+  "\u041A\u043D\u0438\u0433\u0438, \u0433\u0434\u0435 \u0432\u0435\u0441\u044C \u0442\u0435\u043A\u0441\u0442 \u0448\u0451\u043B \u043E\u0434\u043D\u0438\u043C \u0430\u0431\u0437\u0430\u0446\u0435\u043C \u043D\u0430 \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446, \u0440\u0430\u0437\u043B\u043E\u0436\u0435\u043D\u044B \u043F\u043E \u0430\u0431\u0437\u0430\u0446\u0430\u043C \u0438 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430\u043C: \u0432 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0438 \u043F\u043E\u044F\u0432\u0438\u043B\u0438\u0441\u044C \u0433\u043B\u0430\u0432\u044B, \u043F\u043E\u0438\u0441\u043A \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0438\u0432\u0430\u0435\u0442 \u0444\u0440\u0430\u0437\u0443, \u0430 \u043D\u0435 \u043F\u043E\u043B\u043A\u043D\u0438\u0433\u0438.": "\u6574\u672C\u4E66\u53EA\u6709\u4E00\u4E2A\u957F\u8FBE\u6570\u9875\u7684\u6BB5\u843D\u7684\u60C5\u51B5\u5DF2\u4FEE\u590D\uFF1A\u6B63\u6587\u6309\u6BB5\u843D\u548C\u6807\u9898\u62C6\u5206\uFF0C\u76EE\u5F55\u4E2D\u51FA\u73B0\u7AE0\u8282\uFF0C\u641C\u7D22\u53EA\u9AD8\u4EAE\u77ED\u8BED\u800C\u4E0D\u662F\u534A\u672C\u4E66\u3002",
+  "\u0412 \u043D\u0435\u043A\u043E\u0442\u043E\u0440\u044B\u0445 EPUB (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0441 Royallib) \u0440\u0430\u043D\u044C\u0448\u0435 \u043D\u0435 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u043B\u0430\u0441\u044C \u0431\u043E\u0301\u043B\u044C\u0448\u0430\u044F \u0447\u0430\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430 \u2014 \u0442\u0435\u043F\u0435\u0440\u044C \u043E\u043D \u043D\u0430 \u043C\u0435\u0441\u0442\u0435.": "\u90E8\u5206 EPUB\uFF08\u4F8B\u5982\u6765\u81EA Royallib \u7684\uFF09\u4EE5\u524D\u53EA\u663E\u793A\u4E00\u5C0F\u90E8\u5206\u6B63\u6587\u2014\u2014\u73B0\u5728\u5168\u90E8\u663E\u793A\u3002",
+  "\u0421\u0434\u0435\u043B\u0430\u043D\u043D\u044B\u0435 \u0440\u0430\u043D\u044C\u0448\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043D\u0430\u0445\u043E\u0434\u044F\u0442\u0441\u044F \u043F\u043E \u0442\u0435\u043A\u0441\u0442\u0443 \u0438 \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F \u043D\u0430 \u043C\u0435\u0441\u0442\u0435.": "\u4EE5\u524D\u7684\u9AD8\u4EAE\u4F1A\u6309\u6587\u5B57\u91CD\u65B0\u5B9A\u4F4D\uFF0C\u4FDD\u6301\u539F\u4F4D\u3002",
+  "\u0421\u0430\u043C\u043E, \u043F\u0440\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0438 \u043A\u043D\u0438\u0433\u0438": "\u81EA\u52A8\uFF0C\u6253\u5F00\u4E66\u65F6\u751F\u6548",
+  "\u041A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u0442\u043E\u0439 \u0436\u0435 \u0441\u0442\u0440\u043E\u043A\u0435, \u0433\u0434\u0435 \u0432\u044B \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0438\u0441\u044C, \u0430 \u043D\u0435 \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0435\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435 \u0438\u043B\u0438 \u0432 \u043D\u0430\u0447\u0430\u043B\u0435 \u0433\u043B\u0430\u0432\u044B \u2014 \u0438 \u043F\u043E\u0441\u043B\u0435 \u0441\u043C\u0435\u043D\u044B \u0448\u0440\u0438\u0444\u0442\u0430 \u0438\u043B\u0438 \u0440\u0430\u0437\u043C\u0435\u0440\u0430 \u043E\u043A\u043D\u0430.": "\u4E66\u4F1A\u5728\u4F60\u505C\u4E0B\u7684\u90A3\u4E00\u884C\u6253\u5F00\uFF0C\u800C\u4E0D\u662F\u4E0B\u4E00\u9875\u6216\u7AE0\u8282\u5F00\u5934\u2014\u2014\u66F4\u6362\u5B57\u4F53\u6216\u7A97\u53E3\u5927\u5C0F\u540E\u4E5F\u4E00\u6837\u3002",
+  "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u0432 \u0434\u043B\u0438\u043D\u043D\u043E\u043C \u0430\u0431\u0437\u0430\u0446\u0435, \u043D\u0430\u0447\u0430\u0442\u043E\u043C \u043D\u0430 \u043F\u0440\u043E\u0448\u043B\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435, \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0441\u0431\u0440\u0430\u0441\u044B\u0432\u0430\u0435\u0442\u0441\u044F.": "\u5728\u4E0A\u4E00\u9875\u5F00\u59CB\u7684\u957F\u6BB5\u843D\u4E2D\u9009\u62E9\u6587\u5B57\uFF0C\u4E0D\u518D\u88AB\u91CD\u7F6E\u3002",
+  "\u0421\u0430\u043C\u043E": "\u81EA\u52A8",
+  "\u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u043D\u0430 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0443 \u0432 \u043A\u043D\u0438\u0433\u0435 \u2014 \u043E\u043D\u0430 \u043E\u0442\u043A\u0440\u043E\u0435\u0442\u0441\u044F \u043D\u0430 \u0432\u0435\u0441\u044C \u044D\u043A\u0440\u0430\u043D. \u041A\u043E\u043B\u0451\u0441\u0438\u043A\u043E\u043C \u043C\u044B\u0448\u0438 \u0438\u043B\u0438 \u0434\u0432\u0443\u043C\u044F \u043F\u0430\u043B\u044C\u0446\u0430\u043C\u0438 \u0435\u0451 \u043C\u043E\u0436\u043D\u043E \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C, \u0430 \u043F\u043E\u0442\u043E\u043C \u0434\u0432\u0438\u0433\u0430\u0442\u044C \u0438 \u0440\u0430\u0441\u0441\u043C\u0430\u0442\u0440\u0438\u0432\u0430\u0442\u044C \u043F\u043E \u0447\u0430\u0441\u0442\u044F\u043C.": "\u70B9\u6309\u4E66\u4E2D\u7684\u56FE\u7247\u5373\u53EF\u5168\u5C4F\u6253\u5F00\u3002\u7528\u9F20\u6807\u6EDA\u8F6E\u6216\u53CC\u6307\u653E\u5927\uFF0C\u7136\u540E\u62D6\u52A8\u67E5\u770B\u7EC6\u8282\u3002",
+  "\u041D\u0430\u0436\u0430\u0442\u044C \u043D\u0430 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0443 \u0432 \u043A\u043D\u0438\u0433\u0435": "\u70B9\u6309\u4E66\u4E2D\u7684\u56FE\u7247",
+  "\u0427\u0442\u0435\u043D\u0438\u0435 \u0432\u0441\u043B\u0443\u0445 \u043C\u043E\u0436\u043D\u043E \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u043D\u0430 \u043F\u0430\u0443\u0437\u0443 \u0438 \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u0441 \u0442\u043E\u0433\u043E \u0436\u0435 \u0441\u043B\u043E\u0432\u0430. \u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043E\u0432\u0441\u0435\u043C \u2014 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u0430\u044F \u043A\u043D\u043E\u043F\u043A\u0430 \u25A0.": "\u6717\u8BFB\u53EF\u4EE5\u6682\u505C\uFF0C\u5E76\u4ECE\u540C\u4E00\u4E2A\u8BCD\u7EE7\u7EED\u3002\u25A0 \u6309\u94AE\u5B8C\u5168\u505C\u6B62\u3002",
+  "\u041A\u043D\u043E\u043F\u043A\u0430 \u{1F50A} \u0432 \u0448\u0430\u043F\u043A\u0435 \u043A\u043D\u0438\u0433\u0438": "\u4E66\u7C4D\u9876\u680F\u7684 \u{1F50A} \u6309\u94AE",
+  "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438, \u0436\u0430\u043D\u0440\u044B, \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0438 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441, \u043F\u0440\u0438\u0448\u0435\u0434\u0448\u0438\u0435 \u0441 \u0434\u0440\u0443\u0433\u043E\u0433\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u0447\u0435\u0440\u0435\u0437 Obsidian Sync \u0438\u043B\u0438 \u043E\u0431\u043B\u0430\u043A\u043E, \u0432\u0438\u0434\u043D\u044B \u0441\u0440\u0430\u0437\u0443 \u2014 \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0442\u044C Obsidian \u043D\u0435 \u043D\u0443\u0436\u043D\u043E.": "\u901A\u8FC7 Obsidian Sync \u6216\u7F51\u76D8\u4ECE\u5176\u4ED6\u8BBE\u5907\u540C\u6B65\u6765\u7684\u8BBE\u7F6E\u3001\u7C7B\u578B\u3001\u9AD8\u4EAE\u548C\u8FDB\u5EA6\u4F1A\u7ACB\u5373\u751F\u6548\u2014\u2014\u65E0\u9700\u91CD\u542F Obsidian\u3002",
+  "\u0421\u0432\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0446\u0438\u0442\u0430\u0442\u044B \u0434\u043B\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u0441 \u043F\u043E\u043B\u044F\u043C\u0438 {chapter}, {color}, {date}. \u0413\u043B\u0430\u0432\u0430 \u2014 \u0436\u0438\u0440\u043D\u044B\u043C \u0438\u043B\u0438 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u043C \u0438 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u043F\u043E\u0432\u0442\u043E\u0440\u044F\u0435\u0442\u0441\u044F \u043D\u0430\u0434 \u043A\u0430\u0436\u0434\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439; \u043F\u043E \u0436\u0435\u043B\u0430\u043D\u0438\u044E \u043F\u043E\u0434\u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043F\u043E \u0446\u0432\u0435\u0442\u0430\u043C.": "\u4E66\u7C4D\u7B14\u8BB0\u53EF\u4F7F\u7528\u81EA\u5B9A\u4E49\u5F15\u6587\u683C\u5F0F\uFF0C\u542B {chapter}\u3001{color}\u3001{date} \u5B57\u6BB5\u3002\u7AE0\u8282\u4EE5\u7C97\u4F53\u6216\u771F\u6B63\u7684\u6807\u9898\u663E\u793A\uFF0C\u4E0D\u518D\u5728\u6BCF\u6761\u5F15\u6587\u4E0A\u65B9\u91CD\u590D\uFF1B\u53EF\u9009\u6309\u989C\u8272\u5206\u5C0F\u6807\u9898\u3002",
+  "\u041E\u043A\u043D\u043E \xAB\u0426\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B\xBB \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043A\u043B\u044E\u0447\u0438\u0442\u044C.": "\u53EF\u5173\u95ED\u201C\u5DF2\u6DFB\u52A0\u5F15\u6587\u201D\u7A97\u53E3\u3002",
+  "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0417\u0430\u043C\u0435\u0442\u043A\u0438": "\u8BBE\u7F6E \u2192 \u7B14\u8BB0",
+  "\u041F\u043E\u0434\u0440\u043E\u0431\u043D\u0435\u0435": "\u8BE6\u60C5",
+  "\u0413\u0434\u0435 \u043D\u0430\u0439\u0442\u0438": "\u5728\u54EA\u91CC",
+  "\u041D\u0430\u0437\u0430\u0434": "\u8FD4\u56DE",
+  "\u0421\u043B\u0435\u0434\u0443\u044E\u0449\u0430\u044F": "\u4E0B\u4E00\u9879",
+  "\u0421\u043A\u0440\u0438\u043D\u0448\u043E\u0442 \u043D\u0435 \u0437\u0430\u0433\u0440\u0443\u0437\u0438\u043B\u0441\u044F \u2014 \u043D\u0443\u0436\u0435\u043D \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442": "\u622A\u56FE\u672A\u80FD\u52A0\u8F7D\u2014\u2014\u9700\u8981\u8054\u7F51"
+});
+Object.assign(__erEN, {
+  "\u041F\u0430\u043F\u043A\u0438 \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435: \u043D\u043E\u0432\u0430\u044F \u043F\u043E\u043B\u043A\u0430 \u043A\u043D\u043E\u043F\u043A\u043E\u0439 \xAB+ \u041F\u0430\u043F\u043A\u0430\xBB, \u043F\u0435\u0440\u0435\u043D\u043E\u0441 \u043A\u043D\u0438\u0433\u0438 \u043F\u0435\u0440\u0435\u0442\u0430\u0441\u043A\u0438\u0432\u0430\u043D\u0438\u0435\u043C \u043D\u0430 \u043F\u043E\u043B\u043A\u0443 \u0438\u043B\u0438 \u0447\u0435\u0440\u0435\u0437 \xAB\u22EF\xBB \u2192 \xAB\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0432 \u043F\u0430\u043F\u043A\u0443\u2026\xBB; \u0441\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u043A\u0430 \u043F\u043E \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u044E, \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044E, \u0434\u0430\u0442\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0438 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441\u0443": "Folders in the library: a new shelf with \u201C+ Folder\u201D, move a book by dragging it onto a shelf or with \u201C\u22EF\u201D \u2192 \u201CMove to folder\u2026\u201D; sort by last opened, title, date added or progress",
+  "\u041A\u043D\u0438\u0433\u0430, \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0451\u043D\u043D\u0430\u044F \u0432\u043D\u0435 Obsidian (\u043F\u0440\u043E\u0432\u043E\u0434\u043D\u0438\u043A\u043E\u043C, \u043E\u0431\u043B\u0430\u043A\u043E\u043C), \u0441\u0430\u043C\u0430 \u043D\u0430\u0445\u043E\u0434\u0438\u0442 \u0441\u0432\u043E\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F, \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438": "A book moved outside Obsidian (Explorer, a cloud drive) finds its highlights, progress and settings by itself",
+  "\u041D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435 \u2014 \xAB\u0441\u0442\u0440. 45 \u0438\u0437 210\xBB, \u043E\u0434\u0438\u043D\u0430\u043A\u043E\u0432\u044B\u0439 \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435 \u0438 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435": "Page numbers like a printed book \u2014 \u201Cp. 45 of 210\u201D, the same on the phone and the computer",
+  "\u0414\u043D\u0435\u0432\u043D\u0430\u044F \u0446\u0435\u043B\u044C \u2014 \u0432 \u043C\u0438\u043D\u0443\u0442\u0430\u0445 \u0438\u043B\u0438 \u0432 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445": "The daily goal \u2014 in minutes or in pages",
+  "\xAB\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B\xBB \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F: \u043D\u0430\u0447\u0430\u043B\u043E \u0438 \u043A\u043E\u043D\u0435\u0446 \u0434\u0432\u0438\u0433\u0430\u044E\u0442\u0441\u044F \u043F\u043E \u0441\u043B\u043E\u0432\u0430\u043C, \u0446\u0432\u0435\u0442 \u0438 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F": "\u201CAdjust boundaries\u201D of a highlight: the start and end move word by word, the colour and comment stay",
+  "\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0432\u043E\u043A\u0440\u0443\u0433 \u0446\u0438\u0442\u0430\u0442\u044B: \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u043E \u0438 \u043F\u043E\u0441\u043B\u0435 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C, \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0432 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u0435; \u043F\u043E\u043B\u044F {before} \u0438 {after}": "Context around the quote: the sentence before and after in italics, in the book note and in copied quotes; the {before} and {after} fields",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438, \u043A\u0430\u043A \xAB\u0421\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0430\xBB \u0443 \u0437\u0430\u043C\u0435\u0442\u043E\u043A; \u0440\u0430\u0437\u0434\u0435\u043B\u044B \u0432\u043B\u043E\u0436\u0435\u043D\u044B \u043F\u043E\u0434 \u0433\u043B\u0430\u0432\u044B": "The book\u2019s contents in the right sidebar, like the Outline for notes; sections nest under chapters",
+  "EPUB \u0431\u0435\u0437 \u0430\u0431\u0437\u0430\u0446\u0435\u0432 (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0441 Royallib): \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0432\u0435\u0441\u044C \u0442\u0435\u043A\u0441\u0442, \u0430 \u043D\u0435 \u0435\u0433\u043E \u0447\u0430\u0441\u0442\u044C, \u0441 \u0430\u0431\u0437\u0430\u0446\u0430\u043C\u0438, \u0433\u043B\u0430\u0432\u0430\u043C\u0438 \u0438 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435\u043C": "EPUBs without paragraphs (Royallib ones, for example): all of the text shows, not a part of it, with paragraphs, chapters and contents",
+  "PDF \u0441 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430\u043C\u0438 \u0432 \u0442\u0435\u043A\u0441\u0442\u043E\u0432\u043E\u043C \u0440\u0435\u0436\u0438\u043C\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0438\u0442\u044C\u0441\u044F \u043D\u0430 \xAB\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u0435\xBB": "A PDF with pictures read as text suggests switching to \u201CPages as in the original\u201D",
+  "\u0415\u0441\u043B\u0438 \u0432 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430\u0445 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u043E\u0448\u0438\u0431\u043A\u0430, \u043D\u043E\u0432\u0430\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u0447\u0438\u0442\u0430\u043B\u043A\u0438, \u0430 \u043D\u0435 \u0442\u0435\u0440\u044F\u0435\u0442\u0441\u044F": "When the book note\u2019s properties have an error, a new cover is kept in the reader\u2019s settings instead of being lost"
+});
+Object.assign(__erZH, {
+  "\u041F\u0430\u043F\u043A\u0438 \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435: \u043D\u043E\u0432\u0430\u044F \u043F\u043E\u043B\u043A\u0430 \u043A\u043D\u043E\u043F\u043A\u043E\u0439 \xAB+ \u041F\u0430\u043F\u043A\u0430\xBB, \u043F\u0435\u0440\u0435\u043D\u043E\u0441 \u043A\u043D\u0438\u0433\u0438 \u043F\u0435\u0440\u0435\u0442\u0430\u0441\u043A\u0438\u0432\u0430\u043D\u0438\u0435\u043C \u043D\u0430 \u043F\u043E\u043B\u043A\u0443 \u0438\u043B\u0438 \u0447\u0435\u0440\u0435\u0437 \xAB\u22EF\xBB \u2192 \xAB\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0432 \u043F\u0430\u043F\u043A\u0443\u2026\xBB; \u0441\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u043A\u0430 \u043F\u043E \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u044E, \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044E, \u0434\u0430\u0442\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0438 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441\u0443": "\u4E66\u5E93\u6587\u4EF6\u5939\uFF1A\u201C+ \u6587\u4EF6\u5939\u201D\u65B0\u5EFA\u4E66\u67B6\uFF0C\u628A\u4E66\u62D6\u5230\u4E66\u67B6\u4E0A\u6216\u7528\u201C\u22EF\u201D\u2192\u201C\u79FB\u52A8\u5230\u6587\u4EF6\u5939\u2026\u201D\u79FB\u52A8\uFF1B\u53EF\u6309\u6700\u8FD1\u6253\u5F00\u3001\u4E66\u540D\u3001\u6DFB\u52A0\u65E5\u671F\u6216\u8FDB\u5EA6\u6392\u5E8F",
+  "\u041A\u043D\u0438\u0433\u0430, \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0451\u043D\u043D\u0430\u044F \u0432\u043D\u0435 Obsidian (\u043F\u0440\u043E\u0432\u043E\u0434\u043D\u0438\u043A\u043E\u043C, \u043E\u0431\u043B\u0430\u043A\u043E\u043C), \u0441\u0430\u043C\u0430 \u043D\u0430\u0445\u043E\u0434\u0438\u0442 \u0441\u0432\u043E\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F, \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438": "\u5728 Obsidian \u5916\uFF08\u8D44\u6E90\u7BA1\u7406\u5668\u3001\u7F51\u76D8\uFF09\u79FB\u52A8\u7684\u4E66\u4F1A\u81EA\u52A8\u627E\u56DE\u5176\u9AD8\u4EAE\u3001\u8FDB\u5EA6\u548C\u8BBE\u7F6E",
+  "\u041D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435 \u2014 \xAB\u0441\u0442\u0440. 45 \u0438\u0437 210\xBB, \u043E\u0434\u0438\u043D\u0430\u043A\u043E\u0432\u044B\u0439 \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435 \u0438 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435": "\u50CF\u7EB8\u4E66\u4E00\u6837\u7684\u9875\u7801\u2014\u2014\u201C\u7B2C 45 \u9875\uFF0C\u5171 210 \u9875\u201D\uFF0C\u624B\u673A\u548C\u7535\u8111\u4E0A\u4E00\u81F4",
+  "\u0414\u043D\u0435\u0432\u043D\u0430\u044F \u0446\u0435\u043B\u044C \u2014 \u0432 \u043C\u0438\u043D\u0443\u0442\u0430\u0445 \u0438\u043B\u0438 \u0432 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445": "\u6BCF\u65E5\u76EE\u6807\u2014\u2014\u6309\u5206\u949F\u6216\u6309\u9875\u6570",
+  "\xAB\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B\xBB \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F: \u043D\u0430\u0447\u0430\u043B\u043E \u0438 \u043A\u043E\u043D\u0435\u0446 \u0434\u0432\u0438\u0433\u0430\u044E\u0442\u0441\u044F \u043F\u043E \u0441\u043B\u043E\u0432\u0430\u043C, \u0446\u0432\u0435\u0442 \u0438 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F": "\u9AD8\u4EAE\u201C\u8C03\u6574\u8303\u56F4\u201D\uFF1A\u8D77\u70B9\u548C\u7EC8\u70B9\u6309\u8BCD\u79FB\u52A8\uFF0C\u989C\u8272\u548C\u6279\u6CE8\u4FDD\u7559",
+  "\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0432\u043E\u043A\u0440\u0443\u0433 \u0446\u0438\u0442\u0430\u0442\u044B: \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u043E \u0438 \u043F\u043E\u0441\u043B\u0435 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C, \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0432 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u0435; \u043F\u043E\u043B\u044F {before} \u0438 {after}": "\u5F15\u6587\u4E0A\u4E0B\u6587\uFF1A\u524D\u540E\u5404\u4E00\u53E5\u4EE5\u659C\u4F53\u663E\u793A\u5728\u4E66\u7C4D\u7B14\u8BB0\u548C\u590D\u5236\u7684\u5F15\u6587\u4E2D\uFF1B{before} \u548C {after} \u5B57\u6BB5",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438, \u043A\u0430\u043A \xAB\u0421\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0430\xBB \u0443 \u0437\u0430\u043C\u0435\u0442\u043E\u043A; \u0440\u0430\u0437\u0434\u0435\u043B\u044B \u0432\u043B\u043E\u0436\u0435\u043D\u044B \u043F\u043E\u0434 \u0433\u043B\u0430\u0432\u044B": "\u53F3\u4FA7\u8FB9\u680F\u4E2D\u7684\u4E66\u7C4D\u76EE\u5F55\uFF0C\u7C7B\u4F3C\u7B14\u8BB0\u7684\u201C\u5927\u7EB2\u201D\uFF1B\u5C0F\u8282\u5D4C\u5957\u5728\u7AE0\u8282\u4E0B",
+  "EPUB \u0431\u0435\u0437 \u0430\u0431\u0437\u0430\u0446\u0435\u0432 (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0441 Royallib): \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0432\u0435\u0441\u044C \u0442\u0435\u043A\u0441\u0442, \u0430 \u043D\u0435 \u0435\u0433\u043E \u0447\u0430\u0441\u0442\u044C, \u0441 \u0430\u0431\u0437\u0430\u0446\u0430\u043C\u0438, \u0433\u043B\u0430\u0432\u0430\u043C\u0438 \u0438 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435\u043C": "\u6CA1\u6709\u6BB5\u843D\u7684 EPUB\uFF08\u4F8B\u5982\u6765\u81EA Royallib\uFF09\uFF1A\u663E\u793A\u5168\u90E8\u6B63\u6587\u800C\u4E0D\u662F\u4E00\u90E8\u5206\uFF0C\u5E76\u6709\u6BB5\u843D\u3001\u7AE0\u8282\u548C\u76EE\u5F55",
+  "PDF \u0441 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430\u043C\u0438 \u0432 \u0442\u0435\u043A\u0441\u0442\u043E\u0432\u043E\u043C \u0440\u0435\u0436\u0438\u043C\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0438\u0442\u044C\u0441\u044F \u043D\u0430 \xAB\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u0435\xBB": "\u4EE5\u6587\u672C\u6A21\u5F0F\u9605\u8BFB\u542B\u56FE\u7247\u7684 PDF \u65F6\uFF0C\u4F1A\u63D0\u793A\u5207\u6362\u5230\u201C\u4E0E\u539F\u6587\u76F8\u540C\u7684\u9875\u9762\u201D",
+  "\u0415\u0441\u043B\u0438 \u0432 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430\u0445 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u043E\u0448\u0438\u0431\u043A\u0430, \u043D\u043E\u0432\u0430\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u0447\u0438\u0442\u0430\u043B\u043A\u0438, \u0430 \u043D\u0435 \u0442\u0435\u0440\u044F\u0435\u0442\u0441\u044F": "\u4E66\u7C4D\u7B14\u8BB0\u5C5E\u6027\u6709\u9519\u8BEF\u65F6\uFF0C\u65B0\u5C01\u9762\u4F1A\u4FDD\u5B58\u5728\u9605\u8BFB\u5668\u8BBE\u7F6E\u4E2D\u800C\u4E0D\u4F1A\u4E22\u5931"
+});
+Object.assign(__erEN, {
+  "\u0418 \u0435\u0449\u0451": "And more",
+  "\u041C\u0435\u043B\u043E\u0447\u0438, \u043A\u043E\u0442\u043E\u0440\u044B\u0435 \u0434\u0435\u043B\u0430\u044E\u0442 \u0447\u0442\u0435\u043D\u0438\u0435 \u0441\u043F\u043E\u043A\u043E\u0439\u043D\u0435\u0435.": "Small things that make reading calmer.",
+  "\u041F\u043E\u043B\u043D\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u2014 \u043A\u043D\u043E\u043F\u043A\u0430 \xAB\u0412\u0441\u0435 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F\xBB": "The full list \u2014 the \u201CAll changes\u201D button",
+  "\xAB\u203A\xBB \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u2014 \u0442\u0435\u043F\u0435\u0440\u044C \u0438 \u043D\u0430 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435: \u043C\u044B\u0441\u043B\u044C, \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u0443\u0445\u043E\u0434\u0438\u0442 \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0443\u044E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443, \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u043E\u0434\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439.": "\u201C\u203A\u201D in the selection panel \u2014 now on the computer too: a thought that runs onto the next page is saved as one quote.",
+  "FB2: \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0432\u043D\u0443\u0442\u0440\u0438 \u0442\u0435\u043A\u0441\u0442\u0430 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435; .fbz \u0438 .fb2.zip \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u044E\u0442\u0441\u044F, \u0430 \xAB\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043A\u043D\u0438\u0433\u0443\xBB \u0441\u0430\u043C \u0440\u0430\u0441\u043F\u0430\u043A\u043E\u0432\u044B\u0432\u0430\u0435\u0442 \u0430\u0440\u0445\u0438\u0432.": "FB2: pictures inside the text are in place; .fbz and .fb2.zip open, and \u201CAdd a book\u201D unpacks the archive itself.",
+  "PDF \u0441 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430\u043C\u0438 \u0432 \u0442\u0435\u043A\u0441\u0442\u043E\u0432\u043E\u043C \u0440\u0435\u0436\u0438\u043C\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u044C \xAB\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u0435\xBB.": "A PDF with pictures read as text suggests turning on \u201CPages as in the original\u201D.",
+  "\u041F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D\u043D\u044B\u0439 \u0438\u043B\u0438 \u043D\u0435\u0434\u043E\u043A\u0430\u0447\u0430\u043D\u043D\u044B\u0439 EPUB \u2014 \u043F\u043E\u043D\u044F\u0442\u043D\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0432\u043C\u0435\u0441\u0442\u043E \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0439 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438.": "A damaged or half-downloaded EPUB \u2014 a clear message instead of endless loading.",
+  "\u041E\u043A\u043D\u043E \xAB\u0426\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B\xBB \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043A\u043B\u044E\u0447\u0438\u0442\u044C, \u0438 \u043E\u043D\u043E \u043D\u0435 \u043F\u043E\u044F\u0432\u043B\u044F\u0435\u0442\u0441\u044F, \u0435\u0441\u043B\u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u0443\u0436\u0435 \u043E\u0442\u043A\u0440\u044B\u0442\u0430.": "The \u201CQuotes added\u201D window can be turned off, and it does not appear when the note is already open.",
+  "\u0415\u0441\u043B\u0438 \u0432 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430\u0445 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u043E\u0448\u0438\u0431\u043A\u0430, \u043D\u043E\u0432\u0430\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u0447\u0438\u0442\u0430\u043B\u043A\u0438, \u0430 \u043D\u0435 \u0442\u0435\u0440\u044F\u0435\u0442\u0441\u044F.": "When the book note\u2019s properties have an error, a new cover is kept in the reader\u2019s settings instead of being lost.",
+  "\u041D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0443\u0447\u0438\u0442\u044B\u0432\u0430\u0435\u0442 \u0438\u043B\u043B\u044E\u0441\u0442\u0440\u0430\u0446\u0438\u0438: \u0432 \u043A\u043D\u0438\u0433\u0430\u0445 \u0441 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430\u043C\u0438 \u043E\u043D \u043D\u0435 \u0441\u0442\u043E\u0438\u0442 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435.": "Page numbers count illustrations, so in illustrated books they no longer stand still.",
+  "\u041F\u043E\u0447\u0442\u0430 \u0434\u043B\u044F \u0441\u0432\u044F\u0437\u0438 \u2014 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445, \u0432\u043A\u043B\u0430\u0434\u043A\u0430 \xAB\u041E \u043F\u043B\u0430\u0433\u0438\u043D\u0435\xBB.": "A contact e-mail \u2014 in the settings, \u201CAbout\u201D tab."
+});
+Object.assign(__erZH, {
+  "\u0418 \u0435\u0449\u0451": "\u8FD8\u6709\u66F4\u591A",
+  "\u041C\u0435\u043B\u043E\u0447\u0438, \u043A\u043E\u0442\u043E\u0440\u044B\u0435 \u0434\u0435\u043B\u0430\u044E\u0442 \u0447\u0442\u0435\u043D\u0438\u0435 \u0441\u043F\u043E\u043A\u043E\u0439\u043D\u0435\u0435.": "\u8BA9\u9605\u8BFB\u66F4\u7701\u5FC3\u7684\u5C0F\u6539\u8FDB\u3002",
+  "\u041F\u043E\u043B\u043D\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u2014 \u043A\u043D\u043E\u043F\u043A\u0430 \xAB\u0412\u0441\u0435 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F\xBB": "\u5B8C\u6574\u5217\u8868\u2014\u2014\u201C\u6240\u6709\u66F4\u6539\u201D\u6309\u94AE",
+  "\xAB\u203A\xBB \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u2014 \u0442\u0435\u043F\u0435\u0440\u044C \u0438 \u043D\u0430 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435: \u043C\u044B\u0441\u043B\u044C, \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u0443\u0445\u043E\u0434\u0438\u0442 \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0443\u044E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443, \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u043E\u0434\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439.": "\u9009\u62E9\u9762\u677F\u4E2D\u7684\u201C\u203A\u201D\u2014\u2014\u73B0\u5728\u7535\u8111\u4E0A\u4E5F\u6709\uFF1A\u5EF6\u7EED\u5230\u4E0B\u4E00\u9875\u7684\u60F3\u6CD5\u4F1A\u4FDD\u5B58\u4E3A\u4E00\u6761\u5F15\u6587\u3002",
+  "FB2: \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0432\u043D\u0443\u0442\u0440\u0438 \u0442\u0435\u043A\u0441\u0442\u0430 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435; .fbz \u0438 .fb2.zip \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u044E\u0442\u0441\u044F, \u0430 \xAB\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043A\u043D\u0438\u0433\u0443\xBB \u0441\u0430\u043C \u0440\u0430\u0441\u043F\u0430\u043A\u043E\u0432\u044B\u0432\u0430\u0435\u0442 \u0430\u0440\u0445\u0438\u0432.": "FB2\uFF1A\u6B63\u6587\u4E2D\u7684\u56FE\u7247\u663E\u793A\u5728\u539F\u4F4D\uFF1B\u53EF\u6253\u5F00 .fbz \u548C .fb2.zip\uFF0C\u201C\u6DFB\u52A0\u4E66\u7C4D\u201D\u4F1A\u81EA\u52A8\u89E3\u538B\u3002",
+  "PDF \u0441 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430\u043C\u0438 \u0432 \u0442\u0435\u043A\u0441\u0442\u043E\u0432\u043E\u043C \u0440\u0435\u0436\u0438\u043C\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u044C \xAB\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u0435\xBB.": "\u4EE5\u6587\u672C\u6A21\u5F0F\u9605\u8BFB\u542B\u56FE\u7247\u7684 PDF \u65F6\uFF0C\u4F1A\u63D0\u793A\u5F00\u542F\u201C\u4E0E\u539F\u6587\u76F8\u540C\u7684\u9875\u9762\u201D\u3002",
+  "\u041F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D\u043D\u044B\u0439 \u0438\u043B\u0438 \u043D\u0435\u0434\u043E\u043A\u0430\u0447\u0430\u043D\u043D\u044B\u0439 EPUB \u2014 \u043F\u043E\u043D\u044F\u0442\u043D\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0432\u043C\u0435\u0441\u0442\u043E \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0439 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438.": "\u635F\u574F\u6216\u672A\u4E0B\u8F7D\u5B8C\u6574\u7684 EPUB\u2014\u2014\u7ED9\u51FA\u660E\u786E\u63D0\u793A\uFF0C\u800C\u4E0D\u662F\u65E0\u9650\u52A0\u8F7D\u3002",
+  "\u041E\u043A\u043D\u043E \xAB\u0426\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B\xBB \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043A\u043B\u044E\u0447\u0438\u0442\u044C, \u0438 \u043E\u043D\u043E \u043D\u0435 \u043F\u043E\u044F\u0432\u043B\u044F\u0435\u0442\u0441\u044F, \u0435\u0441\u043B\u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u0443\u0436\u0435 \u043E\u0442\u043A\u0440\u044B\u0442\u0430.": "\u53EF\u5173\u95ED\u201C\u5DF2\u6DFB\u52A0\u5F15\u6587\u201D\u7A97\u53E3\uFF1B\u82E5\u7B14\u8BB0\u5DF2\u6253\u5F00\u5219\u4E0D\u518D\u5F39\u51FA\u3002",
+  "\u0415\u0441\u043B\u0438 \u0432 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430\u0445 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u043E\u0448\u0438\u0431\u043A\u0430, \u043D\u043E\u0432\u0430\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u0447\u0438\u0442\u0430\u043B\u043A\u0438, \u0430 \u043D\u0435 \u0442\u0435\u0440\u044F\u0435\u0442\u0441\u044F.": "\u4E66\u7C4D\u7B14\u8BB0\u5C5E\u6027\u6709\u9519\u8BEF\u65F6\uFF0C\u65B0\u5C01\u9762\u4F1A\u4FDD\u5B58\u5728\u9605\u8BFB\u5668\u8BBE\u7F6E\u4E2D\u800C\u4E0D\u4F1A\u4E22\u5931\u3002",
+  "\u041D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0443\u0447\u0438\u0442\u044B\u0432\u0430\u0435\u0442 \u0438\u043B\u043B\u044E\u0441\u0442\u0440\u0430\u0446\u0438\u0438: \u0432 \u043A\u043D\u0438\u0433\u0430\u0445 \u0441 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430\u043C\u0438 \u043E\u043D \u043D\u0435 \u0441\u0442\u043E\u0438\u0442 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435.": "\u9875\u7801\u4F1A\u8BA1\u5165\u63D2\u56FE\uFF0C\u6709\u63D2\u56FE\u7684\u4E66\u9875\u7801\u4E0D\u518D\u505C\u6EDE\u4E0D\u524D\u3002",
+  "\u041F\u043E\u0447\u0442\u0430 \u0434\u043B\u044F \u0441\u0432\u044F\u0437\u0438 \u2014 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445, \u0432\u043A\u043B\u0430\u0434\u043A\u0430 \xAB\u041E \u043F\u043B\u0430\u0433\u0438\u043D\u0435\xBB.": "\u8054\u7CFB\u90AE\u7BB1\u2014\u2014\u5728\u8BBE\u7F6E\u7684\u201C\u5173\u4E8E\u201D\u6807\u7B7E\u9875\u4E2D\u3002"
+});
+Object.assign(__erEN, {
+  "\u0433\u043E\u0442\u043E\u0432\u043E": "done",
+  "{0} \u0441\u0442\u0440.": "{0} p.",
+  "\u2713 \u0426\u0435\u043B\u044C \u0434\u043E\u0441\u0442\u0438\u0433\u043D\u0443\u0442\u0430 \u2014 {0} \u0441\u0442\u0440. \u0441\u0435\u0433\u043E\u0434\u043D\u044F": "\u2713 Goal reached \u2014 {0} pages today",
+  "\u{1F4D6} {0} \u0438\u0437 {1} \u0441\u0442\u0440. \xB7 {2}%": "\u{1F4D6} {0} of {1} pages \xB7 {2}%",
+  "\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0438\u043B\u0438 \u0432\u0451\u0440\u0441\u0442\u043A\u0430 \u0432\u044B\u0433\u043B\u044F\u0434\u044F\u0442 \u043A\u0440\u0438\u0432\u043E?": "Pictures or layout look off?",
+  "\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u0435": "Pages as in the original",
+  "{0} \u0441\u0442\u0440./\u0434\u0435\u043D\u044C": "{0} pages/day",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438": "Book contents in the right sidebar",
+  "{0} \u0437\u043D\u0430\u043A\u043E\u0432": "{0} characters",
+  "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E \u043D\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435": "Highlight not found on this page",
+  "{0}: \u043D\u0430 \u0441\u043B\u043E\u0432\u043E \u0432\u043B\u0435\u0432\u043E": "{0}: one word left",
+  "{0}: \u043D\u0430 \u0441\u043B\u043E\u0432\u043E \u0432\u043F\u0440\u0430\u0432\u043E": "{0}: one word right",
+  "\u041D\u0430\u0447\u0430\u043B\u043E": "Start",
+  "\u041A\u043E\u043D\u0435\u0446": "End",
+  "\u0413\u0440\u0430\u043D\u0438\u0446\u044B \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u044B": "Highlight boundaries updated",
+  "\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B": "Adjust boundaries",
+  "\u0432 \u0431\u043E\u043A\u043E\u0432\u0443\u044E \u043F\u0430\u043D\u0435\u043B\u044C": "to the sidebar",
+  "\u0414\u0435\u0440\u0436\u0430\u0442\u044C \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438, \u043A\u0430\u043A \xAB\u0421\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0443\xBB \u0443 \u0437\u0430\u043C\u0435\u0442\u043E\u043A": "Keep the contents in the right sidebar, like the Outline for notes",
+  "\u0441\u0442\u0440. {0} \u0438\u0437 {1}": "p. {0} of {1}",
+  "\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435: \u22481800 \u0437\u043D\u0430\u043A\u043E\u0432 \u043D\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443. \u041F\u043E\u0441\u043B\u0435 \u0442\u043E\u0447\u043A\u0438 \u2014 \u044D\u043A\u0440\u0430\u043D\u044B \u0447\u0438\u0442\u0430\u043B\u043A\u0438.": "Pages like a printed book: \u22481,800 characters a page. After the dot \u2014 the reader\u2019s screens.",
+  "\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0432 \u043F\u0430\u043F\u043A\u0443\u2026": "Move to folder\u2026",
+  "\u0421\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u043A\u0430 \u0438 \u043F\u0430\u043F\u043A\u0438": "Sorting and folders",
+  "\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430\u2026": "New folder\u2026",
+  "\u041A\u043E\u043C\u043F\u0430\u043A\u0442\u043D\u0430\u044F \u0448\u0430\u043F\u043A\u0430": "Compact header",
+  "\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430": "New folder",
+  "\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043F\u0430\u043F\u043A\u0443 \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438 \u2014 \u043D\u043E\u0432\u044B\u0435 \u043F\u0430\u043F\u043A\u0438 \u043F\u043E\u044F\u0432\u044F\u0442\u0441\u044F \u0432 \u043D\u0435\u0439": "Choose a books folder first \u2014 new folders will be made inside it",
+  "\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430 \u0432 \xAB{0}\xBB": "New folder in \u201C{0}\u201D",
+  "\u0422\u0430\u043A\u0430\u044F \u043F\u0430\u043F\u043A\u0430 \u0443\u0436\u0435 \u0435\u0441\u0442\u044C": "That folder already exists",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u043F\u0430\u043F\u043A\u0443": "Could not create the folder",
+  "\u0412 \u043F\u0430\u043F\u043A\u0435 \xAB{0}\xBB \u0443\u0436\u0435 \u0435\u0441\u0442\u044C \xAB{1}\xBB": "\u201C{0}\u201D already has \u201C{1}\u201D",
+  "\xAB{0}\xBB \u043F\u0435\u0440\u0435\u043C\u0435\u0449\u0435\u043D\u0430 \u0432 \xAB{1}\xBB": "\u201C{0}\u201D moved to \u201C{1}\u201D",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u043A\u043D\u0438\u0433\u0443": "Could not move the book",
+  "\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430 \u0432\u043D\u0443\u0442\u0440\u0438\u2026": "New folder inside\u2026",
+  "\u041F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C\u2026": "Rename\u2026",
+  "\u041F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u043F\u0430\u043F\u043A\u0443": "Rename folder",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u043F\u0430\u043F\u043A\u0443": "Could not rename the folder",
+  "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0430\u043F\u043A\u0443": "Delete folder",
+  "\u0412 \u043F\u0430\u043F\u043A\u0435 \u0435\u0441\u0442\u044C \u0444\u0430\u0439\u043B\u044B \u2014 \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u043F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u0435 \u043A\u043D\u0438\u0433\u0438": "The folder still has files \u2014 move the books out first",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0443\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0430\u043F\u043A\u0443": "Could not delete the folder",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438": "Book contents",
+  "\u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u043D\u0438\u0433\u0443 \u2014 \u0437\u0434\u0435\u0441\u044C \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \u0435\u0451 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435.": "Open a book and its contents will appear here.",
+  "\u0426\u0435\u043B\u044C \u0441\u0447\u0438\u0442\u0430\u0442\u044C": "Count the goal in",
+  "\u041C\u0438\u043D\u0443\u0442\u044B \u2014 \u043F\u043E \u0442\u0430\u0439\u043C\u0435\u0440\u0443 \u25B6. \u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u2014 \u0441\u0430\u043C\u0438, \u043F\u043E \u043C\u0435\u0440\u0435 \u0447\u0442\u0435\u043D\u0438\u044F (\u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u2248 1800 \u0437\u043D\u0430\u043A\u043E\u0432, \u0443 PDF \u2014 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0435).": "Minutes \u2014 with the \u25B6 timer. Pages \u2014 by themselves as you read (a page \u2248 1,800 characters; real pages for PDFs).",
+  "\u0412 \u043C\u0438\u043D\u0443\u0442\u0430\u0445": "Minutes",
+  "\u0412 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445": "Pages",
+  "\u0426\u0435\u043B\u044C \u043D\u0430 \u0434\u0435\u043D\u044C, \u0441\u0442\u0440\u0430\u043D\u0438\u0446": "Daily goal, pages",
+  "\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435": "Pages like a printed book",
+  "EPUB \u0438 FB2: \u0432\u043D\u0438\u0437\u0443 \xAB\u0441\u0442\u0440. 145 \u0438\u0437 700\xBB (\u22481800 \u0437\u043D\u0430\u043A\u043E\u0432 \u043D\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443) \u0438 \u043D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0432 \u0446\u0438\u0442\u0430\u0442\u0430\u0445. \u0423 PDF \u2014 \u0432\u0441\u0435\u0433\u0434\u0430 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0435 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B.": "EPUB and FB2: \u201Cp. 145 of 700\u201D at the bottom (\u22481,800 characters a page) and the page number in quotes. PDFs always show their real pages.",
+  "\u0414\u043B\u044F \xAB\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u0430\u043A \u0446\u0438\u0442\u0430\u0442\u0443\xBB \u0438 \u043D\u043E\u0432\u044B\u0445 \u0437\u0430\u043C\u0435\u0442\u043E\u043A \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F. \u041F\u043E\u043B\u044F: {text}, {book}, {page}, {chapter}, {link}, {comment}, {color}, {date}, {before}, {after}. \u041F\u0443\u0441\u0442\u043E \u2014 \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E.": "For \u201CCopy as quote\u201D and new notes from a selection. Fields: {text}, {book}, {page}, {chapter}, {link}, {comment}, {color}, {date}, {before}, {after}. Empty \u2014 the default.",
+  "\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0432\u043E\u043A\u0440\u0443\u0433 \u0446\u0438\u0442\u0430\u0442\u044B": "Context around the quote",
+  "\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u043E \u0438 \u043F\u043E\u0441\u043B\u0435 \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C \u0432\u043E\u043A\u0440\u0443\u0433 \u043D\u0435\u0451, \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0432 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u0435. \u0412 \u0441\u0432\u043E\u0451\u043C \u0444\u043E\u0440\u043C\u0430\u0442\u0435 \u2014 \u043F\u043E\u043B\u044F {before} \u0438 {after}.": "The sentence before and after the quote, in italics around it \u2014 in the book note and in copied quotes. In your own format \u2014 the {before} and {after} fields.",
+  "\u041F\u043E\u043B\u043A\u0438 \u2014 \u043F\u0430\u043F\u043A\u0438 \u0432\u043D\u0443\u0442\u0440\u0438 \u043F\u0430\u043F\u043A\u0438 \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438": "Shelves \u2014 the folders inside your books folder",
+  "\xAB+ \u041F\u0430\u043F\u043A\u0430\xBB \u2014 \u043D\u043E\u0432\u0430\u044F \u043F\u043E\u043B\u043A\u0430": "\u201C+ Folder\u201D \u2014 a new shelf",
+  "\u21C5 \u2014 \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u043A\u043D\u0438\u0433 \u0438 \xAB\u041A\u043E\u043C\u043F\u0430\u043A\u0442\u043D\u0430\u044F \u0448\u0430\u043F\u043A\u0430\xBB": "\u21C5 \u2014 the order of books and \u201CCompact header\u201D",
+  "\xAB\u22EF\xBB \u0443 \u043A\u043D\u0438\u0433\u0438 \u2192 \xAB\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0432 \u043F\u0430\u043F\u043A\u0443\u2026\xBB. \u041C\u044B\u0448\u044C\u044E \u043A\u043D\u0438\u0433\u0443 \u043C\u043E\u0436\u043D\u043E \u043F\u0440\u043E\u0441\u0442\u043E \u043F\u0435\u0440\u0435\u0442\u0430\u0449\u0438\u0442\u044C \u043D\u0430 \u043F\u043E\u043B\u043A\u0443": "A book\u2019s \u201C\u22EF\u201D \u2192 \u201CMove to folder\u2026\u201D. With a mouse, just drag the book onto a shelf",
+  "\u0412\u043D\u0438\u0437\u0443 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u2014 \u043D\u043E\u043C\u0435\u0440, \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435": "The page number at the bottom, like in a printed book",
+  "\u0422\u043E\u0442 \u0436\u0435 \u043D\u043E\u043C\u0435\u0440 \u2014 \u0443 \u0446\u0438\u0442\u0430\u0442\u044B \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438": "The same number next to the quote in the book note",
+  "\xAB\u0426\u0435\u043B\u044C \u0441\u0447\u0438\u0442\u0430\u0442\u044C\xBB \u2192 \xAB\u0412 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445\xBB": "\u201CCount the goal in\u201D \u2192 \u201CPages\u201D",
+  "\u0421\u043A\u043E\u043B\u044C\u043A\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446 \u0432 \u0434\u0435\u043D\u044C": "How many pages a day",
+  "\u0412 \u0448\u0430\u043F\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u2014 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446 \u043E\u0441\u0442\u0430\u043B\u043E\u0441\u044C \u043D\u0430 \u0441\u0435\u0433\u043E\u0434\u043D\u044F": "The book\u2019s header shows how many pages are left for today",
+  "\xAB\u22EF\xBB \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F": "\u201C\u22EF\u201D in the highlight bar",
+  "\xAB\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B\xBB": "\u201CAdjust boundaries\u201D",
+  "\u041D\u0430\u0447\u0430\u043B\u043E \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u043D\u0430 \u0441\u043B\u043E\u0432\u043E \u0432\u043B\u0435\u0432\u043E \u0438\u043B\u0438 \u0432\u043F\u0440\u0430\u0432\u043E": "The start of the quote \u2014 one word left or right",
+  "\u041A\u043E\u043D\u0435\u0446 \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u0442\u0430\u043A \u0436\u0435": "The end of the quote \u2014 the same way",
+  "\xAB\u0413\u043E\u0442\u043E\u0432\u043E\xBB \u2014 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u0438 \u0446\u0438\u0442\u0430\u0442\u0430 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043E\u0431\u043D\u043E\u0432\u044F\u0442\u0441\u044F": "\u201CDone\u201D \u2014 the highlight and the quote in the note are updated",
+  "\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u043E \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C": "The sentence before the quote, in italics",
+  "\u0421\u0430\u043C\u0430 \u0446\u0438\u0442\u0430\u0442\u0430": "The quote itself",
+  "\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u043F\u043E\u0441\u043B\u0435 \u2014 \u0442\u043E\u0436\u0435 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C": "The sentence after it, in italics too",
+  "\xAB\u0432 \u0431\u043E\u043A\u043E\u0432\u0443\u044E \u043F\u0430\u043D\u0435\u043B\u044C\xBB \u2014 \u0432 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0438 \u043A\u043D\u0438\u0433\u0438": "\u201Cto the sidebar\u201D \u2014 in the book\u2019s contents",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438: \u0442\u0435\u043A\u0443\u0449\u0430\u044F \u0433\u043B\u0430\u0432\u0430 \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0435\u043D\u0430": "The contents in the right sidebar: the current chapter is marked",
+  "\xAB\u22EF\xBB \u043D\u0430 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0435 \u2192 \xAB\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026\xBB": "The card\u2019s \u201C\u22EF\u201D \u2192 \u201CChange cover\u2026\u201D",
+  "\u0418\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430, \u0441 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u0438\u043B\u0438 \u043F\u043E \u0441\u0441\u044B\u043B\u043A\u0435": "From the vault, from the device or from a link",
+  "\u041D\u043E\u0432\u0430\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435": "The new cover in the library",
+  "\u041F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430: \u043A\u043E\u043B\u0451\u0441\u0438\u043A\u043E \u2014 \u043C\u0430\u0441\u0448\u0442\u0430\u0431, \u043A\u043B\u0438\u043A \u2014 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C": "The hint: wheel to zoom, click to enlarge",
+  "\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u2014 \u2715, Esc \u0438\u043B\u0438 \u043A\u043B\u0438\u043A \u043F\u043E \u0444\u043E\u043D\u0443": "Close \u2014 \u2715, Esc or a click on the background",
+  "\u0421\u0432\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0446\u0438\u0442\u0430\u0442\u044B: \u043F\u043E\u043B\u044F {text}, {page}, {link}, {chapter}, {color}, {date}\u2026": "Your own quote format: {text}, {page}, {link}, {chapter}, {color}, {date}\u2026",
+  "\u0413\u043B\u0430\u0432\u0430 \u2014 \u0436\u0438\u0440\u043D\u044B\u043C \u0438\u043B\u0438 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u043C": "The chapter in bold or as a real heading",
+  "\u041F\u043E\u0434\u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043F\u043E \u0446\u0432\u0435\u0442\u0430\u043C \u0432\u043D\u0443\u0442\u0440\u0438 \u0433\u043B\u0430\u0432\u044B": "Sub-headings by colour inside a chapter"
+});
+Object.assign(__erZH, {
+  "\u0433\u043E\u0442\u043E\u0432\u043E": "\u5DF2\u5B8C\u6210",
+  "{0} \u0441\u0442\u0440.": "{0} \u9875",
+  "\u2713 \u0426\u0435\u043B\u044C \u0434\u043E\u0441\u0442\u0438\u0433\u043D\u0443\u0442\u0430 \u2014 {0} \u0441\u0442\u0440. \u0441\u0435\u0433\u043E\u0434\u043D\u044F": "\u2713 \u5DF2\u8FBE\u6210\u76EE\u6807\u2014\u2014\u4ECA\u5929\u8BFB\u4E86 {0} \u9875",
+  "\u{1F4D6} {0} \u0438\u0437 {1} \u0441\u0442\u0440. \xB7 {2}%": "\u{1F4D6} {0} / {1} \u9875 \xB7 {2}%",
+  "\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0438\u043B\u0438 \u0432\u0451\u0440\u0441\u0442\u043A\u0430 \u0432\u044B\u0433\u043B\u044F\u0434\u044F\u0442 \u043A\u0440\u0438\u0432\u043E?": "\u56FE\u7247\u6216\u6392\u7248\u663E\u793A\u4E0D\u6B63\u5E38\uFF1F",
+  "\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u0435": "\u4E0E\u539F\u6587\u76F8\u540C\u7684\u9875\u9762",
+  "{0} \u0441\u0442\u0440./\u0434\u0435\u043D\u044C": "\u6BCF\u5929 {0} \u9875",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438": "\u5728\u53F3\u4FA7\u8FB9\u680F\u663E\u793A\u4E66\u7C4D\u76EE\u5F55",
+  "{0} \u0437\u043D\u0430\u043A\u043E\u0432": "{0} \u4E2A\u5B57\u7B26",
+  "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E \u043D\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435": "\u672C\u9875\u672A\u627E\u5230\u8BE5\u9AD8\u4EAE",
+  "{0}: \u043D\u0430 \u0441\u043B\u043E\u0432\u043E \u0432\u043B\u0435\u0432\u043E": "{0}\uFF1A\u5411\u5DE6\u4E00\u4E2A\u8BCD",
+  "{0}: \u043D\u0430 \u0441\u043B\u043E\u0432\u043E \u0432\u043F\u0440\u0430\u0432\u043E": "{0}\uFF1A\u5411\u53F3\u4E00\u4E2A\u8BCD",
+  "\u041D\u0430\u0447\u0430\u043B\u043E": "\u8D77\u70B9",
+  "\u041A\u043E\u043D\u0435\u0446": "\u7EC8\u70B9",
+  "\u0413\u0440\u0430\u043D\u0438\u0446\u044B \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u044B": "\u9AD8\u4EAE\u8303\u56F4\u5DF2\u66F4\u65B0",
+  "\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B": "\u8C03\u6574\u8303\u56F4",
+  "\u0432 \u0431\u043E\u043A\u043E\u0432\u0443\u044E \u043F\u0430\u043D\u0435\u043B\u044C": "\u79FB\u5230\u4FA7\u8FB9\u680F",
+  "\u0414\u0435\u0440\u0436\u0430\u0442\u044C \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438, \u043A\u0430\u043A \xAB\u0421\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0443\xBB \u0443 \u0437\u0430\u043C\u0435\u0442\u043E\u043A": "\u5C06\u76EE\u5F55\u56FA\u5B9A\u5728\u53F3\u4FA7\u8FB9\u680F\uFF0C\u5C31\u50CF\u7B14\u8BB0\u7684\u201C\u5927\u7EB2\u201D",
+  "\u0441\u0442\u0440. {0} \u0438\u0437 {1}": "\u7B2C {0} \u9875\uFF0C\u5171 {1} \u9875",
+  "\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435: \u22481800 \u0437\u043D\u0430\u043A\u043E\u0432 \u043D\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443. \u041F\u043E\u0441\u043B\u0435 \u0442\u043E\u0447\u043A\u0438 \u2014 \u044D\u043A\u0440\u0430\u043D\u044B \u0447\u0438\u0442\u0430\u043B\u043A\u0438.": "\u50CF\u7EB8\u4E66\u4E00\u6837\u7684\u9875\u7801\uFF1A\u6BCF\u9875\u7EA6 1800 \u4E2A\u5B57\u7B26\u3002\u5706\u70B9\u4E4B\u540E\u662F\u9605\u8BFB\u5668\u7684\u5C4F\u6570\u3002",
+  "\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0432 \u043F\u0430\u043F\u043A\u0443\u2026": "\u79FB\u52A8\u5230\u6587\u4EF6\u5939\u2026",
+  "\u0421\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u043A\u0430 \u0438 \u043F\u0430\u043F\u043A\u0438": "\u6392\u5E8F\u4E0E\u6587\u4EF6\u5939",
+  "\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430\u2026": "\u65B0\u5EFA\u6587\u4EF6\u5939\u2026",
+  "\u041A\u043E\u043C\u043F\u0430\u043A\u0442\u043D\u0430\u044F \u0448\u0430\u043F\u043A\u0430": "\u7D27\u51D1\u6807\u9898\u680F",
+  "\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430": "\u65B0\u5EFA\u6587\u4EF6\u5939",
+  "\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043F\u0430\u043F\u043A\u0443 \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438 \u2014 \u043D\u043E\u0432\u044B\u0435 \u043F\u0430\u043F\u043A\u0438 \u043F\u043E\u044F\u0432\u044F\u0442\u0441\u044F \u0432 \u043D\u0435\u0439": "\u8BF7\u5148\u9009\u62E9\u4E66\u7C4D\u6587\u4EF6\u5939\u2014\u2014\u65B0\u6587\u4EF6\u5939\u4F1A\u5EFA\u5728\u5176\u4E2D",
+  "\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430 \u0432 \xAB{0}\xBB": "\u5728\u201C{0}\u201D\u4E2D\u65B0\u5EFA\u6587\u4EF6\u5939",
+  "\u0422\u0430\u043A\u0430\u044F \u043F\u0430\u043F\u043A\u0430 \u0443\u0436\u0435 \u0435\u0441\u0442\u044C": "\u8BE5\u6587\u4EF6\u5939\u5DF2\u5B58\u5728",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u043F\u0430\u043F\u043A\u0443": "\u65E0\u6CD5\u521B\u5EFA\u6587\u4EF6\u5939",
+  "\u0412 \u043F\u0430\u043F\u043A\u0435 \xAB{0}\xBB \u0443\u0436\u0435 \u0435\u0441\u0442\u044C \xAB{1}\xBB": "\u201C{0}\u201D\u4E2D\u5DF2\u6709\u201C{1}\u201D",
+  "\xAB{0}\xBB \u043F\u0435\u0440\u0435\u043C\u0435\u0449\u0435\u043D\u0430 \u0432 \xAB{1}\xBB": "\u5DF2\u5C06\u201C{0}\u201D\u79FB\u52A8\u5230\u201C{1}\u201D",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u043A\u043D\u0438\u0433\u0443": "\u65E0\u6CD5\u79FB\u52A8\u4E66\u7C4D",
+  "\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430 \u0432\u043D\u0443\u0442\u0440\u0438\u2026": "\u5728\u5176\u4E2D\u65B0\u5EFA\u6587\u4EF6\u5939\u2026",
+  "\u041F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C\u2026": "\u91CD\u547D\u540D\u2026",
+  "\u041F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u043F\u0430\u043F\u043A\u0443": "\u91CD\u547D\u540D\u6587\u4EF6\u5939",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u043F\u0430\u043F\u043A\u0443": "\u65E0\u6CD5\u91CD\u547D\u540D\u6587\u4EF6\u5939",
+  "\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0430\u043F\u043A\u0443": "\u5220\u9664\u6587\u4EF6\u5939",
+  "\u0412 \u043F\u0430\u043F\u043A\u0435 \u0435\u0441\u0442\u044C \u0444\u0430\u0439\u043B\u044B \u2014 \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u043F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u0435 \u043A\u043D\u0438\u0433\u0438": "\u6587\u4EF6\u5939\u4E2D\u8FD8\u6709\u6587\u4EF6\u2014\u2014\u8BF7\u5148\u79FB\u8D70\u4E66\u7C4D",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0443\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0430\u043F\u043A\u0443": "\u65E0\u6CD5\u5220\u9664\u6587\u4EF6\u5939",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438": "\u4E66\u7C4D\u76EE\u5F55",
+  "\u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u043D\u0438\u0433\u0443 \u2014 \u0437\u0434\u0435\u0441\u044C \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \u0435\u0451 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435.": "\u6253\u5F00\u4E00\u672C\u4E66\uFF0C\u8FD9\u91CC\u4F1A\u663E\u793A\u5B83\u7684\u76EE\u5F55\u3002",
+  "\u0426\u0435\u043B\u044C \u0441\u0447\u0438\u0442\u0430\u0442\u044C": "\u76EE\u6807\u8BA1\u7B97\u65B9\u5F0F",
+  "\u041C\u0438\u043D\u0443\u0442\u044B \u2014 \u043F\u043E \u0442\u0430\u0439\u043C\u0435\u0440\u0443 \u25B6. \u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u2014 \u0441\u0430\u043C\u0438, \u043F\u043E \u043C\u0435\u0440\u0435 \u0447\u0442\u0435\u043D\u0438\u044F (\u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u2248 1800 \u0437\u043D\u0430\u043A\u043E\u0432, \u0443 PDF \u2014 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0435).": "\u5206\u949F\u2014\u2014\u7531 \u25B6 \u8BA1\u65F6\u5668\u8BA1\u7B97\u3002\u9875\u6570\u2014\u2014\u968F\u9605\u8BFB\u81EA\u52A8\u8BA1\u7B97\uFF08\u6BCF\u9875\u7EA6 1800 \u4E2A\u5B57\u7B26\uFF0CPDF \u4E3A\u771F\u5B9E\u9875\u7801\uFF09\u3002",
+  "\u0412 \u043C\u0438\u043D\u0443\u0442\u0430\u0445": "\u6309\u5206\u949F",
+  "\u0412 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445": "\u6309\u9875\u6570",
+  "\u0426\u0435\u043B\u044C \u043D\u0430 \u0434\u0435\u043D\u044C, \u0441\u0442\u0440\u0430\u043D\u0438\u0446": "\u6BCF\u65E5\u76EE\u6807\uFF08\u9875\uFF09",
+  "\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435": "\u50CF\u7EB8\u4E66\u4E00\u6837\u7684\u9875\u7801",
+  "EPUB \u0438 FB2: \u0432\u043D\u0438\u0437\u0443 \xAB\u0441\u0442\u0440. 145 \u0438\u0437 700\xBB (\u22481800 \u0437\u043D\u0430\u043A\u043E\u0432 \u043D\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443) \u0438 \u043D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0432 \u0446\u0438\u0442\u0430\u0442\u0430\u0445. \u0423 PDF \u2014 \u0432\u0441\u0435\u0433\u0434\u0430 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0435 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B.": "EPUB \u548C FB2\uFF1A\u5E95\u90E8\u663E\u793A\u201C\u7B2C 145 \u9875\uFF0C\u5171 700 \u9875\u201D\uFF08\u6BCF\u9875\u7EA6 1800 \u4E2A\u5B57\u7B26\uFF09\uFF0C\u5F15\u6587\u4E2D\u4E5F\u5E26\u9875\u7801\u3002PDF \u59CB\u7EC8\u663E\u793A\u771F\u5B9E\u9875\u7801\u3002",
+  "\u0414\u043B\u044F \xAB\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u0430\u043A \u0446\u0438\u0442\u0430\u0442\u0443\xBB \u0438 \u043D\u043E\u0432\u044B\u0445 \u0437\u0430\u043C\u0435\u0442\u043E\u043A \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F. \u041F\u043E\u043B\u044F: {text}, {book}, {page}, {chapter}, {link}, {comment}, {color}, {date}, {before}, {after}. \u041F\u0443\u0441\u0442\u043E \u2014 \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E.": "\u7528\u4E8E\u201C\u590D\u5236\u4E3A\u5F15\u6587\u201D\u548C\u7531\u9009\u533A\u65B0\u5EFA\u7684\u7B14\u8BB0\u3002\u5B57\u6BB5\uFF1A{text}\u3001{book}\u3001{page}\u3001{chapter}\u3001{link}\u3001{comment}\u3001{color}\u3001{date}\u3001{before}\u3001{after}\u3002\u7559\u7A7A\u5219\u4F7F\u7528\u9ED8\u8BA4\u683C\u5F0F\u3002",
+  "\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0432\u043E\u043A\u0440\u0443\u0433 \u0446\u0438\u0442\u0430\u0442\u044B": "\u5F15\u6587\u4E0A\u4E0B\u6587",
+  "\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u043E \u0438 \u043F\u043E\u0441\u043B\u0435 \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C \u0432\u043E\u043A\u0440\u0443\u0433 \u043D\u0435\u0451, \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0432 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u0435. \u0412 \u0441\u0432\u043E\u0451\u043C \u0444\u043E\u0440\u043C\u0430\u0442\u0435 \u2014 \u043F\u043E\u043B\u044F {before} \u0438 {after}.": "\u5F15\u6587\u524D\u540E\u5404\u4E00\u53E5\u4EE5\u659C\u4F53\u73AF\u7ED5\u2014\u2014\u7528\u4E8E\u4E66\u7C4D\u7B14\u8BB0\u548C\u590D\u5236\u7684\u5F15\u6587\u3002\u81EA\u5B9A\u4E49\u683C\u5F0F\u4E2D\u53EF\u7528 {before} \u548C {after} \u5B57\u6BB5\u3002",
+  "\u041F\u043E\u043B\u043A\u0438 \u2014 \u043F\u0430\u043F\u043A\u0438 \u0432\u043D\u0443\u0442\u0440\u0438 \u043F\u0430\u043F\u043A\u0438 \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438": "\u4E66\u67B6\u2014\u2014\u4E66\u7C4D\u6587\u4EF6\u5939\u91CC\u7684\u5B50\u6587\u4EF6\u5939",
+  "\xAB+ \u041F\u0430\u043F\u043A\u0430\xBB \u2014 \u043D\u043E\u0432\u0430\u044F \u043F\u043E\u043B\u043A\u0430": "\u201C+ \u6587\u4EF6\u5939\u201D\u2014\u2014\u65B0\u5EFA\u4E66\u67B6",
+  "\u21C5 \u2014 \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u043A\u043D\u0438\u0433 \u0438 \xAB\u041A\u043E\u043C\u043F\u0430\u043A\u0442\u043D\u0430\u044F \u0448\u0430\u043F\u043A\u0430\xBB": "\u21C5\u2014\u2014\u4E66\u7684\u6392\u5E8F\u548C\u201C\u7D27\u51D1\u6807\u9898\u680F\u201D",
+  "\xAB\u22EF\xBB \u0443 \u043A\u043D\u0438\u0433\u0438 \u2192 \xAB\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0432 \u043F\u0430\u043F\u043A\u0443\u2026\xBB. \u041C\u044B\u0448\u044C\u044E \u043A\u043D\u0438\u0433\u0443 \u043C\u043E\u0436\u043D\u043E \u043F\u0440\u043E\u0441\u0442\u043E \u043F\u0435\u0440\u0435\u0442\u0430\u0449\u0438\u0442\u044C \u043D\u0430 \u043F\u043E\u043B\u043A\u0443": "\u4E66\u7684\u201C\u22EF\u201D\u2192\u201C\u79FB\u52A8\u5230\u6587\u4EF6\u5939\u2026\u201D\u3002\u7528\u9F20\u6807\u4E5F\u53EF\u4EE5\u76F4\u63A5\u628A\u4E66\u62D6\u5230\u4E66\u67B6\u4E0A",
+  "\u0412\u043D\u0438\u0437\u0443 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u2014 \u043D\u043E\u043C\u0435\u0440, \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435": "\u9875\u9762\u5E95\u90E8\u7684\u9875\u7801\uFF0C\u5C31\u50CF\u7EB8\u8D28\u4E66",
+  "\u0422\u043E\u0442 \u0436\u0435 \u043D\u043E\u043C\u0435\u0440 \u2014 \u0443 \u0446\u0438\u0442\u0430\u0442\u044B \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438": "\u4E66\u7C4D\u7B14\u8BB0\u4E2D\u7684\u5F15\u6587\u65C1\u4E5F\u6709\u540C\u6837\u7684\u9875\u7801",
+  "\xAB\u0426\u0435\u043B\u044C \u0441\u0447\u0438\u0442\u0430\u0442\u044C\xBB \u2192 \xAB\u0412 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445\xBB": "\u201C\u76EE\u6807\u8BA1\u7B97\u65B9\u5F0F\u201D\u2192\u201C\u6309\u9875\u6570\u201D",
+  "\u0421\u043A\u043E\u043B\u044C\u043A\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446 \u0432 \u0434\u0435\u043D\u044C": "\u6BCF\u5929\u8BFB\u591A\u5C11\u9875",
+  "\u0412 \u0448\u0430\u043F\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u2014 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446 \u043E\u0441\u0442\u0430\u043B\u043E\u0441\u044C \u043D\u0430 \u0441\u0435\u0433\u043E\u0434\u043D\u044F": "\u4E66\u7684\u9876\u680F\u663E\u793A\u4ECA\u5929\u8FD8\u5269\u591A\u5C11\u9875",
+  "\xAB\u22EF\xBB \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F": "\u9AD8\u4EAE\u5DE5\u5177\u680F\u4E2D\u7684\u201C\u22EF\u201D",
+  "\xAB\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B\xBB": "\u201C\u8C03\u6574\u8303\u56F4\u201D",
+  "\u041D\u0430\u0447\u0430\u043B\u043E \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u043D\u0430 \u0441\u043B\u043E\u0432\u043E \u0432\u043B\u0435\u0432\u043E \u0438\u043B\u0438 \u0432\u043F\u0440\u0430\u0432\u043E": "\u5F15\u6587\u8D77\u70B9\u2014\u2014\u5411\u5DE6\u6216\u5411\u53F3\u79FB\u52A8\u4E00\u4E2A\u8BCD",
+  "\u041A\u043E\u043D\u0435\u0446 \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u0442\u0430\u043A \u0436\u0435": "\u5F15\u6587\u7EC8\u70B9\u2014\u2014\u540C\u6837\u64CD\u4F5C",
+  "\xAB\u0413\u043E\u0442\u043E\u0432\u043E\xBB \u2014 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u0438 \u0446\u0438\u0442\u0430\u0442\u0430 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043E\u0431\u043D\u043E\u0432\u044F\u0442\u0441\u044F": "\u201C\u5B8C\u6210\u201D\u2014\u2014\u9AD8\u4EAE\u548C\u7B14\u8BB0\u4E2D\u7684\u5F15\u6587\u968F\u4E4B\u66F4\u65B0",
+  "\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u043E \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C": "\u5F15\u6587\u524D\u4E00\u53E5\uFF0C\u659C\u4F53",
+  "\u0421\u0430\u043C\u0430 \u0446\u0438\u0442\u0430\u0442\u0430": "\u5F15\u6587\u672C\u8EAB",
+  "\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u043F\u043E\u0441\u043B\u0435 \u2014 \u0442\u043E\u0436\u0435 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C": "\u5F15\u6587\u540E\u4E00\u53E5\uFF0C\u540C\u6837\u659C\u4F53",
+  "\xAB\u0432 \u0431\u043E\u043A\u043E\u0432\u0443\u044E \u043F\u0430\u043D\u0435\u043B\u044C\xBB \u2014 \u0432 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0438 \u043A\u043D\u0438\u0433\u0438": "\u4E66\u7C4D\u76EE\u5F55\u4E2D\u7684\u201C\u79FB\u5230\u4FA7\u8FB9\u680F\u201D",
+  "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438: \u0442\u0435\u043A\u0443\u0449\u0430\u044F \u0433\u043B\u0430\u0432\u0430 \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0435\u043D\u0430": "\u53F3\u4FA7\u8FB9\u680F\u4E2D\u7684\u76EE\u5F55\uFF1A\u5F53\u524D\u7AE0\u8282\u9AD8\u4EAE",
+  "\xAB\u22EF\xBB \u043D\u0430 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0435 \u2192 \xAB\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026\xBB": "\u5361\u7247\u4E0A\u7684\u201C\u22EF\u201D\u2192\u201C\u66F4\u6362\u5C01\u9762\u2026\u201D",
+  "\u0418\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430, \u0441 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u0438\u043B\u0438 \u043F\u043E \u0441\u0441\u044B\u043B\u043A\u0435": "\u6765\u81EA\u4ED3\u5E93\u3001\u8BBE\u5907\u6216\u94FE\u63A5",
+  "\u041D\u043E\u0432\u0430\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435": "\u4E66\u5E93\u4E2D\u7684\u65B0\u5C01\u9762",
+  "\u041F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430: \u043A\u043E\u043B\u0451\u0441\u0438\u043A\u043E \u2014 \u043C\u0430\u0441\u0448\u0442\u0430\u0431, \u043A\u043B\u0438\u043A \u2014 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C": "\u63D0\u793A\uFF1A\u6EDA\u8F6E\u7F29\u653E\uFF0C\u70B9\u51FB\u653E\u5927",
+  "\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u2014 \u2715, Esc \u0438\u043B\u0438 \u043A\u043B\u0438\u043A \u043F\u043E \u0444\u043E\u043D\u0443": "\u5173\u95ED\u2014\u2014\u2715\u3001Esc \u6216\u70B9\u51FB\u80CC\u666F",
+  "\u0421\u0432\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0446\u0438\u0442\u0430\u0442\u044B: \u043F\u043E\u043B\u044F {text}, {page}, {link}, {chapter}, {color}, {date}\u2026": "\u81EA\u5B9A\u4E49\u5F15\u6587\u683C\u5F0F\uFF1A{text}\u3001{page}\u3001{link}\u3001{chapter}\u3001{color}\u3001{date}\u2026",
+  "\u0413\u043B\u0430\u0432\u0430 \u2014 \u0436\u0438\u0440\u043D\u044B\u043C \u0438\u043B\u0438 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u043C": "\u7AE0\u8282\u540D\u7528\u7C97\u4F53\u6216\u771F\u6B63\u7684\u6807\u9898",
+  "\u041F\u043E\u0434\u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043F\u043E \u0446\u0432\u0435\u0442\u0430\u043C \u0432\u043D\u0443\u0442\u0440\u0438 \u0433\u043B\u0430\u0432\u044B": "\u7AE0\u8282\u5185\u6309\u989C\u8272\u5206\u5C0F\u6807\u9898",
+  "\u0417\u0430\u043A\u0440\u044B\u0442\u044C": "\u5173\u95ED"
+});
+Object.assign(__erEN, {
+  "\u041D\u0435\u0434\u0430\u0432\u043D\u043E \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u0435": "Recently opened",
+  "\u041F\u043E \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044E": "By title",
+  "\u041D\u0435\u0434\u0430\u0432\u043D\u043E \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043D\u044B\u0435": "Recently added",
+  "\u041F\u043E \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441\u0443": "By progress"
+});
+Object.assign(__erZH, {
+  "\u041D\u0435\u0434\u0430\u0432\u043D\u043E \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u0435": "\u6700\u8FD1\u6253\u5F00",
+  "\u041F\u043E \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044E": "\u6309\u4E66\u540D",
+  "\u041D\u0435\u0434\u0430\u0432\u043D\u043E \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043D\u044B\u0435": "\u6700\u8FD1\u6DFB\u52A0",
+  "\u041F\u043E \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441\u0443": "\u6309\u8FDB\u5EA6",
+  "\u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440": "\u7535\u8111",
+  "\u043F\u043B\u0430\u043D\u0448\u0435\u0442": "\u5E73\u677F",
+  "\u0442\u0435\u043B\u0435\u0444\u043E\u043D": "\u624B\u673A"
+});
+Object.assign(__erEN, { "> {text}\n\n\u2014 \u0438\u0437 [[{book}]]{page}{link}": "> {text}\n\n\u2014 from [[{book}]]{page}{link}" });
+Object.assign(__erZH, { "> {text}\n\n\u2014 \u0438\u0437 [[{book}]]{page}{link}": "> {text}\n\n\u2014\u2014\u6458\u81EA [[{book}]]{page}{link}" });
+Object.assign(__erEN, { "\u0410\u043D\u0433\u043B\u0438\u0439\u0441\u043A\u0438\u0439 \u0438 \u043A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0439 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441: \u043F\u0435\u0440\u0435\u0432\u0435\u0434\u0435\u043D\u044B \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u043A\u043D\u0438\u0433 \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435, \u0434\u0430\u0442\u044B \u043D\u0430 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430\u0445 \u0438 \u043F\u043E\u0434\u043F\u0438\u0441\u044C \xAB\u2014 \u0438\u0437 [[\u2026]]\xBB \u0432 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u0435; Elton AI \u043E\u0442\u0432\u0435\u0447\u0430\u0435\u0442 \u043D\u0430 \u044F\u0437\u044B\u043A\u0435 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430": "English and Chinese interface: the library's sort order, the dates on book cards and the \u201C\u2014 from [[\u2026]]\u201D line in copied quotes are translated; Elton AI answers in the interface language" });
+Object.assign(__erZH, { "\u0410\u043D\u0433\u043B\u0438\u0439\u0441\u043A\u0438\u0439 \u0438 \u043A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0439 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441: \u043F\u0435\u0440\u0435\u0432\u0435\u0434\u0435\u043D\u044B \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u043A\u043D\u0438\u0433 \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435, \u0434\u0430\u0442\u044B \u043D\u0430 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430\u0445 \u0438 \u043F\u043E\u0434\u043F\u0438\u0441\u044C \xAB\u2014 \u0438\u0437 [[\u2026]]\xBB \u0432 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u0435; Elton AI \u043E\u0442\u0432\u0435\u0447\u0430\u0435\u0442 \u043D\u0430 \u044F\u0437\u044B\u043A\u0435 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430": "\u82F1\u6587\u548C\u4E2D\u6587\u754C\u9762\uFF1A\u4E66\u5E93\u7684\u6392\u5E8F\u65B9\u5F0F\u3001\u4E66\u7C4D\u5361\u7247\u4E0A\u7684\u65E5\u671F\u4EE5\u53CA\u590D\u5236\u5F15\u6587\u4E2D\u7684\u201C\u2014\u2014\u6458\u81EA [[\u2026]]\u201D\u5747\u5DF2\u7FFB\u8BD1\uFF1BElton AI \u7528\u754C\u9762\u8BED\u8A00\u56DE\u7B54" });
 var WHATS_NEW = [
+  { v: "5.0.0", items: [
+    __ertr("\u041F\u0430\u043F\u043A\u0438 \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435: \u043D\u043E\u0432\u0430\u044F \u043F\u043E\u043B\u043A\u0430 \u043A\u043D\u043E\u043F\u043A\u043E\u0439 \xAB+ \u041F\u0430\u043F\u043A\u0430\xBB, \u043F\u0435\u0440\u0435\u043D\u043E\u0441 \u043A\u043D\u0438\u0433\u0438 \u043F\u0435\u0440\u0435\u0442\u0430\u0441\u043A\u0438\u0432\u0430\u043D\u0438\u0435\u043C \u043D\u0430 \u043F\u043E\u043B\u043A\u0443 \u0438\u043B\u0438 \u0447\u0435\u0440\u0435\u0437 \xAB\u22EF\xBB \u2192 \xAB\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0432 \u043F\u0430\u043F\u043A\u0443\u2026\xBB; \u0441\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u043A\u0430 \u043F\u043E \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u044E, \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044E, \u0434\u0430\u0442\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0438 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441\u0443"),
+    __ertr("\u041A\u043D\u0438\u0433\u0430, \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0451\u043D\u043D\u0430\u044F \u0432\u043D\u0435 Obsidian (\u043F\u0440\u043E\u0432\u043E\u0434\u043D\u0438\u043A\u043E\u043C, \u043E\u0431\u043B\u0430\u043A\u043E\u043C), \u0441\u0430\u043C\u0430 \u043D\u0430\u0445\u043E\u0434\u0438\u0442 \u0441\u0432\u043E\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F, \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438"),
+    __ertr("\u041D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435 \u2014 \xAB\u0441\u0442\u0440. 45 \u0438\u0437 210\xBB, \u043E\u0434\u0438\u043D\u0430\u043A\u043E\u0432\u044B\u0439 \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435 \u0438 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435"),
+    __ertr("\u0414\u043D\u0435\u0432\u043D\u0430\u044F \u0446\u0435\u043B\u044C \u2014 \u0432 \u043C\u0438\u043D\u0443\u0442\u0430\u0445 \u0438\u043B\u0438 \u0432 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445"),
+    __ertr("\xAB\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B\xBB \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F: \u043D\u0430\u0447\u0430\u043B\u043E \u0438 \u043A\u043E\u043D\u0435\u0446 \u0434\u0432\u0438\u0433\u0430\u044E\u0442\u0441\u044F \u043F\u043E \u0441\u043B\u043E\u0432\u0430\u043C, \u0446\u0432\u0435\u0442 \u0438 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F"),
+    __ertr("\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0432\u043E\u043A\u0440\u0443\u0433 \u0446\u0438\u0442\u0430\u0442\u044B: \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u043E \u0438 \u043F\u043E\u0441\u043B\u0435 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C, \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0432 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u0435; \u043F\u043E\u043B\u044F {before} \u0438 {after}"),
+    __ertr("\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438, \u043A\u0430\u043A \xAB\u0421\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0430\xBB \u0443 \u0437\u0430\u043C\u0435\u0442\u043E\u043A; \u0440\u0430\u0437\u0434\u0435\u043B\u044B \u0432\u043B\u043E\u0436\u0435\u043D\u044B \u043F\u043E\u0434 \u0433\u043B\u0430\u0432\u044B"),
+    __ertr("EPUB \u0431\u0435\u0437 \u0430\u0431\u0437\u0430\u0446\u0435\u0432 (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0441 Royallib): \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0432\u0435\u0441\u044C \u0442\u0435\u043A\u0441\u0442, \u0430 \u043D\u0435 \u0435\u0433\u043E \u0447\u0430\u0441\u0442\u044C, \u0441 \u0430\u0431\u0437\u0430\u0446\u0430\u043C\u0438, \u0433\u043B\u0430\u0432\u0430\u043C\u0438 \u0438 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435\u043C"),
+    __ertr("PDF \u0441 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430\u043C\u0438 \u0432 \u0442\u0435\u043A\u0441\u0442\u043E\u0432\u043E\u043C \u0440\u0435\u0436\u0438\u043C\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u043F\u0435\u0440\u0435\u043A\u043B\u044E\u0447\u0438\u0442\u044C\u0441\u044F \u043D\u0430 \xAB\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u0435\xBB"),
+    __ertr("\u0415\u0441\u043B\u0438 \u0432 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430\u0445 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u043E\u0448\u0438\u0431\u043A\u0430, \u043D\u043E\u0432\u0430\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u0447\u0438\u0442\u0430\u043B\u043A\u0438, \u0430 \u043D\u0435 \u0442\u0435\u0440\u044F\u0435\u0442\u0441\u044F"),
+    __ertr("\u041A\u043D\u0438\u0433\u0438, \u0433\u0434\u0435 \u0432\u0435\u0441\u044C \u0442\u0435\u043A\u0441\u0442 \u0448\u0451\u043B \u043E\u0434\u043D\u0438\u043C \u0441\u043F\u043B\u043E\u0448\u043D\u044B\u043C \u0430\u0431\u0437\u0430\u0446\u0435\u043C, \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u0441 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C\u0438 \u0430\u0431\u0437\u0430\u0446\u0430\u043C\u0438 \u0438 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430\u043C\u0438; \u0441\u0434\u0435\u043B\u0430\u043D\u043D\u044B\u0435 \u0440\u0430\u043D\u044C\u0448\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F \u043D\u0430 \u043C\u0435\u0441\u0442\u0435"),
+    __ertr("\u041A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0440\u043E\u0432\u043D\u043E \u043D\u0430 \u0442\u043E\u0439 \u0441\u0442\u0440\u043E\u043A\u0435, \u0433\u0434\u0435 \u0432\u044B \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0438\u0441\u044C, \u2014 \u0431\u0435\u0437 \u043F\u0435\u0440\u0435\u0441\u043A\u043E\u043A\u0430 \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0443\u044E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443 \u0438\u043B\u0438 \u0433\u043B\u0430\u0432\u0443"),
+    __ertr("\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u0432 \u0434\u043B\u0438\u043D\u043D\u043E\u043C \u0430\u0431\u0437\u0430\u0446\u0435, \u043D\u0430\u0447\u0430\u0442\u043E\u043C \u043D\u0430 \u043F\u0440\u043E\u0448\u043B\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435, \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0441\u0431\u0440\u0430\u0441\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0438 \u043D\u0435 \u0440\u0430\u0437\u0434\u0443\u0432\u0430\u0435\u0442\u0441\u044F \u0434\u043E \u0442\u044B\u0441\u044F\u0447 \u0437\u043D\u0430\u043A\u043E\u0432"),
+    __ertr("\xAB\u203A\xBB \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0442\u0435\u043F\u0435\u0440\u044C \u0438 \u043D\u0430 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435: \u043C\u044B\u0441\u043B\u044C, \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u0443\u0445\u043E\u0434\u0438\u0442 \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0443\u044E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443, \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u043E\u0434\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439"),
+    __ertr("\u0421\u0432\u043E\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u043F\u0440\u044F\u043C\u043E \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435: \xAB\u22EF\xBB \u2192 \xAB\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026\xBB \u2014 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0438\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430, \u0441 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u0438\u043B\u0438 \u043F\u043E \u0441\u0441\u044B\u043B\u043A\u0435"),
+    __ertr("\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0432 \u043E\u043A\u043D\u0435 \u043F\u0440\u043E\u0441\u043C\u043E\u0442\u0440\u0430 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0432\u0430\u044E\u0442\u0441\u044F \u043A\u043E\u043B\u0451\u0441\u0438\u043A\u043E\u043C \u0438 \u0434\u0432\u0443\u043C\u044F \u043F\u0430\u043B\u044C\u0446\u0430\u043C\u0438, \u0438\u0445 \u043C\u043E\u0436\u043D\u043E \u0434\u0432\u0438\u0433\u0430\u0442\u044C \u0438 \u0440\u0430\u0441\u0441\u043C\u0430\u0442\u0440\u0438\u0432\u0430\u0442\u044C \u043F\u043E \u0447\u0430\u0441\u0442\u044F\u043C"),
+    __ertr("\u041E\u0437\u0432\u0443\u0447\u043A\u0443 \u043C\u043E\u0436\u043D\u043E \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u043D\u0430 \u043F\u0430\u0443\u0437\u0443 \u0438 \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u0441 \u0442\u043E\u0433\u043E \u0436\u0435 \u0441\u043B\u043E\u0432\u0430; \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u043A\u0430 \u2014 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u043E\u0439 \u043A\u043D\u043E\u043F\u043A\u043E\u0439 \u25A0"),
+    __ertr("FB2: \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0432\u043D\u0443\u0442\u0440\u0438 \u0442\u0435\u043A\u0441\u0442\u0430 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435; .fbz \u0438 .fb2.zip \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u044E\u0442\u0441\u044F, \u0430 \xAB\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043A\u043D\u0438\u0433\u0443\xBB \u0441\u0430\u043C \u0440\u0430\u0441\u043F\u0430\u043A\u043E\u0432\u044B\u0432\u0430\u0435\u0442 \u0430\u0440\u0445\u0438\u0432"),
+    __ertr("\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438, \u0436\u0430\u043D\u0440\u044B, \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0438 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441, \u043F\u0440\u0438\u0448\u0435\u0434\u0448\u0438\u0435 \u0441\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u0435\u0439 \u0441 \u0434\u0440\u0443\u0433\u043E\u0433\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430, \u0432\u0438\u0434\u043D\u044B \u0441\u0440\u0430\u0437\u0443, \u0431\u0435\u0437 \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A\u0430"),
+    __ertr("\u0421\u0432\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0446\u0438\u0442\u0430\u0442\u044B \u0434\u043B\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u0438 \u043D\u043E\u0432\u044B\u0435 \u043F\u043E\u043B\u044F {chapter}, {color}, {date}"),
+    __ertr("\u0413\u043B\u0430\u0432\u0430 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u2014 \u0436\u0438\u0440\u043D\u044B\u043C \u0438\u043B\u0438 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u043C, \u043F\u043E \u0436\u0435\u043B\u0430\u043D\u0438\u044E \u043F\u043E\u0434\u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043F\u043E \u0446\u0432\u0435\u0442\u0430\u043C; \u0433\u043B\u0430\u0432\u0430 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u043F\u043E\u0432\u0442\u043E\u0440\u044F\u0435\u0442\u0441\u044F \u043D\u0430\u0434 \u043A\u0430\u0436\u0434\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439"),
+    __ertr("\u041E\u043A\u043D\u043E \xAB\u0426\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B\xBB \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043A\u043B\u044E\u0447\u0438\u0442\u044C, \u0438 \u043E\u043D\u043E \u043D\u0435 \u043F\u043E\u044F\u0432\u043B\u044F\u0435\u0442\u0441\u044F, \u0435\u0441\u043B\u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u0443\u0436\u0435 \u043E\u0442\u043A\u0440\u044B\u0442\u0430 \u0438\u043B\u0438 \u0446\u0438\u0442\u0430\u0442\u044B \u0438\u0434\u0443\u0442 \u0442\u0443\u0434\u0430 \u0441\u0430\u043C\u0438"),
+    __ertr("\u041F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D\u043D\u044B\u0439 \u0438\u043B\u0438 \u043D\u0435\u0434\u043E\u043A\u0430\u0447\u0430\u043D\u043D\u044B\u0439 EPUB \u2014 \u043F\u043E\u043D\u044F\u0442\u043D\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0432\u043C\u0435\u0441\u0442\u043E \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0439 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438"),
+    __ertr("\u0410\u043D\u0433\u043B\u0438\u0439\u0441\u043A\u0438\u0439 \u0438 \u043A\u0438\u0442\u0430\u0439\u0441\u043A\u0438\u0439 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441: \u043F\u0435\u0440\u0435\u0432\u0435\u0434\u0435\u043D\u044B \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u043A\u043D\u0438\u0433 \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435, \u0434\u0430\u0442\u044B \u043D\u0430 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430\u0445 \u0438 \u043F\u043E\u0434\u043F\u0438\u0441\u044C \xAB\u2014 \u0438\u0437 [[\u2026]]\xBB \u0432 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u0435; Elton AI \u043E\u0442\u0432\u0435\u0447\u0430\u0435\u0442 \u043D\u0430 \u044F\u0437\u044B\u043A\u0435 \u0438\u043D\u0442\u0435\u0440\u0444\u0435\u0439\u0441\u0430"),
+    __ertr("\u041F\u043E\u0447\u0442\u0430 \u0434\u043B\u044F \u0441\u0432\u044F\u0437\u0438 \u2014 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445, \u0432\u043A\u043B\u0430\u0434\u043A\u0430 \xAB\u041E \u043F\u043B\u0430\u0433\u0438\u043D\u0435\xBB")
+  ] },
   { v: "4.1.1", items: [
     __ertr("\xAB\u0427\u0442\u043E \u043D\u043E\u0432\u043E\u0433\u043E\xBB \u043F\u0440\u0438 \u043B\u044E\u0431\u043E\u043C \u043E\u0431\u043D\u043E\u0432\u043B\u0435\u043D\u0438\u0438 \u0432\u043D\u0443\u0442\u0440\u0438 4.x \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u0432\u0441\u044E \u0438\u0441\u0442\u043E\u0440\u0438\u044E \u0441 4.0 \u2014 \u0441 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0430\u043C\u0438")
   ] },
@@ -68245,6 +72629,23 @@ ${body}
   }
 }
 var WHATS_NEW_SLIDES = {
+  "5.0.0": [
+    { icon: "folder-tree", title: "\u041F\u0430\u043F\u043A\u0438 \u0438 \u0441\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u043A\u0430", text: "\u041F\u043E\u043B\u043A\u0438, \u043F\u0435\u0440\u0435\u043D\u043E\u0441 \u043A\u043D\u0438\u0433 \u043F\u0435\u0440\u0435\u0442\u0430\u0441\u043A\u0438\u0432\u0430\u043D\u0438\u0435\u043C, \u043F\u043E\u0440\u044F\u0434\u043E\u043A.", more: ["\u041A\u043D\u043E\u043F\u043A\u0430 \u21C5 \u0440\u044F\u0434\u043E\u043C \u0441 \u043F\u043E\u0438\u0441\u043A\u043E\u043C: \u043F\u043E \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0435\u043C\u0443 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u044E, \u043F\u043E \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044E, \u043F\u043E \u0434\u0430\u0442\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0438\u043B\u0438 \u043F\u043E \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441\u0443; \u0437\u0430\u043A\u0440\u0435\u043F\u043B\u0451\u043D\u043D\u044B\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432\u0441\u0435\u0433\u0434\u0430 \u043D\u0430\u0432\u0435\u0440\u0445\u0443. \u0422\u0430\u043C \u0436\u0435 \xAB\u041A\u043E\u043C\u043F\u0430\u043A\u0442\u043D\u0430\u044F \u0448\u0430\u043F\u043A\u0430\xBB \u0434\u043B\u044F \u0443\u0437\u043A\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438.", "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F, \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u043A\u043D\u0438\u0433\u0438 \u043F\u0435\u0440\u0435\u0435\u0437\u0436\u0430\u044E\u0442 \u0432\u043C\u0435\u0441\u0442\u0435 \u0441 \u043D\u0435\u0439."], where: "\u0411\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0430 \u2192 \xAB+ \u041F\u0430\u043F\u043A\u0430\xBB, \u043A\u043D\u043E\u043F\u043A\u0430 \u21C5 \u0438 \xAB\u22EF\xBB \u0443 \u043A\u043D\u0438\u0433\u0438", shot: "folders.jpg", marks: ["\u041F\u043E\u043B\u043A\u0438 \u2014 \u043F\u0430\u043F\u043A\u0438 \u0432\u043D\u0443\u0442\u0440\u0438 \u043F\u0430\u043F\u043A\u0438 \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438", "\xAB+ \u041F\u0430\u043F\u043A\u0430\xBB \u2014 \u043D\u043E\u0432\u0430\u044F \u043F\u043E\u043B\u043A\u0430", "\u21C5 \u2014 \u043F\u043E\u0440\u044F\u0434\u043E\u043A \u043A\u043D\u0438\u0433 \u0438 \xAB\u041A\u043E\u043C\u043F\u0430\u043A\u0442\u043D\u0430\u044F \u0448\u0430\u043F\u043A\u0430\xBB", "\xAB\u22EF\xBB \u0443 \u043A\u043D\u0438\u0433\u0438 \u2192 \xAB\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0432 \u043F\u0430\u043F\u043A\u0443\u2026\xBB. \u041C\u044B\u0448\u044C\u044E \u043A\u043D\u0438\u0433\u0443 \u043C\u043E\u0436\u043D\u043E \u043F\u0440\u043E\u0441\u0442\u043E \u043F\u0435\u0440\u0435\u0442\u0430\u0449\u0438\u0442\u044C \u043D\u0430 \u043F\u043E\u043B\u043A\u0443"] },
+    { icon: "life-buoy", title: "\u041F\u0435\u0440\u0435\u043D\u0435\u0441\u043B\u0438 \u2014 \u043D\u0435 \u043F\u043E\u0442\u0435\u0440\u044F\u043B\u043E\u0441\u044C", text: "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043D\u0430\u0445\u043E\u0434\u044F\u0442 \u043A\u043D\u0438\u0433\u0443 \u0438 \u043F\u043E\u0441\u043B\u0435 \u043F\u0435\u0440\u0435\u043D\u043E\u0441\u0430 \u0432\u043D\u0435 Obsidian.", more: ["\u0415\u0441\u043B\u0438 \u043F\u0435\u0440\u0435\u043D\u0435\u0441\u0442\u0438 \u043A\u043D\u0438\u0433\u0443 \u043F\u0440\u043E\u0432\u043E\u0434\u043D\u0438\u043A\u043E\u043C, Finder \u0438\u043B\u0438 \u043E\u0431\u043B\u0430\u043A\u043E\u043C, Obsidian \u0432\u0438\u0434\u0438\u0442 \u0443\u0434\u0430\u043B\u0435\u043D\u0438\u0435 \u0438 \u043D\u043E\u0432\u044B\u0439 \u0444\u0430\u0439\u043B. \u0420\u0430\u043D\u044C\u0448\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F, \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441 \u0438 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u043E\u0441\u0442\u0430\u0432\u0430\u043B\u0438\u0441\u044C \u043F\u043E\u0434 \u0441\u0442\u0430\u0440\u044B\u043C \u043F\u0443\u0442\u0451\u043C, \u0438 \u043A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u043B\u0430\u0441\u044C \u043A\u0430\u043A \u043D\u043E\u0432\u0430\u044F.", "\u0422\u0435\u043F\u0435\u0440\u044C \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u043D\u0430\u0445\u043E\u0434\u0438\u0442 \u043A\u043D\u0438\u0433\u0443 \u0441 \u0442\u0435\u043C \u0436\u0435 \u0438\u043C\u0435\u043D\u0435\u043C, \u0443 \u043A\u043E\u0442\u043E\u0440\u043E\u0439 \u0435\u0449\u0451 \u043D\u0435\u0442 \u0441\u0432\u043E\u0438\u0445 \u0434\u0430\u043D\u043D\u044B\u0445, \u0438 \u043F\u0435\u0440\u0435\u043D\u043E\u0441\u0438\u0442 \u043D\u0430 \u043D\u0435\u0451 \u0432\u0441\u0451 \u0441\u043E\u0445\u0440\u0430\u043D\u0451\u043D\u043D\u043E\u0435: \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0441\u043D\u043E\u0432\u0430 \u0432\u0438\u0434\u043D\u044B \u0432 \u0442\u0435\u043A\u0441\u0442\u0435, \u043A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u043F\u0440\u0435\u0436\u043D\u0435\u043C \u043C\u0435\u0441\u0442\u0435.", "\u0420\u0430\u0431\u043E\u0442\u0430\u0435\u0442 \u0441\u0430\u043C\u043E. \u0415\u0441\u043B\u0438 \u043A\u043D\u0438\u0433 \u0441 \u0442\u0430\u043A\u0438\u043C \u0438\u043C\u0435\u043D\u0435\u043C \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E, \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0442\u0440\u043E\u0433\u0430\u0435\u0442."], where: "\u0421\u0430\u043C\u043E, \u0432\u043A\u043B\u044E\u0447\u0430\u0442\u044C \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043D\u0443\u0436\u043D\u043E" },
+    { icon: "book-open", title: "\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u043A\u043D\u0438\u0433\u0435", text: "\xAB\u0441\u0442\u0440. 45 \u0438\u0437 210\xBB \u0432\u043D\u0438\u0437\u0443 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B.", more: ["\u0412\u043D\u0438\u0437\u0443 \u0432\u0438\u0434\u0435\u043D \u043D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B, \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u043C \u0438\u0437\u0434\u0430\u043D\u0438\u0438. \u0421\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u2014 \u043E\u043A\u043E\u043B\u043E 1800 \u0437\u043D\u0430\u043A\u043E\u0432, \u043F\u043E\u044D\u0442\u043E\u043C\u0443 \u043D\u043E\u043C\u0435\u0440 \u043D\u0435 \u043C\u0435\u043D\u044F\u0435\u0442\u0441\u044F \u043E\u0442 \u0448\u0440\u0438\u0444\u0442\u0430 \u0438 \u0440\u0430\u0437\u043C\u0435\u0440\u0430 \u043E\u043A\u043D\u0430 \u0438 \u0441\u043E\u0432\u043F\u0430\u0434\u0430\u0435\u0442 \u043D\u0430 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0435 \u0438 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435.", "\u0423 PDF \u2014 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0435 \u043D\u043E\u043C\u0435\u0440\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446 \u0444\u0430\u0439\u043B\u0430. \u0412\u044B\u043A\u043B\u044E\u0447\u0430\u0435\u0442\u0441\u044F \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445."], where: "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0427\u0442\u0435\u043D\u0438\u0435 \u2192 \xAB\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435\xBB", shot: "pages.png", marks: ["\u0412\u043D\u0438\u0437\u0443 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u2014 \u043D\u043E\u043C\u0435\u0440, \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435", "\u0422\u043E\u0442 \u0436\u0435 \u043D\u043E\u043C\u0435\u0440 \u2014 \u0443 \u0446\u0438\u0442\u0430\u0442\u044B \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438"] },
+    { icon: "target", title: "\u0426\u0435\u043B\u044C \u0432 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445", text: "\u0414\u043D\u0435\u0432\u043D\u0430\u044F \u0446\u0435\u043B\u044C \u2014 \u0432 \u043C\u0438\u043D\u0443\u0442\u0430\u0445 \u0438\u043B\u0438 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445.", more: ["\u0426\u0435\u043B\u044C \u043D\u0430 \u0434\u0435\u043D\u044C \u043C\u043E\u0436\u043D\u043E \u0441\u0447\u0438\u0442\u0430\u0442\u044C \u0432 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445: \xAB20 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\xBB \u0432\u043C\u0435\u0441\u0442\u043E \xAB30 \u043C\u0438\u043D\u0443\u0442\xBB. \u0417\u0430\u0441\u0447\u0438\u0442\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u043F\u0440\u043E\u0447\u0438\u0442\u0430\u043D\u043D\u044B\u0435 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u2014 \u043F\u0440\u044B\u0436\u043E\u043A \u0447\u0435\u0440\u0435\u0437 \u043F\u043E\u043B\u043A\u043D\u0438\u0433\u0438 \u043D\u0435 \u0441\u0447\u0438\u0442\u0430\u0435\u0442\u0441\u044F."], where: "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0427\u0442\u0435\u043D\u0438\u0435 \u2192 \xAB\u0426\u0435\u043B\u044C \u0441\u0447\u0438\u0442\u0430\u0442\u044C\xBB", shot: "goal.png", marks: ["\xAB\u0426\u0435\u043B\u044C \u0441\u0447\u0438\u0442\u0430\u0442\u044C\xBB \u2192 \xAB\u0412 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445\xBB", "\u0421\u043A\u043E\u043B\u044C\u043A\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446 \u0432 \u0434\u0435\u043D\u044C", "\u0412 \u0448\u0430\u043F\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u2014 \u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446 \u043E\u0441\u0442\u0430\u043B\u043E\u0441\u044C \u043D\u0430 \u0441\u0435\u0433\u043E\u0434\u043D\u044F"] },
+    { icon: "move-horizontal", title: "\u0413\u0440\u0430\u043D\u0438\u0446\u044B \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F", text: "\u0421\u0434\u0432\u0438\u043D\u044C\u0442\u0435 \u043D\u0430\u0447\u0430\u043B\u043E \u0438 \u043A\u043E\u043D\u0435\u0446 \u0446\u0438\u0442\u0430\u0442\u044B.", more: ["\u0417\u0430\u0445\u0432\u0430\u0442\u0438\u043B\u0438 \u043B\u0438\u0448\u043D\u0435\u0435 \u0441\u043B\u043E\u0432\u043E \u0438\u043B\u0438 \u043D\u0435 \u0434\u043E\u0442\u044F\u043D\u0443\u043B\u0438 \u0434\u043E \u0442\u043E\u0447\u043A\u0438 \u2014 \u043D\u0435 \u043D\u0443\u0436\u043D\u043E \u0443\u0434\u0430\u043B\u044F\u0442\u044C \u0438 \u0432\u044B\u0434\u0435\u043B\u044F\u0442\u044C \u0437\u0430\u043D\u043E\u0432\u043E. \u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u043D\u0430 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u2192 \xAB\u22EF\xBB \u2192 \xAB\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B\xBB: \u0432\u043D\u0438\u0437\u0443 \u043F\u043E\u044F\u0432\u044F\u0442\u0441\u044F \u043A\u043D\u043E\u043F\u043A\u0438, \u043D\u0430\u0447\u0430\u043B\u043E \u0438 \u043A\u043E\u043D\u0435\u0446 \u0434\u0432\u0438\u0433\u0430\u044E\u0442\u0441\u044F \u043F\u043E \u0441\u043B\u043E\u0432\u0430\u043C.", "\u0426\u0432\u0435\u0442 \u0438 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F, \u0446\u0438\u0442\u0430\u0442\u0430 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u043E\u0431\u043D\u043E\u0432\u043B\u044F\u0435\u0442\u0441\u044F."], where: "\u041D\u0430\u0436\u0430\u0442\u044C \u043D\u0430 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u2192 \xAB\u22EF\xBB \u2192 \xAB\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B\xBB", shot: "reshape.png", marks: ["\xAB\u22EF\xBB \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F", "\xAB\u0418\u0437\u043C\u0435\u043D\u0438\u0442\u044C \u0433\u0440\u0430\u043D\u0438\u0446\u044B\xBB", "\u041D\u0430\u0447\u0430\u043B\u043E \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u043D\u0430 \u0441\u043B\u043E\u0432\u043E \u0432\u043B\u0435\u0432\u043E \u0438\u043B\u0438 \u0432\u043F\u0440\u0430\u0432\u043E", "\u041A\u043E\u043D\u0435\u0446 \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u0442\u0430\u043A \u0436\u0435", "\xAB\u0413\u043E\u0442\u043E\u0432\u043E\xBB \u2014 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u0438 \u0446\u0438\u0442\u0430\u0442\u0430 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043E\u0431\u043D\u043E\u0432\u044F\u0442\u0441\u044F"] },
+    { icon: "text-quote", title: "\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0446\u0438\u0442\u0430\u0442\u044B", text: "\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u043E \u0438 \u043F\u043E\u0441\u043B\u0435 \u2014 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C.", more: ["\u0426\u0438\u0442\u0430\u0442\u0430 \u0431\u0435\u0437 \u043E\u043A\u0440\u0443\u0436\u0435\u043D\u0438\u044F \u0447\u0435\u0440\u0435\u0437 \u043C\u0435\u0441\u044F\u0446 \u0431\u044B\u0432\u0430\u0435\u0442 \u043D\u0435\u043F\u043E\u043D\u044F\u0442\u043D\u0430. \u0421 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u043E\u0439 \xAB\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0432\u043E\u043A\u0440\u0443\u0433 \u0446\u0438\u0442\u0430\u0442\u044B\xBB \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0432 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u0435 \u0440\u044F\u0434\u043E\u043C \u043F\u043E\u044F\u0432\u043B\u044F\u044E\u0442\u0441\u044F \u0441\u043E\u0441\u0435\u0434\u043D\u0438\u0435 \u043F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u044F \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C, \u0430 \u0441\u0430\u043C\u0430 \u0446\u0438\u0442\u0430\u0442\u0430 \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u043D\u043E\u0439.", "\u0412 \u0441\u0432\u043E\u0451\u043C \u0444\u043E\u0440\u043C\u0430\u0442\u0435 \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u043F\u043E\u043B\u044F {before} \u0438 {after}."], where: "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0417\u0430\u043C\u0435\u0442\u043A\u0438 \u2192 \xAB\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0432\u043E\u043A\u0440\u0443\u0433 \u0446\u0438\u0442\u0430\u0442\u044B\xBB", shot: "context.png", marks: ["\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u043E \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C", "\u0421\u0430\u043C\u0430 \u0446\u0438\u0442\u0430\u0442\u0430", "\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u043F\u043E\u0441\u043B\u0435 \u2014 \u0442\u043E\u0436\u0435 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C"] },
+    { icon: "list", title: "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u0441\u0431\u043E\u043A\u0443", text: "\u041E\u0433\u043B\u0430\u0432\u043B\u0435\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438.", more: ["\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043C\u043E\u0436\u043D\u043E \u0434\u0435\u0440\u0436\u0430\u0442\u044C \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u043C \u0440\u044F\u0434\u043E\u043C \u0441 \u0442\u0435\u043A\u0441\u0442\u043E\u043C, \u043A\u0430\u043A \xAB\u0421\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0443\xBB \u0443 \u0437\u0430\u043C\u0435\u0442\u043E\u043A: \u0442\u0435\u043A\u0443\u0449\u0430\u044F \u0433\u043B\u0430\u0432\u0430 \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0435\u043D\u0430 \u0438 \u0441\u043B\u0435\u0434\u0443\u0435\u0442 \u0437\u0430 \u0447\u0442\u0435\u043D\u0438\u0435\u043C, \u043D\u0430\u0436\u0430\u0442\u0438\u0435 \u2014 \u043F\u0435\u0440\u0435\u0445\u043E\u0434.", "\u0421\u0441\u044B\u043B\u043A\u0430 \xAB\u0432 \u0431\u043E\u043A\u043E\u0432\u0443\u044E \u043F\u0430\u043D\u0435\u043B\u044C\xBB \u0432 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0438 \u043A\u043D\u0438\u0433\u0438 \u0438\u043B\u0438 \u043A\u043E\u043C\u0430\u043D\u0434\u0430 \xAB\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438\xBB."], where: "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438 \u2192 \xAB\u0432 \u0431\u043E\u043A\u043E\u0432\u0443\u044E \u043F\u0430\u043D\u0435\u043B\u044C\xBB", shot: "toc-side.png", marks: ["\xAB\u0432 \u0431\u043E\u043A\u043E\u0432\u0443\u044E \u043F\u0430\u043D\u0435\u043B\u044C\xBB \u2014 \u0432 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0438 \u043A\u043D\u0438\u0433\u0438", "\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u0432 \u043F\u0440\u0430\u0432\u043E\u0439 \u043F\u0430\u043D\u0435\u043B\u0438: \u0442\u0435\u043A\u0443\u0449\u0430\u044F \u0433\u043B\u0430\u0432\u0430 \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0435\u043D\u0430"] },
+    { icon: "image", title: "\u0421\u0432\u043E\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430", text: "\u0418\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430, \u0441 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0430 \u0438\u043B\u0438 \u043F\u043E \u0441\u0441\u044B\u043B\u043A\u0435.", more: ["\u0423 \u043A\u043D\u0438\u0433\u0438 \u0431\u0435\u0437 \u043E\u0431\u043B\u043E\u0436\u043A\u0438 \u0438\u043B\u0438 \u0441 \u043D\u0435\u0443\u0434\u0430\u0447\u043D\u043E\u0439 \u0442\u0435\u043F\u0435\u0440\u044C \u043C\u043E\u0436\u043D\u043E \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u0441\u0432\u043E\u044E: \xAB\u22EF\xBB \u043D\u0430 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0435 \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435 \u2192 \xAB\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026\xBB. \u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0430 \u0438\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430, \u0444\u0430\u0439\u043B \u0441 \u0442\u0435\u043B\u0435\u0444\u043E\u043D\u0430 \u0438\u043B\u0438 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0430, \u0438\u043B\u0438 \u0441\u0441\u044B\u043B\u043A\u0430 \u0438\u0437 \u0438\u043D\u0442\u0435\u0440\u043D\u0435\u0442\u0430.", "\u041E\u0431\u043B\u043E\u0436\u043A\u0430 \u0437\u0430\u043F\u0438\u0441\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0432 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438, \u0430 \u0435\u0441\u043B\u0438 \u0432 \u043D\u0438\u0445 \u043E\u0448\u0438\u0431\u043A\u0430 \u2014 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u0447\u0438\u0442\u0430\u043B\u043A\u0438."], where: "\u0411\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0430 \u2192 \xAB\u22EF\xBB \u0443 \u043A\u043D\u0438\u0433\u0438 \u2192 \xAB\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026\xBB", shot: "cover.jpg", marks: ["\xAB\u22EF\xBB \u043D\u0430 \u043A\u0430\u0440\u0442\u043E\u0447\u043A\u0435 \u2192 \xAB\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026\xBB", "\u0418\u0437 \u0445\u0440\u0430\u043D\u0438\u043B\u0438\u0449\u0430, \u0441 \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u0438\u043B\u0438 \u043F\u043E \u0441\u0441\u044B\u043B\u043A\u0435", "\u041D\u043E\u0432\u0430\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0432 \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0435"] },
+    { icon: "pilcrow", title: "\u041D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0435 \u0430\u0431\u0437\u0430\u0446\u044B", text: "\u0421\u043A\u043B\u0435\u0435\u043D\u043D\u044B\u0435 \u043A\u043D\u0438\u0433\u0438 \u0440\u0430\u0437\u043B\u043E\u0436\u0435\u043D\u044B \u043F\u043E \u0430\u0431\u0437\u0430\u0446\u0430\u043C \u0438 \u0433\u043B\u0430\u0432\u0430\u043C.", more: ["\u041A\u043D\u0438\u0433\u0438, \u0433\u0434\u0435 \u0432\u0435\u0441\u044C \u0442\u0435\u043A\u0441\u0442 \u0448\u0451\u043B \u043E\u0434\u043D\u0438\u043C \u0430\u0431\u0437\u0430\u0446\u0435\u043C \u043D\u0430 \u043D\u0435\u0441\u043A\u043E\u043B\u044C\u043A\u043E \u0441\u0442\u0440\u0430\u043D\u0438\u0446, \u0440\u0430\u0437\u043B\u043E\u0436\u0435\u043D\u044B \u043F\u043E \u0430\u0431\u0437\u0430\u0446\u0430\u043C \u0438 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430\u043C: \u0432 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0438 \u043F\u043E\u044F\u0432\u0438\u043B\u0438\u0441\u044C \u0433\u043B\u0430\u0432\u044B, \u043F\u043E\u0438\u0441\u043A \u043F\u043E\u0434\u0441\u0432\u0435\u0447\u0438\u0432\u0430\u0435\u0442 \u0444\u0440\u0430\u0437\u0443, \u0430 \u043D\u0435 \u043F\u043E\u043B\u043A\u043D\u0438\u0433\u0438.", "\u0412 \u043D\u0435\u043A\u043E\u0442\u043E\u0440\u044B\u0445 EPUB (\u043D\u0430\u043F\u0440\u0438\u043C\u0435\u0440, \u0441 Royallib) \u0440\u0430\u043D\u044C\u0448\u0435 \u043D\u0435 \u043F\u043E\u043A\u0430\u0437\u044B\u0432\u0430\u043B\u0430\u0441\u044C \u0431\u043E\u0301\u043B\u044C\u0448\u0430\u044F \u0447\u0430\u0441\u0442\u044C \u0442\u0435\u043A\u0441\u0442\u0430 \u2014 \u0442\u0435\u043F\u0435\u0440\u044C \u043E\u043D \u043D\u0430 \u043C\u0435\u0441\u0442\u0435.", "\u0421\u0434\u0435\u043B\u0430\u043D\u043D\u044B\u0435 \u0440\u0430\u043D\u044C\u0448\u0435 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u043D\u0430\u0445\u043E\u0434\u044F\u0442\u0441\u044F \u043F\u043E \u0442\u0435\u043A\u0441\u0442\u0443 \u0438 \u043E\u0441\u0442\u0430\u044E\u0442\u0441\u044F \u043D\u0430 \u043C\u0435\u0441\u0442\u0435."], where: "\u0421\u0430\u043C\u043E, \u043F\u0440\u0438 \u043E\u0442\u043A\u0440\u044B\u0442\u0438\u0438 \u043A\u043D\u0438\u0433\u0438" },
+    { icon: "bookmark", title: "\u0422\u043E\u0447\u043D\u043E \u043D\u0430 \u043C\u0435\u0441\u0442\u0435", text: "\u041A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u0442\u043E\u0439 \u0436\u0435 \u0441\u0442\u0440\u043E\u043A\u0435.", more: ["\u041A\u043D\u0438\u0433\u0430 \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u043D\u0430 \u0442\u043E\u0439 \u0436\u0435 \u0441\u0442\u0440\u043E\u043A\u0435, \u0433\u0434\u0435 \u0432\u044B \u043E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u043B\u0438\u0441\u044C, \u0430 \u043D\u0435 \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0435\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435 \u0438\u043B\u0438 \u0432 \u043D\u0430\u0447\u0430\u043B\u0435 \u0433\u043B\u0430\u0432\u044B \u2014 \u0438 \u043F\u043E\u0441\u043B\u0435 \u0441\u043C\u0435\u043D\u044B \u0448\u0440\u0438\u0444\u0442\u0430 \u0438\u043B\u0438 \u0440\u0430\u0437\u043C\u0435\u0440\u0430 \u043E\u043A\u043D\u0430.", "\u0412\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0435 \u0432 \u0434\u043B\u0438\u043D\u043D\u043E\u043C \u0430\u0431\u0437\u0430\u0446\u0435, \u043D\u0430\u0447\u0430\u0442\u043E\u043C \u043D\u0430 \u043F\u0440\u043E\u0448\u043B\u043E\u0439 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0435, \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u0441\u0431\u0440\u0430\u0441\u044B\u0432\u0430\u0435\u0442\u0441\u044F."], where: "\u0421\u0430\u043C\u043E" },
+    { icon: "zoom-in", title: "\u041A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u043A\u0440\u0443\u043F\u043D\u043E", text: "\u041A\u043E\u043B\u0451\u0441\u0438\u043A\u043E \u0438 \u0434\u0432\u0430 \u043F\u0430\u043B\u044C\u0446\u0430 \u2014 \u043C\u0430\u0441\u0448\u0442\u0430\u0431.", more: ["\u041D\u0430\u0436\u043C\u0438\u0442\u0435 \u043D\u0430 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0443 \u0432 \u043A\u043D\u0438\u0433\u0435 \u2014 \u043E\u043D\u0430 \u043E\u0442\u043A\u0440\u043E\u0435\u0442\u0441\u044F \u043D\u0430 \u0432\u0435\u0441\u044C \u044D\u043A\u0440\u0430\u043D. \u041A\u043E\u043B\u0451\u0441\u0438\u043A\u043E\u043C \u043C\u044B\u0448\u0438 \u0438\u043B\u0438 \u0434\u0432\u0443\u043C\u044F \u043F\u0430\u043B\u044C\u0446\u0430\u043C\u0438 \u0435\u0451 \u043C\u043E\u0436\u043D\u043E \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C, \u0430 \u043F\u043E\u0442\u043E\u043C \u0434\u0432\u0438\u0433\u0430\u0442\u044C \u0438 \u0440\u0430\u0441\u0441\u043C\u0430\u0442\u0440\u0438\u0432\u0430\u0442\u044C \u043F\u043E \u0447\u0430\u0441\u0442\u044F\u043C."], where: "\u041D\u0430\u0436\u0430\u0442\u044C \u043D\u0430 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0443 \u0432 \u043A\u043D\u0438\u0433\u0435", shot: "zoom.jpg", marks: ["\u041F\u043E\u0434\u0441\u043A\u0430\u0437\u043A\u0430: \u043A\u043E\u043B\u0451\u0441\u0438\u043A\u043E \u2014 \u043C\u0430\u0441\u0448\u0442\u0430\u0431, \u043A\u043B\u0438\u043A \u2014 \u0443\u0432\u0435\u043B\u0438\u0447\u0438\u0442\u044C", "\u0417\u0430\u043A\u0440\u044B\u0442\u044C \u2014 \u2715, Esc \u0438\u043B\u0438 \u043A\u043B\u0438\u043A \u043F\u043E \u0444\u043E\u043D\u0443"] },
+    { icon: "pause", title: "\u041F\u0430\u0443\u0437\u0430 \u0432 \u043E\u0437\u0432\u0443\u0447\u043A\u0435", text: "\u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u0435\u0441\u044C \u0438 \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u0435 \u0441 \u0442\u043E\u0433\u043E \u0436\u0435 \u0441\u043B\u043E\u0432\u0430.", more: ["\u0427\u0442\u0435\u043D\u0438\u0435 \u0432\u0441\u043B\u0443\u0445 \u043C\u043E\u0436\u043D\u043E \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C \u043D\u0430 \u043F\u0430\u0443\u0437\u0443 \u0438 \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C \u0441 \u0442\u043E\u0433\u043E \u0436\u0435 \u0441\u043B\u043E\u0432\u0430. \u041E\u0441\u0442\u0430\u043D\u043E\u0432\u0438\u0442\u044C \u0441\u043E\u0432\u0441\u0435\u043C \u2014 \u043E\u0442\u0434\u0435\u043B\u044C\u043D\u0430\u044F \u043A\u043D\u043E\u043F\u043A\u0430 \u25A0."], where: "\u041A\u043D\u043E\u043F\u043A\u0430 \u{1F50A} \u0432 \u0448\u0430\u043F\u043A\u0435 \u043A\u043D\u0438\u0433\u0438" },
+    { icon: "refresh-cw", title: "\u0421\u0438\u043D\u0445\u0440\u043E\u043D\u0438\u0437\u0430\u0446\u0438\u044F", text: "\u0418\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F \u0441 \u0434\u0440\u0443\u0433\u043E\u0433\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u2014 \u0441\u0440\u0430\u0437\u0443.", more: ["\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438, \u0436\u0430\u043D\u0440\u044B, \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u0438 \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441, \u043F\u0440\u0438\u0448\u0435\u0434\u0448\u0438\u0435 \u0441 \u0434\u0440\u0443\u0433\u043E\u0433\u043E \u0443\u0441\u0442\u0440\u043E\u0439\u0441\u0442\u0432\u0430 \u0447\u0435\u0440\u0435\u0437 Obsidian Sync \u0438\u043B\u0438 \u043E\u0431\u043B\u0430\u043A\u043E, \u0432\u0438\u0434\u043D\u044B \u0441\u0440\u0430\u0437\u0443 \u2014 \u043F\u0435\u0440\u0435\u0437\u0430\u043F\u0443\u0441\u043A\u0430\u0442\u044C Obsidian \u043D\u0435 \u043D\u0443\u0436\u043D\u043E."], where: "\u0421\u0430\u043C\u043E" },
+    { icon: "quote", title: "\u0426\u0438\u0442\u0430\u0442\u044B \u043F\u043E-\u0441\u0432\u043E\u0435\u043C\u0443", text: "\u0421\u0432\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442, \u0433\u043B\u0430\u0432\u044B \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0430\u043C\u0438, \u0446\u0432\u0435\u0442\u0430.", more: ["\u0421\u0432\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0446\u0438\u0442\u0430\u0442\u044B \u0434\u043B\u044F \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u0441 \u043F\u043E\u043B\u044F\u043C\u0438 {chapter}, {color}, {date}. \u0413\u043B\u0430\u0432\u0430 \u2014 \u0436\u0438\u0440\u043D\u044B\u043C \u0438\u043B\u0438 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u043C \u0438 \u0431\u043E\u043B\u044C\u0448\u0435 \u043D\u0435 \u043F\u043E\u0432\u0442\u043E\u0440\u044F\u0435\u0442\u0441\u044F \u043D\u0430\u0434 \u043A\u0430\u0436\u0434\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439; \u043F\u043E \u0436\u0435\u043B\u0430\u043D\u0438\u044E \u043F\u043E\u0434\u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043F\u043E \u0446\u0432\u0435\u0442\u0430\u043C.", "\u041E\u043A\u043D\u043E \xAB\u0426\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B\xBB \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043A\u043B\u044E\u0447\u0438\u0442\u044C."], where: "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0417\u0430\u043C\u0435\u0442\u043A\u0438", shot: "quotes.png", marks: ["\u0421\u0432\u043E\u0439 \u0444\u043E\u0440\u043C\u0430\u0442 \u0446\u0438\u0442\u0430\u0442\u044B: \u043F\u043E\u043B\u044F {text}, {page}, {link}, {chapter}, {color}, {date}\u2026", "\u0413\u043B\u0430\u0432\u0430 \u2014 \u0436\u0438\u0440\u043D\u044B\u043C \u0438\u043B\u0438 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u043C", "\u041F\u043E\u0434\u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043F\u043E \u0446\u0432\u0435\u0442\u0430\u043C \u0432\u043D\u0443\u0442\u0440\u0438 \u0433\u043B\u0430\u0432\u044B"] },
+    { icon: "list-plus", title: "\u0418 \u0435\u0449\u0451", text: "\u041C\u0435\u043B\u043E\u0447\u0438, \u043A\u043E\u0442\u043E\u0440\u044B\u0435 \u0434\u0435\u043B\u0430\u044E\u0442 \u0447\u0442\u0435\u043D\u0438\u0435 \u0441\u043F\u043E\u043A\u043E\u0439\u043D\u0435\u0435.", more: ["\xAB\u203A\xBB \u0432 \u043F\u0430\u043D\u0435\u043B\u0438 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F \u2014 \u0442\u0435\u043F\u0435\u0440\u044C \u0438 \u043D\u0430 \u043A\u043E\u043C\u043F\u044C\u044E\u0442\u0435\u0440\u0435: \u043C\u044B\u0441\u043B\u044C, \u043A\u043E\u0442\u043E\u0440\u0430\u044F \u0443\u0445\u043E\u0434\u0438\u0442 \u043D\u0430 \u0441\u043B\u0435\u0434\u0443\u044E\u0449\u0443\u044E \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443, \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u043E\u0434\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u043E\u0439.", "FB2: \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0438 \u0432\u043D\u0443\u0442\u0440\u0438 \u0442\u0435\u043A\u0441\u0442\u0430 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435; .fbz \u0438 .fb2.zip \u043E\u0442\u043A\u0440\u044B\u0432\u0430\u044E\u0442\u0441\u044F, \u0430 \xAB\u0414\u043E\u0431\u0430\u0432\u0438\u0442\u044C \u043A\u043D\u0438\u0433\u0443\xBB \u0441\u0430\u043C \u0440\u0430\u0441\u043F\u0430\u043A\u043E\u0432\u044B\u0432\u0430\u0435\u0442 \u0430\u0440\u0445\u0438\u0432.", "PDF \u0441 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430\u043C\u0438 \u0432 \u0442\u0435\u043A\u0441\u0442\u043E\u0432\u043E\u043C \u0440\u0435\u0436\u0438\u043C\u0435 \u043F\u043E\u0434\u0441\u043A\u0430\u0437\u044B\u0432\u0430\u0435\u0442 \u0432\u043A\u043B\u044E\u0447\u0438\u0442\u044C \xAB\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u043E\u0440\u0438\u0433\u0438\u043D\u0430\u043B\u0435\xBB.", "\u041F\u043E\u0432\u0440\u0435\u0436\u0434\u0451\u043D\u043D\u044B\u0439 \u0438\u043B\u0438 \u043D\u0435\u0434\u043E\u043A\u0430\u0447\u0430\u043D\u043D\u044B\u0439 EPUB \u2014 \u043F\u043E\u043D\u044F\u0442\u043D\u043E\u0435 \u0441\u043E\u043E\u0431\u0449\u0435\u043D\u0438\u0435 \u0432\u043C\u0435\u0441\u0442\u043E \u0431\u0435\u0441\u043A\u043E\u043D\u0435\u0447\u043D\u043E\u0439 \u0437\u0430\u0433\u0440\u0443\u0437\u043A\u0438.", "\u041E\u043A\u043D\u043E \xAB\u0426\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B\xBB \u043C\u043E\u0436\u043D\u043E \u043E\u0442\u043A\u043B\u044E\u0447\u0438\u0442\u044C, \u0438 \u043E\u043D\u043E \u043D\u0435 \u043F\u043E\u044F\u0432\u043B\u044F\u0435\u0442\u0441\u044F, \u0435\u0441\u043B\u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u0443\u0436\u0435 \u043E\u0442\u043A\u0440\u044B\u0442\u0430.", "\u0415\u0441\u043B\u0438 \u0432 \u0441\u0432\u043E\u0439\u0441\u0442\u0432\u0430\u0445 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u043E\u0448\u0438\u0431\u043A\u0430, \u043D\u043E\u0432\u0430\u044F \u043E\u0431\u043B\u043E\u0436\u043A\u0430 \u0441\u043E\u0445\u0440\u0430\u043D\u044F\u0435\u0442\u0441\u044F \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445 \u0447\u0438\u0442\u0430\u043B\u043A\u0438, \u0430 \u043D\u0435 \u0442\u0435\u0440\u044F\u0435\u0442\u0441\u044F.", "\u041D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0443\u0447\u0438\u0442\u044B\u0432\u0430\u0435\u0442 \u0438\u043B\u043B\u044E\u0441\u0442\u0440\u0430\u0446\u0438\u0438: \u0432 \u043A\u043D\u0438\u0433\u0430\u0445 \u0441 \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430\u043C\u0438 \u043E\u043D \u043D\u0435 \u0441\u0442\u043E\u0438\u0442 \u043D\u0430 \u043C\u0435\u0441\u0442\u0435.", "\u041F\u043E\u0447\u0442\u0430 \u0434\u043B\u044F \u0441\u0432\u044F\u0437\u0438 \u2014 \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445, \u0432\u043A\u043B\u0430\u0434\u043A\u0430 \xAB\u041E \u043F\u043B\u0430\u0433\u0438\u043D\u0435\xBB."], list: true, where: "\u041F\u043E\u043B\u043D\u044B\u0439 \u0441\u043F\u0438\u0441\u043E\u043A \u2014 \u043A\u043D\u043E\u043F\u043A\u0430 \xAB\u0412\u0441\u0435 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F\xBB" }
+  ],
   "4.1.0": [
     { icon: "wallet", title: "\u0411\u0430\u043B\u0430\u043D\u0441 \u0438 \u043F\u043E\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u0435", text: "\u041E\u0441\u0442\u0430\u0442\u043E\u043A Elton AI \u0438 \u043F\u043E\u043F\u043E\u043B\u043D\u0435\u043D\u0438\u0435 \u043D\u0430 \u043B\u044E\u0431\u0443\u044E \u0441\u0443\u043C\u043C\u0443 \u2014 \u043F\u0440\u044F\u043C\u043E \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445." }
   ],
@@ -68263,6 +72664,7 @@ var WHATS_NEW_SLIDES = {
     { icon: "sliders-horizontal", title: "\u041F\u0440\u043E\u0441\u0442\u044B\u0435 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438", text: "\u0412\u043A\u043B\u0430\u0434\u043A\u0438 \u0432\u043C\u0435\u0441\u0442\u043E \u043F\u0440\u043E\u043A\u0440\u0443\u0442\u043A\u0438, \u043B\u0438\u0448\u043D\u0435\u0435 \u0432\u044B\u043A\u043B\u044E\u0447\u0430\u0435\u0442\u0441\u044F." }
   ]
 };
+var ER_WHATS_NEW_SHOTS = "https://raw.githubusercontent.com/swayinfo/elton-reader/main/docs/whats-new";
 var WhatsNewModal = class extends import_obsidian.Modal {
   constructor(app, plugin, releases, noteFile) {
     super(app);
@@ -68271,87 +72673,147 @@ var WhatsNewModal = class extends import_obsidian.Modal {
     this.noteFile = noteFile || null;
   }
   onOpen() {
-    const cards = (this.releases || []).flatMap((r) => WHATS_NEW_SLIDES[r.v] || []);
-    if (cards.length) this._renderCards(cards, this.releases[0].v);
+    const slides = (this.releases || []).flatMap((r) => WHATS_NEW_SLIDES[r.v] || []);
+    if (slides.length) this._renderStory(slides, this.releases[0].v, 0);
     else this._renderList();
   }
-  // The way a phone presents what is new: a large title, a short list — an
-  // icon, a name, one line — and one button. Four to a page; the pages swipe.
-  _renderCards(slides, ver) {
+  // What is new is read, not browsed: one feature to a page — a screenshot, a
+  // few lines on how it works and where to find it — and the pages are turned
+  // one after another with «Дальше», a swipe or the arrow keys. Nothing has to
+  // be opened to be seen. (Asked for plainly: «не раскрывать, а просто листать и
+  // внимательно читать каждую».)
+  //
+  // The screenshots live in the plugin's GitHub repository and are loaded only
+  // when their page is shown, so they take no room in the plugin. Without the
+  // internet the page is simply text: a picture that does not come is removed,
+  // not apologised for.
+  _renderStory(slides, ver, i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    const sl = slides[i];
+    const last = i === slides.length - 1;
     const c = this.contentEl;
+    const fwd = this._storyAt === void 0 || i >= this._storyAt;
+    this._storyAt = i;
     c.empty();
     this.modalEl.removeClass("er-onb-modal");
-    this.modalEl.addClass("er-wn2-modal");
-    c.createDiv({ cls: "er-wn2-title", text: __ertr("\u0427\u0442\u043E \u043D\u043E\u0432\u043E\u0433\u043E \u0432 Book Reader") });
-    c.createDiv({ cls: "er-wn2-ver", text: __ertr("\u0412\u0435\u0440\u0441\u0438\u044F {0}", ver) });
-    const pages = [];
-    for (let i = 0; i < slides.length; i += 4) pages.push(slides.slice(i, i + 4));
-    const vp = c.createDiv("er-wn2-viewport");
-    const track = vp.createDiv("er-wn2-track");
-    for (const page of pages) {
-      const pg = track.createDiv("er-wn2-page");
-      for (const sl of page) {
-        const row = pg.createDiv("er-wn2-row");
-        const ic = row.createDiv("er-wn2-icon");
-        (0, import_obsidian.setIcon)(ic, sl.icon);
-        const tx = row.createDiv("er-wn2-txt");
-        tx.createDiv({ cls: "er-wn2-name", text: __ertr(sl.title) });
-        tx.createDiv({ cls: "er-wn2-line", text: __ertr(sl.text) });
-      }
-    }
-    const dots = c.createDiv("er-wn2-dots");
-    const dotEls = pages.length > 1 ? pages.map((_, i) => {
-      const d = dots.createEl("button", { cls: "er-wn2-dot" });
-      d.setAttribute("aria-label", `${i + 1} / ${pages.length}`);
-      d.addEventListener("click", () => go(i));
-      return d;
-    }) : [];
-    const next = c.createEl("button", { cls: "er-wn2-next mod-cta" });
-    const all = c.createEl("button", { cls: "er-wn2-all", text: __ertr("\u0412\u0441\u0435 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F") });
-    all.addEventListener("click", () => this._renderList());
-    let at = 0;
-    const go = (i) => {
-      at = Math.max(0, Math.min(pages.length - 1, i));
-      track.style.transform = `translateX(${-at * 100}%)`;
-      dotEls.forEach((d, k) => d.toggleClass("is-on", k === at));
-      track.querySelectorAll(".er-wn2-page").forEach((pg, k) => pg.toggleClass("is-on", k === at));
-      next.setText(at === pages.length - 1 ? __ertr("\u041F\u0440\u043E\u0434\u043E\u043B\u0436\u0438\u0442\u044C") : __ertr("\u0414\u0430\u043B\u044C\u0448\u0435"));
+    this.modalEl.addClass("er-wn2-modal", "er-wn3-detail");
+    const go = (k) => {
+      if (k >= 0 && k < slides.length) this._renderStory(slides, ver, k);
     };
-    next.addEventListener("click", () => {
-      if (at === pages.length - 1) this.close();
-      else go(at + 1);
+    for (const k of this._keys || []) this.scope.unregister(k);
+    this._keys = [
+      this.scope.register([], "ArrowRight", () => {
+        go(i + 1);
+        return false;
+      }),
+      this.scope.register([], "ArrowLeft", () => {
+        go(i - 1);
+        return false;
+      })
+    ];
+    const top = c.createDiv("er-wn3-top");
+    top.createDiv({ cls: "er-wn3-eyebrow", text: `${__ertr("\u0427\u0442\u043E \u043D\u043E\u0432\u043E\u0433\u043E \u0432 Book Reader")} \xB7 ${ver}` });
+    top.createDiv({ cls: "er-wn3-count", text: `${i + 1} / ${slides.length}` });
+    const prog = c.createDiv("er-wn3-prog");
+    prog.createDiv().style.width = `${(i + 1) / slides.length * 100}%`;
+    const page = c.createDiv("er-wn3-page " + (fwd ? "is-fwd" : "is-back"));
+    const head = page.createDiv("er-wn3-head");
+    (0, import_obsidian.setIcon)(head.createDiv("er-wn2-icon"), sl.icon);
+    head.createDiv({ cls: "er-wn3-title", text: __ertr(sl.title) });
+    const body = page.createDiv("er-wn3-body");
+    const shotDir = `${ER_WHATS_NEW_SHOTS}/${ver.replace(/\.\d+$/, ".0")}/`;
+    const shotLang = __erLang === "ru" ? "" : "en/";
+    const shotUrl = (x, own = true) => x && x.shot ? shotDir + (own ? shotLang : "") + x.shot : null;
+    const art = (before) => {
+      const a = createDiv("er-wn3-art");
+      (0, import_obsidian.setIcon)(a, sl.icon);
+      if (before) body.insertBefore(a, before);
+      else body.prepend(a);
+      return a;
+    };
+    if (sl.shot) {
+      const fig = body.createDiv("er-wn3-shot is-loading");
+      const img = fig.createEl("img");
+      img.alt = __ertr(sl.title);
+      img.setAttribute("referrerpolicy", "no-referrer");
+      img.decoding = "async";
+      img.addEventListener("load", () => fig.removeClass("is-loading"));
+      img.addEventListener("error", () => {
+        if (shotLang && !img.dataset.fallback) {
+          img.dataset.fallback = "1";
+          img.src = shotUrl(sl, false);
+          return;
+        }
+        art(fig);
+        fig.remove();
+        if (legend) legend.remove();
+      });
+      img.src = shotUrl(sl);
+      img.addEventListener("click", () => window.open(img.src));
+    }
+    const legend = sl.shot && sl.marks ? body.createEl("ol", { cls: "er-wn3-marks" }) : null;
+    if (legend) sl.marks.forEach((m, k) => {
+      const li = legend.createEl("li");
+      li.createSpan({ cls: "er-wn3-mark-n", text: String(k + 1) });
+      li.createSpan({ text: __ertr(m) });
     });
+    const nextShot = shotUrl(slides[i + 1]);
+    if (nextShot) {
+      const pre = new Image();
+      pre.referrerPolicy = "no-referrer";
+      pre.src = nextShot;
+    }
+    if (!sl.shot) art();
+    const paras = sl.more || [sl.text];
+    if (sl.list) {
+      const ul = body.createEl("ul", { cls: "er-wn3-ul" });
+      for (const para of paras) ul.createEl("li", { text: __ertr(para) });
+    } else for (const para of paras) body.createEl("p", { cls: "er-wn3-p", text: __ertr(para) });
+    if (sl.where) {
+      const w = body.createDiv("er-wn3-where");
+      (0, import_obsidian.setIcon)(w.createSpan("er-wn3-where-ic"), "map-pin");
+      const t = w.createSpan();
+      t.createSpan({ cls: "er-wn3-where-k", text: __ertr("\u0413\u0434\u0435 \u043D\u0430\u0439\u0442\u0438") + ": " });
+      t.createSpan({ text: __ertr(sl.where) });
+    }
     let x0 = null, y0 = 0;
-    vp.addEventListener("pointerdown", (e) => {
+    page.addEventListener("pointerdown", (e) => {
       x0 = e.clientX;
       y0 = e.clientY;
     });
-    vp.addEventListener("pointerup", (e) => {
+    page.addEventListener("pointerup", (e) => {
       if (x0 === null) return;
       const dx = e.clientX - x0, dy = e.clientY - y0;
       x0 = null;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(at + (dx < 0 ? 1 : -1));
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(i + (dx < 0 ? 1 : -1));
     });
-    vp.addEventListener("pointercancel", () => {
+    page.addEventListener("pointercancel", () => {
       x0 = null;
     });
-    this.scope.register([], "ArrowRight", () => {
-      go(at + 1);
-      return false;
+    const nav = c.createDiv("er-wn3-nav");
+    const prev = nav.createEl("button", { cls: "er-wn3-prev" });
+    prev.setAttribute("aria-label", __ertr("\u041D\u0430\u0437\u0430\u0434"));
+    (0, import_obsidian.setIcon)(prev, "chevron-left");
+    if (i === 0) prev.disabled = true;
+    prev.addEventListener("click", () => go(i - 1));
+    const nx = nav.createEl("button", { cls: "er-wn2-next mod-cta", text: last ? __ertr("\u0413\u043E\u0442\u043E\u0432\u043E") : __ertr("\u0414\u0430\u043B\u044C\u0448\u0435") });
+    nx.addEventListener("click", () => {
+      if (last) this.close();
+      else go(i + 1);
     });
-    this.scope.register([], "ArrowLeft", () => {
-      go(at - 1);
-      return false;
-    });
-    go(0);
+    if (last) {
+      const all = c.createEl("button", { cls: "er-wn2-all", text: __ertr("\u0412\u0441\u0435 \u0438\u0437\u043C\u0435\u043D\u0435\u043D\u0438\u044F") });
+      all.addEventListener("click", () => this._renderList());
+    }
+    c.scrollTop = 0;
+    body.scrollTop = 0;
     window.setTimeout(() => {
-      const f = c.ownerDocument.activeElement;
-      if (f && f.blur && c.contains(f)) f.blur();
+      if (nx.isConnected) nx.focus({ preventScroll: true });
     }, 0);
   }
   _renderList() {
     const c = this.contentEl;
-    this.modalEl.removeClass("er-wn2-modal");
+    this.modalEl.removeClass("er-wn2-modal", "er-wn3-detail");
     this.modalEl.addClass("er-onb-modal");
     c.empty();
     const card = c.createDiv("er-onb-card er-wn-card");
@@ -68744,7 +73206,7 @@ var ReaderView = class extends import_obsidian.ItemView {
     const token = this._openToken = (this._openToken || 0) + 1;
     const stale = () => token !== this._openToken || this.file !== file;
     this.file = file;
-    this.ext = file.extension === "epub" ? "epub" : file.extension === "fb2" ? "fb2" : file.extension === "md" ? "md" : "pdf";
+    this.ext = file.extension === "epub" ? "epub" : file.extension === "fb2" || file.extension === "fbz" ? "fb2" : file.extension === "md" ? "md" : "pdf";
     this.bookHtml = "";
     this.tocItems = [];
     (_b = (_a22 = this._pdfLazy) == null ? void 0 : _a22.destroy) == null ? void 0 : _b.call(_a22);
@@ -68783,12 +73245,12 @@ var ReaderView = class extends import_obsidian.ItemView {
       const pct = (saved == null ? void 0 : saved.pct) != null ? saved.pct : 0;
       const keep = erPdfEarlyDone(this, file);
       if (keep != null) await this.paginate(0, keep);
-      else await this.paginate(pct, saved == null ? void 0 : saved.block);
+      else await this.paginate(pct, saved == null ? void 0 : saved.block, saved);
       this.buildSettPanel();
       this._maybePromptBookNote(file);
       this._sessionSec = 0;
       this._running = false;
-      this._goalNotified = this.plugin.getTodaySeconds() >= this.plugin.getGoalSeconds();
+      this._goalNotified = this.plugin.goalReached();
       updateGoalBar(this);
       updateTimerBtn(this);
     } catch (e) {
@@ -68826,7 +73288,7 @@ var ReaderView = class extends import_obsidian.ItemView {
       if (this.panelOpen === "settings") this.buildSettPanel();
     }).open();
   }
-  async paginate(savedPct = 0, savedBlock = null) {
+  async paginate(savedPct = 0, savedBlock = null, savedEntry = null) {
     this.areaEl.empty();
     let w = this.areaEl.clientWidth, a = 0;
     while (!w && a < 60) {
@@ -68848,13 +73310,18 @@ var ReaderView = class extends import_obsidian.ItemView {
       0
     );
     this._laidOutWidth = this.pager.builtWidth || w;
-    const hasBlock = typeof savedBlock === "number" && savedBlock >= 0;
-    const targetSpread = hasBlock ? this.pager.spreadForBlock(savedBlock) : Math.round(savedPct * Math.max(0, total - 1));
+    let hasBlock = typeof savedBlock === "number" && savedBlock >= 0;
+    let targetSpread;
+    if (hasBlock && savedEntry && savedEntry.block === savedBlock) {
+      const at = erSavedSpread(this.pager, savedEntry, this.file && this.file.path);
+      targetSpread = at.spread;
+      hasBlock = at.block != null;
+    } else targetSpread = hasBlock ? this.pager.spreadForBlock(savedBlock) : Math.round(savedPct * Math.max(0, total - 1));
     this._renderFlowHighlights();
     const [cur, tot] = this.pager.jumpTo(targetSpread);
     this.updateUI(cur, tot);
     erRevealWhenSettled(this);
-    if (hasBlock) this._flashBlock(savedBlock);
+    if (hasBlock && !(savedEntry && savedEntry.off > 0)) this._flashBlock(savedBlock);
   }
   // Briefly highlight the paragraph the reader resumed at, so the eye finds it.
   // Jump to a paragraph as soon as the book is laid out. Called from a backlink,
@@ -68946,6 +73413,7 @@ var ReaderView = class extends import_obsidian.ItemView {
     if (!this.bookHtml) return;
     if (!this.areaEl.clientWidth || this.containerEl.offsetParent === null) return;
     const savedBlock = this.pager.currentBlockIndex();
+    const savedAnchor = erAnchorFor(savedBlock);
     const savedPct = this.pager.currentPct;
     this._setRelayout(true);
     erShowVeil(this);
@@ -68961,7 +73429,7 @@ var ReaderView = class extends import_obsidian.ItemView {
       this._laidOutWidth = this.pager.builtWidth || this.areaEl.clientWidth;
       const w = this.areaEl.clientWidth;
       this._staleGaveUpAt = w && Math.abs(w - (this.pager.builtWidth || 0)) >= 8 ? this.pager.builtWidth : null;
-      const targetSpread = typeof savedBlock === "number" && savedBlock >= 0 ? this.pager.spreadForBlock(savedBlock) : Math.round(savedPct * Math.max(0, total - 1));
+      const targetSpread = savedAnchor ? this.pager.spreadForBlock(savedAnchor.block, savedAnchor.off) : typeof savedBlock === "number" && savedBlock >= 0 ? this.pager.spreadForBlock(savedBlock) : Math.round(savedPct * Math.max(0, total - 1));
       this._renderFlowHighlights();
       const [cur, tot] = this.pager.jumpTo(targetSpread);
       this.updateUI(cur, tot);
@@ -69285,13 +73753,18 @@ var ReaderView = class extends import_obsidian.ItemView {
     if (this.contentEl) this.contentEl.toggleClass("er-scrolling", !!(this.pager && this.pager.scrollMode));
     const pct = total > 0 ? Math.round((cur + 1) / total * 100) : 0;
     this.pbarFill.style.width = `${pct}%`;
-    const bookPage = currentBookPage(this);
+    const bp = erCurrentPage(this);
     const where = this.ext === "pdf" ? __ertr("\u0420\u0430\u0437\u0432\u043E\u0440\u043E\u0442 {0} \u0438\u0437 {1}", cur + 1, total) : `${cur + 1} / ${total}`;
-    this.locEl.setText(bookPage ? __ertr("\u0441\u0442\u0440. {0}", bookPage) + " \xB7 " + where : where);
+    const pageTxt = !bp ? "" : bp.total ? __ertr("\u0441\u0442\u0440. {0} \u0438\u0437 {1}", bp.page, bp.total) : __ertr("\u0441\u0442\u0440. {0}", bp.page);
+    this.locEl.setText(pageTxt ? pageTxt + " \xB7 " + where : where);
+    if (bp && bp.approx) this.locEl.setAttribute("aria-label", __ertr("\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435: \u22481800 \u0437\u043D\u0430\u043A\u043E\u0432 \u043D\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443. \u041F\u043E\u0441\u043B\u0435 \u0442\u043E\u0447\u043A\u0438 \u2014 \u044D\u043A\u0440\u0430\u043D\u044B \u0447\u0438\u0442\u0430\u043B\u043A\u0438."));
+    erTrackPages(this);
     this.pctEl.setText(`${pct}%`);
     if (this.topLocEl) this.topLocEl.setText(`${cur + 1} / ${total} \xB7 ${pct}%`);
     erPaintTimeLeft(this);
     renderVisibleFigures(this);
+    window.setTimeout(() => erPdfLayoutHint(this), 700);
+    this.plugin._tocSideMoved(this);
   }
   // ── Settings panel ────────────────────────────────────
   buildSettPanel() {
@@ -69441,7 +73914,7 @@ var ReaderView = class extends import_obsidian.ItemView {
         const total = this.pager.total;
         let target;
         if (typeof snap.block === "number" && snap.block >= 0) {
-          target = this.pager.spreadForBlock(snap.block);
+          target = erSavedSpread(this.pager, snap, this.file && this.file.path).spread;
         } else {
           const frac = typeof snap.pct === "number" ? snap.pct : (snap.percent || 0) / 100;
           target = Math.round(frac * Math.max(0, total - 1));
@@ -69520,7 +73993,7 @@ var ReaderView = class extends import_obsidian.ItemView {
     this._selTimer = window.setTimeout(() => this._onSelectionCheck(), 60);
   }
   _onSelectionCheck() {
-    if (this._editHlId) return;
+    if (this._editHlId || this._reshape) return;
     const sel = selOf(this.areaEl);
     if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
       this._carry = null;
@@ -69575,7 +74048,7 @@ var ReaderView = class extends import_obsidian.ItemView {
       (_b = selOf(this.areaEl)) == null ? void 0 : _b.removeAllRanges();
       if (this.panelOpen === "highlights") this.buildHlPanel();
       if (this.plugin.settings.quotesToBookNote === true && made.length) {
-        for (const hl of erMergeHlGroups(made)) sendQuoteToBookNote(this, hl);
+        for (const hl of erMergeHlGroups(made)) sendQuoteToBookNote(this, hl, true);
       }
       erSendToColorNotes(this, made);
     }
@@ -69586,7 +74059,7 @@ var ReaderView = class extends import_obsidian.ItemView {
   // selection has to create the highlight first (otherwise the note had nothing
   // to attach to and silently vanished).
   _createHighlight(sel, colorId) {
-    if (!sel || !this.file) return null;
+    if (!sel || !this.file || typeof sel !== "object" || !String(sel.text || "").trim() || typeof sel.block !== "number") return null;
     const id = "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const hl = { id, color: colorId, text: sel.text, block: sel.block, occ: sel.occ, pre: sel.pre, post: sel.post, created: Date.now() };
     if (sel.group) hl.group = sel.group;
@@ -69640,6 +74113,7 @@ var ReaderView = class extends import_obsidian.ItemView {
     }
     const sel = !this._editHlId && selOf(this.areaEl);
     pop.toggleClass("er-hl-can-carry", !!(sel && sel.rangeCount && erSelectionAtPageEnd(this, sel.getRangeAt(0))));
+    if (pop.hasClass("er-hl-can-carry")) erCarryHint(this);
     pop.classList.add("er-hl-popup-on");
     positionHlPopup(this, rect, 210, 44);
   }
@@ -69770,7 +74244,7 @@ function bookStatusOf(prog) {
   if (pct > 0) return "reading";
   return "new";
 }
-function buildLibChips(files, booksFolder, getProgress, getTags, activeChip) {
+function buildLibChips(files, booksFolder, getProgress, getTags, activeChip, extraFolders) {
   const statuses = { reading: 0, new: 0, done: 0 };
   const folders = /* @__PURE__ */ new Map();
   const tags = /* @__PURE__ */ new Map();
@@ -69779,6 +74253,10 @@ function buildLibChips(files, booksFolder, getProgress, getTags, activeChip) {
     const cat = bookCategoryOf(f.path, booksFolder);
     folders.set(cat, (folders.get(cat) || 0) + 1);
     for (const t of getTags ? getTags(f.path) : []) tags.set(t, (tags.get(t) || 0) + 1);
+  }
+  for (const rel of extraFolders || []) {
+    const top = rel.split("/")[0];
+    if (top && !folders.has(top)) folders.set(top, 0);
   }
   const chips = [{ id: "all", label: __ertr("\u0412\u0441\u0435"), count: files.length }];
   if (statuses.reading) chips.push({ id: "status:reading", label: __ertr("\u0427\u0438\u0442\u0430\u044E"), count: statuses.reading });
@@ -69798,11 +74276,16 @@ function buildLibChips(files, booksFolder, getProgress, getTags, activeChip) {
         subs.set(next, (subs.get(next) || 0) + 1);
       }
     }
+    for (const rel of extraFolders || []) {
+      if (!rel.startsWith(openFolder + "/")) continue;
+      const next = openFolder + "/" + rel.slice(openFolder.length + 1).split("/")[0];
+      if (!subs.has(next)) subs.set(next, 0);
+    }
   }
-  if (named.length > 1 || named.length === 1 && folders.has("")) {
+  if (named.length) {
     for (const [cat, n] of named) {
       chips.push({ id: `folder:${cat}`, label: cat, count: n });
-      if (openFolder === cat && subs.size > 1) {
+      if (openFolder && (openFolder === cat || openFolder.startsWith(cat + "/")) && (subs.size > 1 || subs.size === 1 && [...subs.values()][0] !== n)) {
         for (const [sub, sn] of [...subs.entries()].sort((a, b) => a[0].localeCompare(b[0], "ru"))) {
           chips.push({ id: `folder:${sub}`, label: "\u2514 " + sub.slice(cat.length + 1), count: sn, sub: true });
         }
@@ -69855,6 +74338,79 @@ var ErFolderPicker = class extends import_obsidian.FuzzySuggestModal {
   }
   onChooseItem(f) {
     this.onPick(f);
+  }
+};
+function erLibFolders(app, booksFolder) {
+  const base = erPath(booksFolder || "");
+  if (!base) return [];
+  const root = app.vault.getAbstractFileByPath(base);
+  if (!(root instanceof import_obsidian.TFolder)) return [];
+  const out = [];
+  const walk2 = (f, depth) => {
+    for (const c of f.children) {
+      if (!(c instanceof import_obsidian.TFolder) || c.name.startsWith(".") || c.name.startsWith("_reader-rescue")) continue;
+      out.push(c.path.slice(base.length + 1));
+      if (depth < 6) walk2(c, depth + 1);
+    }
+  };
+  walk2(root, 0);
+  return out;
+}
+var ErNamePrompt = class extends import_obsidian.Modal {
+  constructor(app, title, value, onOk) {
+    super(app);
+    this.title = title;
+    this.value = value || "";
+    this.onOk = onOk;
+  }
+  onOpen() {
+    this.modalEl.addClass("er-name-prompt");
+    this.contentEl.createDiv("er-confirm-title").setText(this.title);
+    const inp = this.contentEl.createEl("input", { cls: "er-name-input", attr: { type: "text", spellcheck: "false" } });
+    inp.value = this.value;
+    const go = () => {
+      const v = inp.value.trim().replace(/[\\/:*?"<>|#^[\]]/g, "").trim();
+      if (!v) {
+        inp.focus();
+        return;
+      }
+      this.close();
+      this.onOk(v);
+    };
+    inp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        go();
+      }
+    });
+    const row = this.contentEl.createDiv("modal-button-container");
+    row.createEl("button", { text: __ertr("\u041E\u0442\u043C\u0435\u043D\u0430") }).addEventListener("click", () => this.close());
+    const ok = row.createEl("button", { text: __ertr("\u0413\u043E\u0442\u043E\u0432\u043E"), cls: "mod-cta" });
+    ok.addEventListener("click", go);
+    window.setTimeout(() => {
+      inp.focus();
+      inp.select();
+    }, 30);
+  }
+  onClose() {
+    this.contentEl.empty();
+  }
+};
+var ErMoveBookPicker = class extends import_obsidian.FuzzySuggestModal {
+  constructor(app, items, onPick) {
+    super(app);
+    this.items = items;
+    this.onPick = onPick;
+    this.setPlaceholder(__ertr("\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0432 \u043F\u0430\u043F\u043A\u0443\u2026"));
+  }
+  getItems() {
+    return this.items;
+  }
+  getItemText(it) {
+    return it.label;
+  }
+  onChooseItem(it) {
+    this.onPick(it);
   }
 };
 var LibraryModal = class extends import_obsidian.Modal {
@@ -69918,11 +74474,48 @@ var LibraryModal = class extends import_obsidian.Modal {
     };
     mkSz("\u2212", -28, __ertr("\u041C\u0435\u043D\u044C\u0448\u0435 \u043E\u0431\u043B\u043E\u0436\u043A\u0438"));
     mkSz("+", 28, __ertr("\u0411\u043E\u043B\u044C\u0448\u0435 \u043E\u0431\u043B\u043E\u0436\u043A\u0438"));
+    contentEl.toggleClass("er-lib-compact", !!this.plugin.settings.libCompact);
+    const viewBtn = hdr.createDiv("er-lib-viewbtn");
+    viewBtn.setAttribute("role", "button");
+    viewBtn.setAttribute("tabindex", "0");
+    viewBtn.setAttribute("aria-label", __ertr("\u0421\u043E\u0440\u0442\u0438\u0440\u043E\u0432\u043A\u0430 \u0438 \u043F\u0430\u043F\u043A\u0438"));
+    (0, import_obsidian.setIcon)(viewBtn, "arrow-up-down");
+    const openView = (e) => {
+      const st = this.plugin.settings;
+      const m = new import_obsidian.Menu();
+      const sorts = [["recent", "\u041D\u0435\u0434\u0430\u0432\u043D\u043E \u043E\u0442\u043A\u0440\u044B\u0442\u044B\u0435"], ["title", "\u041F\u043E \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044E"], ["added", "\u041D\u0435\u0434\u0430\u0432\u043D\u043E \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u043D\u044B\u0435"], ["progress", "\u041F\u043E \u043F\u0440\u043E\u0433\u0440\u0435\u0441\u0441\u0443"]];
+      for (const [id, label] of sorts) {
+        m.addItem((it) => it.setTitle(__ertr(label)).setChecked((st.libSort || "recent") === id).onClick(async () => {
+          st.libSort = id;
+          await this.plugin._saveLocalData();
+          this._refresh();
+        }));
+      }
+      m.addSeparator();
+      m.addItem((it) => it.setTitle(__ertr("\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430\u2026")).setIcon("folder-plus").onClick(() => this._newFolder(this._openFolderRel())));
+      m.addItem((it) => it.setTitle(__ertr("\u041A\u043E\u043C\u043F\u0430\u043A\u0442\u043D\u0430\u044F \u0448\u0430\u043F\u043A\u0430")).setChecked(!!st.libCompact).onClick(async () => {
+        st.libCompact = !st.libCompact;
+        await this.plugin._saveLocalData();
+        this._refresh();
+      }));
+      if (e instanceof MouseEvent) m.showAtMouseEvent(e);
+      else {
+        const r = viewBtn.getBoundingClientRect();
+        m.showAtPosition({ x: r.left, y: r.bottom + 4 });
+      }
+    };
+    viewBtn.addEventListener("click", openView);
+    viewBtn.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        openView(e);
+      }
+    });
     await this.plugin.refreshProgress();
     const folder = erPath(this.plugin.settings.booksFolder);
     const prefix = folder ? folder + "/" : "";
     const files = this.app.vault.getFiles().filter(
-      (f) => (f.extension === "epub" || f.extension === "pdf" || f.extension === "fb2") && (prefix === "" || f.path.startsWith(prefix))
+      (f) => (f.extension === "epub" || f.extension === "pdf" || f.extension === "fb2" || f.extension === "fbz") && (prefix === "" || f.path.startsWith(prefix))
     );
     if (!files.length) {
       const e = contentEl.createDiv("er-lib-empty");
@@ -69944,13 +74537,21 @@ var LibraryModal = class extends import_obsidian.Modal {
       });
       return;
     }
+    const sortMode = this.plugin.settings.libSort || "recent";
+    const lastOf = (f) => (this.plugin.getProgress(f.path) || {}).lastRead || 0;
+    const pctOf = (f) => (this.plugin.getProgress(f.path) || {}).percent || 0;
+    const byTitle = (a, b) => erBookTitle(a).localeCompare(erBookTitle(b), "ru", { numeric: true });
     files.sort((a, b) => {
-      let _a3, _b, _c, _d;
-      const pa = (_b = (_a3 = this.plugin.getProgress(a.path)) == null ? void 0 : _a3.lastRead) != null ? _b : 0;
-      const pb = (_d = (_c = this.plugin.getProgress(b.path)) == null ? void 0 : _c.lastRead) != null ? _d : 0;
       const qa = this.plugin.isBookPinned(a.path) ? 1 : 0, qb = this.plugin.isBookPinned(b.path) ? 1 : 0;
       if (qa !== qb) return qb - qa;
-      return pb !== pa ? pb - pa : a.basename.localeCompare(b.basename, "ru");
+      if (sortMode === "title") return byTitle(a, b);
+      if (sortMode === "added") return (b.stat && b.stat.ctime || 0) - (a.stat && a.stat.ctime || 0) || byTitle(a, b);
+      if (sortMode === "progress") {
+        const ra = pctOf(a) >= 98 ? 1 : pctOf(a) > 0 ? 2 : 0, rb = pctOf(b) >= 98 ? 1 : pctOf(b) > 0 ? 2 : 0;
+        if (ra !== rb) return rb - ra;
+        return pctOf(b) - pctOf(a) || lastOf(b) - lastOf(a) || byTitle(a, b);
+      }
+      return lastOf(b) - lastOf(a) || a.basename.localeCompare(b.basename, "ru");
     });
     if (!folder && files.length > 20 && !this.plugin.settings.libFolderHintDismissed) {
       const hint = contentEl.createDiv("er-lib-hint");
@@ -69986,11 +74587,13 @@ var LibraryModal = class extends import_obsidian.Modal {
     const getProg = (p) => this.plugin.getProgress(p);
     const getTags = (p) => bookTagsOf(this.plugin.settings, p);
     let active = this.plugin.settings.libCategory || "all";
-    let chips = buildLibChips(files, folder, getProg, getTags, active);
+    const libFolders = erLibFolders(this.app, folder);
+    let chips = buildLibChips(files, folder, getProg, getTags, active, libFolders);
     if (!chips.some((c) => c.id === active)) {
       active = "all";
-      chips = buildLibChips(files, folder, getProg, getTags, active);
+      chips = buildLibChips(files, folder, getProg, getTags, active, libFolders);
     }
+    this._activeChip = () => active;
     const render = (q) => {
       if (this._thumbIO) {
         this._thumbIO.disconnect();
@@ -70008,15 +74611,32 @@ var LibraryModal = class extends import_obsidian.Modal {
       [120, 350, 650].forEach((t2) => window.setTimeout(() => this._sizeCovers(), t2));
     };
     const drawChips = () => {
-      chips = buildLibChips(files, folder, getProg, getTags, active);
+      chips = buildLibChips(files, folder, getProg, getTags, active, libFolders);
       chipsRow.empty();
-      if (chips.length <= 1) {
-        chipsRow.addClass("er-hidden");
-        return;
-      }
       chipsRow.removeClass("er-hidden");
       chips.forEach((c) => {
         const el = chipsRow.createDiv("er-lib-chip");
+        if (c.id.startsWith("folder:")) {
+          const rel = c.id.slice(7);
+          el.addClass("er-lib-chip-folder");
+          el.addEventListener("dragover", (e) => {
+            if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("text/x-er-book")) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            el.addClass("er-lib-chip-drop");
+          });
+          el.addEventListener("dragleave", () => el.removeClass("er-lib-chip-drop"));
+          el.addEventListener("drop", (e) => {
+            el.removeClass("er-lib-chip-drop");
+            const path5 = e.dataTransfer && e.dataTransfer.getData("text/x-er-book");
+            if (!path5) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const f = this.app.vault.getAbstractFileByPath(path5);
+            if (f instanceof import_obsidian.TFile) this._moveBook(f, rel);
+          });
+          if (rel) el.addEventListener("contextmenu", (e) => this._folderMenu(e, rel));
+        }
         if (c.sub) el.addClass("er-lib-chip-sub");
         el.createSpan({ text: c.label });
         el.createSpan({ cls: "er-lib-chip-n", text: String(c.count) });
@@ -70027,7 +74647,7 @@ var LibraryModal = class extends import_obsidian.Modal {
           active = c.id;
           this.plugin.settings.libCategory = c.id;
           await this.plugin._saveLocalData();
-          drawChips();
+          withAdd();
           render(input.value);
         };
         el.addEventListener("click", pick);
@@ -70039,7 +74659,26 @@ var LibraryModal = class extends import_obsidian.Modal {
         });
       });
     };
-    drawChips();
+    const drawAll = drawChips;
+    const withAdd = () => {
+      drawAll();
+      const add = chipsRow.createDiv("er-lib-chip er-lib-chip-add");
+      add.setAttribute("role", "button");
+      add.setAttribute("tabindex", "0");
+      add.setAttribute("aria-label", __ertr("\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430"));
+      svgIcon(add, "plus");
+      add.createSpan({ text: __ertr("\u041F\u0430\u043F\u043A\u0430") });
+      const go = () => this._newFolder(this._openFolderRel());
+      add.addEventListener("click", go);
+      add.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          go();
+        }
+      });
+    };
+    withAdd();
+    this._redrawChips = withAdd;
     input.addEventListener("input", () => render(input.value));
     render("");
     this._coverResizeObs = new ResizeObserver(() => this._sizeCovers());
@@ -70052,7 +74691,7 @@ var LibraryModal = class extends import_obsidian.Modal {
     const doc = docOf(this.contentEl);
     const inp = doc.createElement("input");
     inp.type = "file";
-    inp.accept = ".pdf,.epub,.fb2,application/pdf,application/epub+zip";
+    inp.accept = ".pdf,.epub,.fb2,.fbz,.zip,application/pdf,application/epub+zip";
     inp.multiple = true;
     inp.addClass("er-hidden");
     inp.addEventListener("change", async () => {
@@ -70118,7 +74757,7 @@ var LibraryModal = class extends import_obsidian.Modal {
   _targetDir() {
     const set = erPath(this.plugin.settings.booksFolder || "");
     if (set) return set;
-    const exts = ["pdf", "epub", "fb2"];
+    const exts = ["pdf", "epub", "fb2", "fbz"];
     const counts = /* @__PURE__ */ new Map();
     for (const f of this.app.vault.getFiles()) {
       if (!exts.includes(f.extension)) continue;
@@ -70147,7 +74786,7 @@ var LibraryModal = class extends import_obsidian.Modal {
   // Import a list of picked/dropped File objects: keep only supported formats,
   // write each into the books folder as a real vault file, then refresh the grid.
   async _importBooks(fileList) {
-    const exts = ["pdf", "epub", "fb2"];
+    const exts = ["pdf", "epub", "fb2", "fbz", "zip"];
     const all = fileList || [];
     const extOf = (f) => {
       const raw = f && f.name || (f && f.path ? String(f.path).split(/[\\/]/).pop() : "");
@@ -70174,7 +74813,7 @@ var LibraryModal = class extends import_obsidian.Modal {
         size: f && f.size,
         seenAs: extOf(f)
       })));
-      new import_obsidian.Notice(__ertr("\u041D\u0435 \u043F\u043E\u0434\u043E\u0448\u043B\u0438 ({0}): {1}. \u041F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442\u0441\u044F PDF, EPUB \u0438 FB2.", rejected.length, detail), 1e4);
+      new import_obsidian.Notice(__ertr("\u041D\u0435 \u043F\u043E\u0434\u043E\u0448\u043B\u0438 ({0}): {1}. \u041F\u043E\u0434\u0434\u0435\u0440\u0436\u0438\u0432\u0430\u044E\u0442\u0441\u044F PDF, EPUB, FB2 \u0438 FB2 \u0432 ZIP.", rejected.length, detail), 1e4);
     }
     if (!picked.length) {
       if (!rejected.length) new import_obsidian.Notice(__ertr("\u0424\u0430\u0439\u043B\u044B \u043D\u0435 \u0432\u044B\u0431\u0440\u0430\u043D\u044B"));
@@ -70189,8 +74828,14 @@ var LibraryModal = class extends import_obsidian.Modal {
     const errors = [];
     for (const f of picked) {
       try {
-        const buf = await f.arrayBuffer();
-        await this.app.vault.createBinary(this._freeBookPath(dir, f.name), buf);
+        let buf = await f.arrayBuffer();
+        let name = f.name;
+        if (extOf(f) === "zip") {
+          buf = await erFb2Bytes(buf);
+          name = String(name).trim().replace(/\.zip$/i, "");
+          if (!/\.fb2$/i.test(name)) name += ".fb2";
+        }
+        await this.app.vault.createBinary(this._freeBookPath(dir, name), buf);
         ok++;
       } catch (err) {
         console.warn("Book Reader: could not import", f && f.name, err);
@@ -70202,6 +74847,132 @@ var LibraryModal = class extends import_obsidian.Modal {
     if (ok) this._refresh();
   }
   // Rebuild the library in place after books were added, without a modal flash.
+  // The folder chip that is open now, relative to the books folder ("" = none).
+  _openFolderRel() {
+    const a = this._activeChip ? this._activeChip() : "";
+    return a && a.startsWith("folder:") ? a.slice(7) : "";
+  }
+  // Folders live inside the books folder. Without one, ask for it first: a
+  // folder made in the vault root would make the library list every folder.
+  _ensureBooksFolder(then) {
+    if (erPath(this.plugin.settings.booksFolder || "")) {
+      then();
+      return;
+    }
+    new import_obsidian.Notice(__ertr("\u0421\u043D\u0430\u0447\u0430\u043B\u0430 \u0432\u044B\u0431\u0435\u0440\u0438\u0442\u0435 \u043F\u0430\u043F\u043A\u0443 \u0441 \u043A\u043D\u0438\u0433\u0430\u043C\u0438 \u2014 \u043D\u043E\u0432\u044B\u0435 \u043F\u0430\u043F\u043A\u0438 \u043F\u043E\u044F\u0432\u044F\u0442\u0441\u044F \u0432 \u043D\u0435\u0439"));
+    new ErFolderPicker(this.app, async (fld) => {
+      this.plugin.settings.booksFolder = fld.path;
+      await this.plugin.saveAll();
+      then();
+    }).open();
+  }
+  _newFolder(parentRel) {
+    this._ensureBooksFolder(() => new ErNamePrompt(this.app, parentRel ? __ertr("\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430 \u0432 \xAB{0}\xBB", parentRel) : __ertr("\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430"), "", async (name) => {
+      const base = erPath(this.plugin.settings.booksFolder);
+      const rel = [parentRel, name].filter(Boolean).join("/");
+      const path5 = erPath(`${base}/${rel}`);
+      if (this.app.vault.getAbstractFileByPath(path5)) {
+        new import_obsidian.Notice(__ertr("\u0422\u0430\u043A\u0430\u044F \u043F\u0430\u043F\u043A\u0430 \u0443\u0436\u0435 \u0435\u0441\u0442\u044C"));
+        return;
+      }
+      try {
+        await this.app.vault.createFolder(path5);
+      } catch (e) {
+        console.error("Book Reader: could not create folder", e);
+        new import_obsidian.Notice(__ertr("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0441\u043E\u0437\u0434\u0430\u0442\u044C \u043F\u0430\u043F\u043A\u0443"));
+        return;
+      }
+      this.plugin.settings.libCategory = "folder:" + rel;
+      await this.plugin._saveLocalData();
+      this._refresh();
+    }).open());
+  }
+  // Move a book into a folder of the library (relative to the books folder).
+  // Through Obsidian's own rename: links to the book follow, and the plugin's
+  // rename handler carries its place, highlights, note link and cover along.
+  async _moveBook(file, relDir) {
+    const base = erPath(this.plugin.settings.booksFolder || "");
+    const dir = erPath([base, relDir].filter(Boolean).join("/"));
+    const cur = file.parent && file.parent.path !== "/" ? file.parent.path : "";
+    if (dir === cur) return;
+    const dest = erPath(dir ? `${dir}/${file.name}` : file.name);
+    if (this.app.vault.getAbstractFileByPath(dest)) {
+      new import_obsidian.Notice(__ertr("\u0412 \u043F\u0430\u043F\u043A\u0435 \xAB{0}\xBB \u0443\u0436\u0435 \u0435\u0441\u0442\u044C \xAB{1}\xBB", relDir || __ertr("\u0411\u0435\u0437 \u043F\u0430\u043F\u043A\u0438"), file.name));
+      return;
+    }
+    try {
+      if (dir && !this.app.vault.getAbstractFileByPath(dir)) await this.app.vault.createFolder(dir);
+      await this.app.fileManager.renameFile(file, dest);
+      new import_obsidian.Notice(__ertr("\xAB{0}\xBB \u043F\u0435\u0440\u0435\u043C\u0435\u0449\u0435\u043D\u0430 \u0432 \xAB{1}\xBB", erBookTitle(file), relDir || __ertr("\u0411\u0435\u0437 \u043F\u0430\u043F\u043A\u0438")));
+    } catch (e) {
+      console.error("Book Reader: could not move book", e);
+      new import_obsidian.Notice(__ertr("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u043A\u043D\u0438\u0433\u0443"));
+    }
+    window.setTimeout(() => this._refresh(), 250);
+  }
+  _moveBookPicker(file) {
+    this._ensureBooksFolder(() => {
+      const base = erPath(this.plugin.settings.booksFolder);
+      const here = bookRelFolder(file.path, base);
+      const items = [{ label: "\u{1F4C1} " + __ertr("\u0411\u0435\u0437 \u043F\u0430\u043F\u043A\u0438"), rel: "" }].concat(erLibFolders(this.app, base).sort((a, b) => a.localeCompare(b, "ru")).map((rel) => ({ label: "\u{1F4C1} " + rel, rel }))).filter((it) => it.rel !== here || !file.path.startsWith(base + "/"));
+      items.push({ label: "\uFF0B " + __ertr("\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430\u2026"), rel: null });
+      new ErMoveBookPicker(this.app, items, (it) => {
+        if (it.rel !== null) {
+          this._moveBook(file, it.rel);
+          return;
+        }
+        new ErNamePrompt(this.app, __ertr("\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430"), "", (name) => this._moveBook(file, name)).open();
+      }).open();
+    });
+  }
+  _folderMenu(e, rel) {
+    e.preventDefault();
+    e.stopPropagation();
+    const base = erPath(this.plugin.settings.booksFolder || "");
+    const fld = this.app.vault.getAbstractFileByPath(erPath(base ? `${base}/${rel}` : rel));
+    if (!(fld instanceof import_obsidian.TFolder)) return;
+    const menu = new import_obsidian.Menu();
+    if (base) menu.addItem((it) => it.setTitle(__ertr("\u041D\u043E\u0432\u0430\u044F \u043F\u0430\u043F\u043A\u0430 \u0432\u043D\u0443\u0442\u0440\u0438\u2026")).setIcon("folder-plus").onClick(() => this._newFolder(rel)));
+    menu.addItem((it) => it.setTitle(__ertr("\u041F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C\u2026")).setIcon("pencil").onClick(() => new ErNamePrompt(this.app, __ertr("\u041F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u043F\u0430\u043F\u043A\u0443"), fld.name, async (name) => {
+      const np = erPath((fld.parent && fld.parent.path !== "/" ? fld.parent.path + "/" : "") + name);
+      if (np === fld.path) return;
+      if (this.app.vault.getAbstractFileByPath(np)) {
+        new import_obsidian.Notice(__ertr("\u0422\u0430\u043A\u0430\u044F \u043F\u0430\u043F\u043A\u0430 \u0443\u0436\u0435 \u0435\u0441\u0442\u044C"));
+        return;
+      }
+      try {
+        await this.app.fileManager.renameFile(fld, np);
+      } catch (err) {
+        console.error("Book Reader: could not rename folder", err);
+        new import_obsidian.Notice(__ertr("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0435\u0440\u0435\u0438\u043C\u0435\u043D\u043E\u0432\u0430\u0442\u044C \u043F\u0430\u043F\u043A\u0443"));
+        return;
+      }
+      const newRel = base ? np.slice(base.length + 1) : np;
+      const cat = this.plugin.settings.libCategory || "";
+      if (cat === "folder:" + rel || cat.startsWith("folder:" + rel + "/")) this.plugin.settings.libCategory = "folder:" + newRel + cat.slice(7 + rel.length);
+      await this.plugin._saveLocalData();
+      window.setTimeout(() => this._refresh(), 250);
+    }).open()));
+    menu.addItem((it) => it.setTitle(__ertr("\u0423\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0430\u043F\u043A\u0443")).setIcon("trash").onClick(async () => {
+      const hasFiles = (f) => f.children.some((c) => c instanceof import_obsidian.TFile || c instanceof import_obsidian.TFolder && hasFiles(c));
+      if (hasFiles(fld)) {
+        new import_obsidian.Notice(__ertr("\u0412 \u043F\u0430\u043F\u043A\u0435 \u0435\u0441\u0442\u044C \u0444\u0430\u0439\u043B\u044B \u2014 \u0441\u043D\u0430\u0447\u0430\u043B\u0430 \u043F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u0435 \u043A\u043D\u0438\u0433\u0438"));
+        return;
+      }
+      try {
+        await this.app.vault.delete(fld, true);
+      } catch (err) {
+        console.error("Book Reader: could not delete folder", err);
+        new import_obsidian.Notice(__ertr("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u0443\u0434\u0430\u043B\u0438\u0442\u044C \u043F\u0430\u043F\u043A\u0443"));
+        return;
+      }
+      const cat = this.plugin.settings.libCategory || "";
+      if (cat === "folder:" + rel || cat.startsWith("folder:" + rel + "/")) this.plugin.settings.libCategory = "all";
+      await this.plugin._saveLocalData();
+      this._refresh();
+    }));
+    menu.showAtMouseEvent(e);
+  }
   _refresh() {
     if (this._thumbIO) {
       this._thumbIO.disconnect();
@@ -70286,7 +75057,7 @@ var LibraryModal = class extends import_obsidian.Modal {
     info2.createDiv("er-lib-book-title").setText(erBookTitle(file));
     const meta = info2.createDiv("er-lib-book-meta");
     if (prog == null ? void 0 : prog.lastRead) {
-      meta.setText(`${pct}% \xB7 ${new Date(prog.lastRead).toLocaleDateString("ru-RU", { day: "numeric", month: "short" })}`);
+      meta.setText(`${pct}% \xB7 ${new Date(prog.lastRead).toLocaleDateString(erLocale(), { day: "numeric", month: "short" })}`);
     } else {
       meta.setText(__ertr("\u041D\u0435 \u0447\u0438\u0442\u0430\u043B\u0430\u0441\u044C"));
     }
@@ -70299,6 +75070,10 @@ var LibraryModal = class extends import_obsidian.Modal {
         await this.plugin.setBookPinned(file.path, !pinned);
         this._refresh();
       }));
+      menu.addItem((it) => it.setTitle(__ertr("\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u043E\u0431\u043B\u043E\u0436\u043A\u0443\u2026")).setIcon("image").onClick(() => {
+        new ErCoverModal(this.app, this.plugin, file, () => this._refresh()).open();
+      }));
+      menu.addItem((it) => it.setTitle(__ertr("\u041F\u0435\u0440\u0435\u043C\u0435\u0441\u0442\u0438\u0442\u044C \u0432 \u043F\u0430\u043F\u043A\u0443\u2026")).setIcon("folder-input").onClick(() => this._moveBookPicker(file)));
       menu.addSeparator();
       addBookFileMenu(this.app, menu, file);
       menu.addSeparator();
@@ -70308,6 +75083,16 @@ var LibraryModal = class extends import_obsidian.Modal {
       menu.showAtMouseEvent(e);
     };
     card.addEventListener("contextmenu", bookMenu);
+    if (!import_obsidian.Platform.isMobile) {
+      card.draggable = true;
+      card.addEventListener("dragstart", (e) => {
+        if (!e.dataTransfer) return;
+        e.dataTransfer.setData("text/x-er-book", file.path);
+        e.dataTransfer.effectAllowed = "move";
+        this.contentEl.addClass("er-lib-moving");
+      });
+      card.addEventListener("dragend", () => this.contentEl.removeClass("er-lib-moving"));
+    }
     const moreBtn = cover.createDiv("er-lib-morebtn");
     moreBtn.setAttribute("aria-label", __ertr("\u0414\u0435\u0439\u0441\u0442\u0432\u0438\u044F \u0441 \u043A\u043D\u0438\u0433\u043E\u0439"));
     svgIcon(moreBtn, "more");
@@ -70333,7 +75118,7 @@ var LibraryModal = class extends import_obsidian.Modal {
         return;
       }
       try {
-        const url = file.extension === "pdf" ? await this.makePdfThumb(file) : file.extension === "fb2" ? await this.makeFb2Thumb(file) : await this.makeEpubThumb(file);
+        const url = file.extension === "pdf" ? await this.makePdfThumb(file) : file.extension === "fb2" || file.extension === "fbz" ? await this.makeFb2Thumb(file) : await this.makeEpubThumb(file);
         if (!url) return;
         this.plugin.thumbCache[file.path] = url;
         this._thumbDirty = true;
@@ -70359,24 +75144,7 @@ var LibraryModal = class extends import_obsidian.Modal {
   // [[wiki link]]. Anything that does not resolve simply falls through to the
   // cover embedded in the book — the point is to override it, never to break it.
   coverFromBookNote(file) {
-    var _a3, _b, _c, _d;
-    try {
-      const name = bookNoteLinkFor(this.plugin, file);
-      if (!name) return null;
-      const note = resolveBookNote(this.app, name);
-      if (!note) return null;
-      const fm = (_a3 = this.app.metadataCache.getFileCache(note)) == null ? void 0 : _a3.frontmatter;
-      if (!fm) return null;
-      const raw = (_d = (_c = (_b = fm.cover) != null ? _b : fm.\u043E\u0431\u043B\u043E\u0436\u043A\u0430) != null ? _c : fm.Cover) != null ? _d : fm.\u041E\u0431\u043B\u043E\u0436\u043A\u0430;
-      const val = String(Array.isArray(raw) ? raw[0] : raw != null ? raw : "").trim();
-      if (!val) return null;
-      if (/^https?:\/\//i.test(val)) return val;
-      const inner = (val.match(/^!?\[\[([^\]|#]+)/) || [])[1] || val;
-      const img = this.app.metadataCache.getFirstLinkpathDest(inner.trim(), note.path) || this.app.vault.getAbstractFileByPath(erPath(inner.trim()));
-      return img instanceof import_obsidian.TFile ? this.app.vault.getResourcePath(img) : null;
-    } catch (e) {
-      return null;
-    }
+    return erBookNoteCover(this.app, this.plugin, file) || erChosenCover(this.app, this.plugin, file);
   }
   showImg(coverEl, ph, src) {
     if (!src) return;
@@ -70419,9 +75187,7 @@ var LibraryModal = class extends import_obsidian.Modal {
   // data URL — no rendering needed. Falls back to the first image in the file
   // when the description declares no coverpage.
   async makeFb2Thumb(file) {
-    const buf = await this.app.vault.readBinary(file);
-    const bytes = new Uint8Array(buf);
-    if (bytes[0] === 80 && bytes[1] === 75) throw new Error("fb2 is zipped");
+    const buf = await erFb2Bytes(await this.app.vault.readBinary(file));
     const doc = erParseFb2(decodeFb2(buf));
     const cp = doc.getElementsByTagName("coverpage")[0];
     const img = cp && cp.getElementsByTagName("image")[0];
@@ -70484,6 +75250,73 @@ var LibraryModal = class extends import_obsidian.Modal {
     this.contentEl.empty();
   }
 };
+var TOC_VIEW_TYPE = "elton-reader-toc";
+var TocSideView = class extends import_obsidian.ItemView {
+  constructor(leaf, plugin) {
+    super(leaf);
+    this.plugin = plugin;
+    this.reader = null;
+    this._render = null;
+  }
+  getViewType() {
+    return TOC_VIEW_TYPE;
+  }
+  getDisplayText() {
+    return __ertr("\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435 \u043A\u043D\u0438\u0433\u0438");
+  }
+  getIcon() {
+    return "list";
+  }
+  async onOpen() {
+    this.contentEl.addClass("er-toc-side");
+    this.registerEvent(this.app.workspace.on("active-leaf-change", () => this.refresh()));
+    this.refresh(true);
+  }
+  _pick() {
+    const act = this.app.workspace.getActiveViewOfType(ReaderView);
+    if (act && act.file) return act;
+    const open = this.plugin._readers().filter((r) => r.file && r.pager);
+    if (this.reader && open.includes(this.reader)) return this.reader;
+    return open[0] || null;
+  }
+  refresh(force) {
+    const r = this._pick();
+    const box = this.contentEl;
+    if (!r) {
+      this.reader = null;
+      this._render = null;
+      this._html = null;
+      box.empty();
+      box.createDiv("er-toc-empty").setText(__ertr("\u041E\u0442\u043A\u0440\u043E\u0439\u0442\u0435 \u043A\u043D\u0438\u0433\u0443 \u2014 \u0437\u0434\u0435\u0441\u044C \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \u0435\u0451 \u0441\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435."));
+      return;
+    }
+    if (force || r !== this.reader || this._html !== r.bookHtml || !this._render) {
+      this.reader = r;
+      this._html = r.bookHtml;
+      this._render = buildTocPanelFor(r, box, {
+        docked: true,
+        close: () => {
+        },
+        jump: (b) => {
+          const v = this.reader;
+          if (!v) return;
+          if (typeof v._jumpToBlock === "function") v._jumpToBlock(b);
+          else if (typeof v.jumpToBlockWhenReady === "function") v.jumpToBlockWhenReady(b);
+        }
+      });
+      const t = box.querySelector(".er-pan-title");
+      if (t) t.setText(r.file ? erBookTitle(r.file) : __ertr("\u0421\u043E\u0434\u0435\u0440\u0436\u0430\u043D\u0438\u0435"));
+    } else if (this._render) this._render();
+  }
+  onReaderMoved(r) {
+    if (r !== this.reader) return;
+    window.cancelAnimationFrame(this._raf);
+    this._raf = window.requestAnimationFrame(() => this.refresh());
+  }
+  async onClose() {
+    this.contentEl.empty();
+  }
+};
 var LIB_VIEW_TYPE = "elton-library";
 var LibraryView = class extends import_obsidian.ItemView {
   constructor(leaf, plugin) {
@@ -70537,7 +75370,7 @@ var ReaderModal = class extends import_obsidian.Modal {
     super(app);
     this.plugin = plugin;
     this.file = file;
-    this.ext = file.extension === "epub" ? "epub" : file.extension === "fb2" ? "fb2" : file.extension === "md" ? "md" : "pdf";
+    this.ext = file.extension === "epub" ? "epub" : file.extension === "fb2" || file.extension === "fbz" ? "fb2" : file.extension === "md" ? "md" : "pdf";
     this.pager = new Paginator();
     this.pager.app = app;
     this.pager.onSpreadChange = (cur, tot) => {
@@ -70588,7 +75421,7 @@ var ReaderModal = class extends import_obsidian.Modal {
     await this._loadBook();
     this._sessionSec = 0;
     this._running = false;
-    this._goalNotified = this.plugin.getTodaySeconds() >= this.plugin.getGoalSeconds();
+    this._goalNotified = this.plugin.goalReached();
     updateGoalBar(this);
     updateTimerBtn(this);
     this._lastW = this.areaEl.clientWidth;
@@ -70823,11 +75656,12 @@ var ReaderModal = class extends import_obsidian.Modal {
   async _repaginate() {
     if (!this.bookHtml || !this.areaEl || !this.areaEl.clientWidth) return;
     const savedBlock = this.pager.currentBlockIndex();
+    const savedAnchor = erAnchorFor(savedBlock);
     const savedPct = this.pager.currentPct;
     this.areaEl.addClass("er-booting");
     erShowVeil(this);
     const [, total] = await this.pager.build(this.areaEl, this.bookHtml, this.plugin.settings, 0);
-    const target = typeof savedBlock === "number" && savedBlock >= 0 ? this.pager.spreadForBlock(savedBlock) : Math.round(savedPct * Math.max(0, total - 1));
+    const target = savedAnchor ? this.pager.spreadForBlock(savedAnchor.block, savedAnchor.off) : typeof savedBlock === "number" && savedBlock >= 0 ? this.pager.spreadForBlock(savedBlock) : Math.round(savedPct * Math.max(0, total - 1));
     this._renderFlowHighlights();
     const [cur, tot] = this.pager.jumpTo(target);
     erRevealWhenSettled(this);
@@ -70876,8 +75710,14 @@ var ReaderModal = class extends import_obsidian.Modal {
       }, 3e3);
       const keep = erPdfEarlyDone(this, this.file);
       await this.pager.build(this.areaEl, this.bookHtml, this.plugin.settings, 0);
-      const hasBlock = keep != null || saved && typeof saved.block === "number" && saved.block >= 0;
-      const target = keep != null ? this.pager.spreadForBlock(keep) : hasBlock ? this.pager.spreadForBlock(saved.block) : Math.round(pct * Math.max(0, this.pager.total - 1));
+      let hasBlock = keep != null || saved && typeof saved.block === "number" && saved.block >= 0;
+      let target;
+      if (keep != null) target = this.pager.spreadForBlock(keep);
+      else if (hasBlock) {
+        const at = erSavedSpread(this.pager, saved, this.file && this.file.path);
+        target = at.spread;
+        hasBlock = at.block != null && !(saved.off > 0);
+      } else target = Math.round(pct * Math.max(0, this.pager.total - 1));
       this._renderFlowHighlights();
       const [cur, tot] = this.pager.jumpTo(target);
       this._updateUI(cur, tot);
@@ -71002,13 +75842,17 @@ var ReaderModal = class extends import_obsidian.Modal {
     total = total != null ? total : this.pager.total;
     const pct = total > 0 ? Math.round((cur + 1) / total * 100) : 0;
     this.pbarFill.style.width = `${pct}%`;
-    const bookPage = currentBookPage(this);
-    this.locEl.setText(bookPage ? __ertr("\u0441\u0442\u0440. {0}", bookPage) + ` \xB7 ${cur + 1} / ${total}` : `${cur + 1} / ${total}`);
+    const bp = erCurrentPage(this);
+    const pageTxt = !bp ? "" : bp.total ? __ertr("\u0441\u0442\u0440. {0} \u0438\u0437 {1}", bp.page, bp.total) : __ertr("\u0441\u0442\u0440. {0}", bp.page);
+    this.locEl.setText(pageTxt ? pageTxt + ` \xB7 ${cur + 1} / ${total}` : `${cur + 1} / ${total}`);
+    erTrackPages(this);
     this.pctEl.setText(`${pct}%`);
     if (this.topLocEl) this.topLocEl.setText(`${cur + 1} / ${total} \xB7 ${pct}%`);
     erPaintTimeLeft(this);
     if (this.fsLocEl) this.fsLocEl.setText(`${cur + 1} / ${total} \xB7 ${pct}%`);
     renderVisibleFigures(this);
+    window.setTimeout(() => erPdfLayoutHint(this), 700);
+    this.plugin._tocSideMoved(this);
   }
   _buildSettPanel() {
     const p = this.settPan;
@@ -71129,7 +75973,13 @@ var ReaderModal = class extends import_obsidian.Modal {
         if (!this.bookHtml) return;
         this._closePanel();
         if (typeof snap.block === "number" && snap.block >= 0) {
-          this._jumpToBlock(snap.block);
+          const at = erSavedSpread(this.pager, snap, this.file && this.file.path);
+          if (at.block != null && !(snap.off > 0)) this._jumpToBlock(snap.block);
+          else {
+            const [cur, tot] = this.pager.jumpTo(at.spread);
+            this._updateUI(cur, tot);
+            if (this.file) this.plugin.saveProgress(this.file.path, cur, tot, this.pager.currentBlockIndex());
+          }
         } else {
           const frac = typeof snap.pct === "number" ? snap.pct : (snap.percent || 0) / 100;
           const [cur, tot] = this.pager.jumpTo(Math.round(frac * Math.max(0, this.pager.total - 1)));
@@ -71193,7 +76043,7 @@ var ReaderModal = class extends import_obsidian.Modal {
     this._selTimer = window.setTimeout(() => this._onSelectionCheck(), 80);
   }
   _onSelectionCheck() {
-    if (this._editHlId) return;
+    if (this._editHlId || this._reshape) return;
     const sel = selOf(this.areaEl);
     if (!sel || sel.isCollapsed || sel.rangeCount === 0) {
       this._carry = null;
@@ -71248,7 +76098,7 @@ var ReaderModal = class extends import_obsidian.Modal {
       (_b = selOf(this.areaEl)) == null ? void 0 : _b.removeAllRanges();
       if (this.panelOpen === "highlights") this._buildHlPanel();
       if (this.plugin.settings.quotesToBookNote === true && made.length) {
-        for (const hl of erMergeHlGroups(made)) sendQuoteToBookNote(this, hl);
+        for (const hl of erMergeHlGroups(made)) sendQuoteToBookNote(this, hl, true);
       }
       erSendToColorNotes(this, made);
     }
@@ -71257,7 +76107,7 @@ var ReaderModal = class extends import_obsidian.Modal {
   // Same as in the desktop reader: needed so a comment can create the highlight
   // it hangs on. Returns the new id.
   _createHighlight(sel, colorId) {
-    if (!sel || !this.file) return null;
+    if (!sel || !this.file || typeof sel !== "object" || !String(sel.text || "").trim() || typeof sel.block !== "number") return null;
     const id = "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const hl = { id, color: colorId, text: sel.text, block: sel.block, occ: sel.occ, pre: sel.pre, post: sel.post, created: Date.now() };
     if (sel.group) hl.group = sel.group;
@@ -71310,6 +76160,7 @@ var ReaderModal = class extends import_obsidian.Modal {
     }
     const sel = !this._editHlId && selOf(this.areaEl);
     pop.toggleClass("er-hl-can-carry", !!(sel && sel.rangeCount && erSelectionAtPageEnd(this, sel.getRangeAt(0))));
+    if (pop.hasClass("er-hl-can-carry")) erCarryHint(this);
     pop.classList.add("er-hl-popup-on");
     positionHlPopup(this, rect, 230, 46);
   }
@@ -71819,11 +76670,35 @@ var SettingsTab = class extends import_obsidian.PluginSettingTab {
       this._redraw();
     }));
     if (s.timerEnabled !== false) {
-      new import_obsidian.Setting(c).setName(__ertr("\u0426\u0435\u043B\u044C \u043D\u0430 \u0434\u0435\u043D\u044C, \u043C\u0438\u043D\u0443\u0442")).addSlider((sl) => sl.setLimits(5, 120, 5).setValue(s.dailyGoalMin || 15).setDynamicTooltip().onChange(async (v) => {
-        s.dailyGoalMin = v;
+      new import_obsidian.Setting(c).setName(__ertr("\u0426\u0435\u043B\u044C \u0441\u0447\u0438\u0442\u0430\u0442\u044C")).setDesc(__ertr("\u041C\u0438\u043D\u0443\u0442\u044B \u2014 \u043F\u043E \u0442\u0430\u0439\u043C\u0435\u0440\u0443 \u25B6. \u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u2014 \u0441\u0430\u043C\u0438, \u043F\u043E \u043C\u0435\u0440\u0435 \u0447\u0442\u0435\u043D\u0438\u044F (\u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430 \u2248 1800 \u0437\u043D\u0430\u043A\u043E\u0432, \u0443 PDF \u2014 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0435).")).addDropdown((d) => d.addOption("min", __ertr("\u0412 \u043C\u0438\u043D\u0443\u0442\u0430\u0445")).addOption("pages", __ertr("\u0412 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0430\u0445")).setValue(s.goalUnit === "pages" ? "pages" : "min").onChange(async (v) => {
+        s.goalUnit = v;
         await this.plugin.saveAll();
+        this._redraw();
+        for (const r of this.plugin._readers()) {
+          updateTimerBtn(r);
+          updateGoalBar(r);
+        }
       }));
+      if (s.goalUnit === "pages") {
+        new import_obsidian.Setting(c).setName(__ertr("\u0426\u0435\u043B\u044C \u043D\u0430 \u0434\u0435\u043D\u044C, \u0441\u0442\u0440\u0430\u043D\u0438\u0446")).addSlider((sl) => sl.setLimits(5, 200, 5).setValue(s.dailyGoalPages || 20).setDynamicTooltip().onChange(async (v) => {
+          s.dailyGoalPages = v;
+          await this.plugin.saveAll();
+        }));
+      } else {
+        new import_obsidian.Setting(c).setName(__ertr("\u0426\u0435\u043B\u044C \u043D\u0430 \u0434\u0435\u043D\u044C, \u043C\u0438\u043D\u0443\u0442")).addSlider((sl) => sl.setLimits(5, 120, 5).setValue(s.dailyGoalMin || 15).setDynamicTooltip().onChange(async (v) => {
+          s.dailyGoalMin = v;
+          await this.plugin.saveAll();
+        }));
+      }
     }
+    new import_obsidian.Setting(c).setName(__ertr("\u0421\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u043A\u0430\u043A \u0432 \u0431\u0443\u043C\u0430\u0436\u043D\u043E\u0439 \u043A\u043D\u0438\u0433\u0435")).setDesc(__ertr("EPUB \u0438 FB2: \u0432\u043D\u0438\u0437\u0443 \xAB\u0441\u0442\u0440. 145 \u0438\u0437 700\xBB (\u22481800 \u0437\u043D\u0430\u043A\u043E\u0432 \u043D\u0430 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u0443) \u0438 \u043D\u043E\u043C\u0435\u0440 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B \u0432 \u0446\u0438\u0442\u0430\u0442\u0430\u0445. \u0423 PDF \u2014 \u0432\u0441\u0435\u0433\u0434\u0430 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u0435 \u0441\u0442\u0440\u0430\u043D\u0438\u0446\u044B.")).addToggle((t) => t.setValue(s.virtualPages !== false).onChange(async (v) => {
+      s.virtualPages = v;
+      await this.plugin.saveAll();
+      for (const r of this.plugin._readers()) {
+        if (typeof r.updateUI === "function") r.updateUI();
+        else if (typeof r._updateUI === "function") r._updateUI();
+      }
+    }));
     this._hint(c, __ertr("\u0428\u0440\u0438\u0444\u0442, \u0440\u0430\u0437\u043C\u0435\u0440 \u0438 \u0442\u0435\u043C\u0430 \u043C\u0435\u043D\u044F\u044E\u0442\u0441\u044F \u043F\u0440\u044F\u043C\u043E \u0432 \u043A\u043D\u0438\u0433\u0435: \u043A\u043D\u043E\u043F\u043A\u0430 \u2699 \u0432\u0432\u0435\u0440\u0445\u0443."));
     const m = this._more(c);
     new import_obsidian.Setting(m).setName(__ertr("\u0428\u0438\u0440\u0438\u043D\u0430 \u0441\u0442\u0440\u043E\u043A\u0438")).setDesc(__ertr("\u0421\u043A\u043E\u043B\u044C\u043A\u043E \u0437\u043D\u0430\u043A\u043E\u0432 \u0432 \u0441\u0442\u0440\u043E\u043A\u0435 \u043D\u0430 \u0448\u0438\u0440\u043E\u043A\u043E\u043C \u044D\u043A\u0440\u0430\u043D\u0435.")).addDropdown((d) => d.addOption("0", __ertr("\u0412\u043E \u0432\u0441\u044E \u0448\u0438\u0440\u0438\u043D\u0443")).addOption("60", "60").addOption("70", "70").addOption("80", "80").addOption("90", "90").setValue(String(s.maxLineCh || 0)).onChange(async (v) => {
@@ -72033,8 +76908,8 @@ var SettingsTab = class extends import_obsidian.PluginSettingTab {
         }
       }
     }));
-    const tpl = new import_obsidian.Setting(m).setName(__ertr("\u0424\u043E\u0440\u043C\u0430\u0442 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u044B")).setDesc(__ertr("\u041F\u043E\u043B\u044F: {text}, {book}, {page}, {link}, {comment}. \u041F\u0443\u0441\u0442\u043E \u2014 \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E.")).addTextArea((t) => {
-      t.setPlaceholder(QUOTE_TEMPLATE_DEFAULT).setValue(s.quoteTemplate || "").onChange(async (v) => {
+    const tpl = new import_obsidian.Setting(m).setName(__ertr("\u0424\u043E\u0440\u043C\u0430\u0442 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u044B")).setDesc(__ertr("\u0414\u043B\u044F \xAB\u0421\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u0442\u044C \u043A\u0430\u043A \u0446\u0438\u0442\u0430\u0442\u0443\xBB \u0438 \u043D\u043E\u0432\u044B\u0445 \u0437\u0430\u043C\u0435\u0442\u043E\u043A \u0438\u0437 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F. \u041F\u043E\u043B\u044F: {text}, {book}, {page}, {chapter}, {link}, {comment}, {color}, {date}, {before}, {after}. \u041F\u0443\u0441\u0442\u043E \u2014 \u043F\u043E \u0443\u043C\u043E\u043B\u0447\u0430\u043D\u0438\u044E.")).addTextArea((t) => {
+      t.setPlaceholder(__ertr(QUOTE_TEMPLATE_DEFAULT)).setValue(s.quoteTemplate || "").onChange(async (v) => {
         s.quoteTemplate = v;
         await this.plugin.saveAll();
       });
@@ -72042,6 +76917,19 @@ var SettingsTab = class extends import_obsidian.PluginSettingTab {
       t.inputEl.addClass("er-tpl-input");
     });
     tpl.settingEl.addClass("er-set-stacked");
+    const tplNote = new import_obsidian.Setting(m).setName(__ertr("\u0424\u043E\u0440\u043C\u0430\u0442 \u0446\u0438\u0442\u0430\u0442\u044B \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438")).setDesc(__ertr("\u041A\u0430\u043A \u0446\u0438\u0442\u0430\u0442\u0430 \u0437\u0430\u043F\u0438\u0441\u044B\u0432\u0430\u0435\u0442\u0441\u044F \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u0446\u0432\u0435\u0442\u043E\u0432. \u0422\u0435 \u0436\u0435 \u043F\u043E\u043B\u044F. \u041F\u0443\u0441\u0442\u043E \u2014 \u0432\u0441\u0442\u0440\u043E\u0435\u043D\u043D\u044B\u0439 \u0432\u0438\u0434: \xAB> \u0442\u0435\u043A\u0441\u0442 *(\u0441\u0442\u0440. N)* \u21AA \u0441\u0441\u044B\u043B\u043A\u0430\xBB. \u0427\u0442\u043E\u0431\u044B \u043D\u043E\u0432\u044B\u0439 \u0446\u0432\u0435\u0442 \u0438 \u043A\u043E\u043C\u043C\u0435\u043D\u0442\u0430\u0440\u0438\u0439 \u043E\u0431\u043D\u043E\u0432\u043B\u044F\u043B\u0438 \u0446\u0438\u0442\u0430\u0442\u0443 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435, \u043D\u0430\u0447\u0438\u043D\u0430\u0439\u0442\u0435 \u0444\u043E\u0440\u043C\u0430\u0442 \u0441 \xAB>\xBB.")).addTextArea((t) => {
+      t.setPlaceholder("> {text}{page}{link}").setValue(s.bookNoteQuoteTemplate || "").onChange(async (v) => {
+        s.bookNoteQuoteTemplate = v;
+        await this.plugin.saveAll();
+      });
+      t.inputEl.rows = 3;
+      t.inputEl.addClass("er-tpl-input");
+    });
+    tplNote.settingEl.addClass("er-set-stacked");
+    new import_obsidian.Setting(m).setName(__ertr("\u041A\u043E\u043D\u0442\u0435\u043A\u0441\u0442 \u0432\u043E\u043A\u0440\u0443\u0433 \u0446\u0438\u0442\u0430\u0442\u044B")).setDesc(__ertr("\u041F\u0440\u0435\u0434\u043B\u043E\u0436\u0435\u043D\u0438\u0435 \u0434\u043E \u0438 \u043F\u043E\u0441\u043B\u0435 \u0446\u0438\u0442\u0430\u0442\u044B \u2014 \u043A\u0443\u0440\u0441\u0438\u0432\u043E\u043C \u0432\u043E\u043A\u0440\u0443\u0433 \u043D\u0435\u0451, \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438 \u0438 \u0432 \u0441\u043A\u043E\u043F\u0438\u0440\u043E\u0432\u0430\u043D\u043D\u043E\u0439 \u0446\u0438\u0442\u0430\u0442\u0435. \u0412 \u0441\u0432\u043E\u0451\u043C \u0444\u043E\u0440\u043C\u0430\u0442\u0435 \u2014 \u043F\u043E\u043B\u044F {before} \u0438 {after}.")).addToggle((t) => t.setValue(s.quoteContext === true).onChange(async (v) => {
+      s.quoteContext = v;
+      await this.plugin.saveAll();
+    }));
     new import_obsidian.Setting(m).setName(__ertr("\u0421\u0441\u044B\u043B\u043A\u0430 \u043D\u0430 \u043C\u0435\u0441\u0442\u043E \u0432 \u043A\u043D\u0438\u0433\u0435 \u043F\u043E\u0434 \u0446\u0438\u0442\u0430\u0442\u043E\u0439")).setDesc(__ertr("\u041E\u0442\u043A\u0440\u044B\u0432\u0430\u0435\u0442 \u043A\u043D\u0438\u0433\u0443 \u043D\u0430 \u0430\u0431\u0437\u0430\u0446\u0435 \u0446\u0438\u0442\u0430\u0442\u044B.")).addToggle((t) => t.setValue(s.quoteBacklinks !== false).onChange(async (v) => {
       s.quoteBacklinks = v;
       await this.plugin.saveAll();
@@ -72052,6 +76940,18 @@ var SettingsTab = class extends import_obsidian.PluginSettingTab {
     }));
     new import_obsidian.Setting(m).setName(__ertr("\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A \u0433\u043B\u0430\u0432\u044B \u043D\u0430\u0434 \u0446\u0438\u0442\u0430\u0442\u0430\u043C\u0438")).setDesc(__ertr("\u041F\u0440\u0438 \u044D\u043A\u0441\u043F\u043E\u0440\u0442\u0435 \u0446\u0438\u0442\u0430\u0442\u044B \u0433\u0440\u0443\u043F\u043F\u0438\u0440\u0443\u044E\u0442\u0441\u044F \u043F\u043E \u0433\u043B\u0430\u0432\u0430\u043C.")).addToggle((t) => t.setValue(s.quoteChapterHeadings !== false).onChange(async (v) => {
       s.quoteChapterHeadings = v;
+      await this.plugin.saveAll();
+    }));
+    new import_obsidian.Setting(m).setName(__ertr("\u0412\u0438\u0434 \u043D\u0430\u0437\u0432\u0430\u043D\u0438\u044F \u0433\u043B\u0430\u0432\u044B")).setDesc(__ertr("\u0416\u0438\u0440\u043D\u044B\u043C, \u043A\u0430\u043A \u0440\u0430\u043D\u044C\u0448\u0435, \u0438\u043B\u0438 \u043D\u0430\u0441\u0442\u043E\u044F\u0449\u0438\u043C \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u043E\u043C \u2014 \u0442\u043E\u0433\u0434\u0430 \u0433\u043B\u0430\u0432\u044B \u0432\u0438\u0434\u043D\u044B \u0432 \xAB\u0421\u0442\u0440\u0443\u043A\u0442\u0443\u0440\u0435\xBB \u0438 \u043D\u0430 \u043D\u0438\u0445 \u043C\u043E\u0436\u043D\u043E \u0441\u043E\u0441\u043B\u0430\u0442\u044C\u0441\u044F.")).addDropdown((d) => d.addOption("bold", __ertr("\u0416\u0438\u0440\u043D\u044B\u043C")).addOption("h2", __ertr("\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A ##")).addOption("h3", __ertr("\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A ###")).addOption("h4", __ertr("\u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A ####")).setValue(s.quoteChapterStyle || "bold").onChange(async (v) => {
+      s.quoteChapterStyle = v;
+      await this.plugin.saveAll();
+    }));
+    new import_obsidian.Setting(m).setName(__ertr("\u041F\u043E\u0434\u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043A\u0438 \u043F\u043E \u0446\u0432\u0435\u0442\u0430\u043C")).setDesc(__ertr("\u0412\u043D\u0443\u0442\u0440\u0438 \u0433\u043B\u0430\u0432\u044B \u0446\u0438\u0442\u0430\u0442\u044B \u0440\u0430\u0441\u043A\u043B\u0430\u0434\u044B\u0432\u0430\u044E\u0442\u0441\u044F \u043F\u043E \u0446\u0432\u0435\u0442\u0443 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u044F: \xAB\u0416\u0451\u043B\u0442\u044B\u0439\xBB, \xAB\u0417\u0435\u043B\u0451\u043D\u044B\u0439\xBB\u2026")).addToggle((t) => t.setValue(s.quoteColorHeadings === true).onChange(async (v) => {
+      s.quoteColorHeadings = v;
+      await this.plugin.saveAll();
+    }));
+    new import_obsidian.Setting(m).setName(__ertr("\u041F\u043E\u0441\u043B\u0435 \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u0438\u044F \u0446\u0438\u0442\u0430\u0442 \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0443 \u043A\u043D\u0438\u0433\u0438")).setDesc(__ertr("\u041A\u043E\u0433\u0434\u0430 \u0446\u0438\u0442\u0430\u0442\u044B \u0434\u043E\u0431\u0430\u0432\u043B\u0435\u043D\u044B \u0432\u0440\u0443\u0447\u043D\u0443\u044E. \u0415\u0441\u043B\u0438 \u0437\u0430\u043C\u0435\u0442\u043A\u0430 \u0443\u0436\u0435 \u043E\u0442\u043A\u0440\u044B\u0442\u0430 \u0438\u043B\u0438 \u0446\u0438\u0442\u0430\u0442\u044B \u0438\u0434\u0443\u0442 \u0442\u0443\u0434\u0430 \u0441\u0430\u043C\u0438 \u2014 \u043D\u0435 \u0441\u043F\u0440\u0430\u0448\u0438\u0432\u0430\u0435\u0442.")).addDropdown((d) => d.addOption("ask", __ertr("\u0421\u043F\u0440\u043E\u0441\u0438\u0442\u044C, \u043E\u0442\u043A\u0440\u044B\u0442\u044C \u043B\u0438")).addOption("open", __ertr("\u0421\u0440\u0430\u0437\u0443 \u043E\u0442\u043A\u0440\u044B\u0442\u044C")).addOption("nothing", __ertr("\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u0434\u0435\u043B\u0430\u0442\u044C")).setValue(s.afterQuotesAdded || "ask").onChange(async (v) => {
+      s.afterQuotesAdded = v;
       await this.plugin.saveAll();
     }));
     new import_obsidian.Setting(m).setName(__ertr("\u0421\u043E\u0445\u0440\u0430\u043D\u044F\u0442\u044C \u0446\u0432\u0435\u0442 \u0432\u044B\u0434\u0435\u043B\u0435\u043D\u0438\u0439 \u043F\u0440\u0438 \u044D\u043A\u0441\u043F\u043E\u0440\u0442\u0435")).setDesc(__ertr("\u0426\u0438\u0442\u0430\u0442\u0430 \u0432 \u0446\u0432\u0435\u0442\u043D\u043E\u043C <mark>.")).addToggle((t) => t.setValue(s.exportColors !== false).onChange(async (v) => {
@@ -72231,8 +77131,8 @@ var SettingsTab = class extends import_obsidian.PluginSettingTab {
         });
       });
       sys.settingEl.addClass("er-set-stacked");
-      new import_obsidian.Setting(m).setName(__ertr("\u041E\u0442\u0432\u0435\u0447\u0430\u0442\u044C \u043D\u0430 \u044F\u0437\u044B\u043A\u0435")).addText((t) => t.setPlaceholder("\u0440\u0443\u0441\u0441\u043A\u043E\u043C").setValue(s.aiInto || "\u0440\u0443\u0441\u0441\u043A\u043E\u043C").onChange(async (v) => {
-        s.aiInto = v.trim() || "\u0440\u0443\u0441\u0441\u043A\u043E\u043C";
+      new import_obsidian.Setting(m).setName(__ertr("\u041E\u0442\u0432\u0435\u0447\u0430\u0442\u044C \u043D\u0430 \u044F\u0437\u044B\u043A\u0435")).addText((t) => t.setPlaceholder({ ru: "\u0440\u0443\u0441\u0441\u043A\u043E\u043C", en: "English", zh: "\u4E2D\u6587" }[s.language] || "\u0440\u0443\u0441\u0441\u043A\u043E\u043C").setValue(s.aiInto || "\u0440\u0443\u0441\u0441\u043A\u043E\u043C").onChange(async (v) => {
+        s.aiInto = v.trim() || ({ ru: "\u0440\u0443\u0441\u0441\u043A\u043E\u043C", en: "English", zh: "\u4E2D\u6587" }[s.language] || "\u0440\u0443\u0441\u0441\u043A\u043E\u043C");
         await this.plugin.saveAll();
       }));
     }
@@ -72331,6 +77231,9 @@ var SettingsTab = class extends import_obsidian.PluginSettingTab {
     new import_obsidian.Setting(c).setName(__ertr("\u041F\u043E\u0436\u0435\u043B\u0430\u043D\u0438\u044F \u0438 \u043E\u0448\u0438\u0431\u043A\u0438")).setDesc(__ertr("\u041D\u0430\u043F\u0438\u0448\u0438\u0442\u0435 \u0432 \u0442\u0435\u043B\u0435\u0433\u0440\u0430\u043C-\u0431\u043E\u0442 @book_in_obsidian_bot.")).addButton((b) => b.setCta().setButtonText(__ertr("\u041D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u0432 \u0431\u043E\u0442\u0430")).onClick(() => {
       window.open("https://t.me/book_in_obsidian_bot", "_blank");
     }));
+    new import_obsidian.Setting(c).setName(__ertr("\u041F\u043E\u0447\u0442\u0430")).setDesc(__ertr("\u0415\u0441\u043B\u0438 \u0442\u0435\u043B\u0435\u0433\u0440\u0430\u043C\u0430 \u043D\u0435\u0442: ceo@eltonlabs.org")).addButton((b) => b.setButtonText(__ertr("\u041D\u0430\u043F\u0438\u0441\u0430\u0442\u044C \u043F\u0438\u0441\u044C\u043C\u043E")).onClick(() => {
+      window.open("mailto:ceo@eltonlabs.org?subject=Book%20Reader", "_blank");
+    }));
     new import_obsidian.Setting(c).setName(__ertr("\u0418\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F \u043F\u043E \u043F\u043B\u0430\u0433\u0438\u043D\u0443")).setDesc(__ertr("\u041A\u0430\u043A \u0432\u0441\u0451 \u0443\u0441\u0442\u0440\u043E\u0435\u043D\u043E \u0438 \u0447\u0442\u043E \u0434\u0435\u043B\u0430\u0435\u0442 \u043A\u0430\u0436\u0434\u0430\u044F \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430.")).addButton((b) => b.setButtonText(__ertr("\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0438\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044E")).onClick(() => new OnboardingModal(this.app, this.plugin).open()));
     new import_obsidian.Setting(c).setName(__ertr("\u0427\u0442\u043E \u043D\u043E\u0432\u043E\u0433\u043E")).addButton((b) => b.setButtonText(__ertr("\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C")).onClick(() => {
       new WhatsNewModal(this.app, this.plugin, WHATS_NEW.slice(0, 4)).open();
@@ -72344,6 +77247,7 @@ var main_default = EltonReader;
 /*! Bundled license information:
 
 jszip/dist/jszip.js:
+jszip/dist/jszip.min.js:
   (*!
   
   JSZip v3.10.1 - A JavaScript class for generating and reading zip files
