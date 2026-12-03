@@ -297,6 +297,22 @@ Object.assign(__erEN, {
   "компьютер": "computer",
   "планшет": "tablet",
   "телефон": "phone",
+  "Голос": "Voice",
+  "Озвучка": "Read aloud",
+  "Выкл": "Off",
+  "Вкл": "On",
+  "Движок": "Engine",
+  "Piper (офлайн)": "Piper (offline)",
+  "Системный": "System",
+  "Офлайн на устройстве; продолжает читать при выключенном экране.": "Offline on this device; keeps reading with the screen off.",
+  "Системный голос: на Android останавливается при блокировке экрана.": "System voice: Android pauses it when the screen locks.",
+  "Облачный голос Elton AI (нужен ключ и интернет).": "Elton AI cloud voice (needs a key and internet).",
+  "Голос скачан на этом устройстве.": "Voice is downloaded on this device.",
+  "Ещё не скачан (~{0} МБ при первом запуске).": "Not downloaded yet (~{0} MB on first use).",
+  "Авто — по языку текста": "Auto — by text language",
+  "Включите озвучку, чтобы настроить движок, голос и скорость — кнопка 🔊 появится на панели читалки.": "Turn reading aloud on to choose the engine, voice and speed — the 🔊 button will appear in the reader bar.",
+  "Голос, встроенный в систему: бесплатно и без интернета. На Android останавливается при выключении экрана.": "The voice built into the system: free and offline. On Android it pauses when the screen turns off.",
+  "Нейросетевой голос Piper прямо на устройстве: бесплатно, офлайн после скачивания (~{0} МБ) и работает при выключенном экране.": "Piper, a neural voice on this device: free, offline after a one-time download (~{0} MB), and works with the screen off.",
 });
 // 3.1.0
 Object.assign(__erEN, {
@@ -1440,9 +1456,11 @@ const ER_TTS_TONE = "An audiobook narrator reading a book aloud to one listener.
   "Calm, warm and expressive, like a real person who understands the text: natural phrasing, " +
   "rising and falling intonation that follows the meaning, short pauses at commas, longer ones " +
   "between sentences and paragraphs. Keep the same single narrator voice for the whole text — never switch voice, gender or accent for characters or dialogue. Never flat, never rushed.";
-const ER_TTS_AHEAD = 3;
+const ER_TTS_AHEAD = 4;
 const ER_TTS_FIRST = 140;
 const ER_TTS_MAX = 500;
+const ER_TTS_PIPER_MAX = 650;
+const ER_TTS_SYS_MAX = 220;
 // Requests in flight at once, hedges included: more trips the proxy's credit check.
 const ER_TTS_INFLIGHT = 4;
 const ER_TTS_RATES = [1, 1.25, 1.5, 1.75, 2];
@@ -1646,6 +1664,8 @@ function erPiperVoice(s) {
 // One worker for the whole app; it holds the loaded voice. Closed after a few
 // idle minutes so a phone gets its memory back.
 let erPiperW = null, erPiperSeq = 0, erPiperIdleT = 0;
+let erTtsActiveCount = 0;
+const erPiperReadySet = new Set();
 const erPiperWait = new Map();
 let erPiperOnProgress = null;
 function erPiperWorker() {
@@ -1681,8 +1701,8 @@ function erPiperCall(msg) {
 }
 function erPiperIdle() {
   window.clearTimeout(erPiperIdleT);
-  if (erPiperWait.size) return;
-  erPiperIdleT = window.setTimeout(() => { if (!erPiperWait.size) erPiperQuit(); }, 3 * 60e3);
+  if (erPiperWait.size || erTtsActiveCount > 0) return;
+  erPiperIdleT = window.setTimeout(() => { if (!erPiperWait.size && erTtsActiveCount === 0) erPiperQuit(); }, 3 * 60e3);
 }
 function erPiperQuit() {
   window.clearTimeout(erPiperIdleT);
@@ -1691,7 +1711,9 @@ function erPiperQuit() {
 }
 // `allow`: the reader agreed to the download (only then may files be fetched).
 async function erPiperSynth(settings, text, allow) {
-  const r = await erPiperCall({ op: "speak", voice: erPiperVoice(settings), text, allow: allow === true });
+  const voice = erPiperVoice(settings);
+  const r = await erPiperCall({ op: "speak", voice, text, allow: allow === true });
+  erPiperReadySet.add(voice);
   const wav = erPcmToWav(r.pcm, r.rate);
   return { url: URL.createObjectURL(new Blob([wav], { type: "audio/wav" })), pcm: new Int16Array(r.pcm), rate: r.rate };
 }
@@ -1707,7 +1729,11 @@ function erPiperProgress(onText) {
     onText(Math.min(99, Math.round((sum / (m.expect || ER_PIPER_MB * 1048576)) * 100)) + "%");
   };
 }
-const erPiperStatus = (voice) => erPiperCall({ op: "status", voice }).then((m) => !!m.ready, () => false);
+const erPiperStatus = (voice) => erPiperCall({ op: "status", voice }).then((m) => {
+  const ok = !!m.ready;
+  if (ok) erPiperReadySet.add(voice); else erPiperReadySet.delete(voice);
+  return ok;
+}, () => false);
 // Piper needs a download its first time on a device: the engine (onnxruntime-web
 // and espeak-ng, compiled to WebAssembly, from jsDelivr) and the voice (Hugging
 // Face). It never starts by itself — the reader is asked first, with what and
@@ -1737,6 +1763,7 @@ const ErPiperConsentModal = class extends Modal {
 };
 // Ready on this device → go on; otherwise ask, and go on only after a yes.
 async function erPiperAsk(app, voice, go) {
+  if (erPiperReadySet.has(voice)) { go(false); return; }
   if (await erPiperStatus(voice)) { go(false); return; }
   new ErPiperConsentModal(app, () => go(true)).open();
 }
@@ -2013,6 +2040,7 @@ function erTtsPaint(view) {
 function erTtsPause(view, on) {
   const t = view._tts;
   if (!t) return;
+  if (typeof t.setPaused === "function") { t.setPaused(on); return; }
   t.paused = on;
   if (on) {
     try { t.audio.pause(); } catch { /* nothing playing yet */ }
@@ -2232,15 +2260,59 @@ function erTtsShow(view, range, block) {
     }
   } catch { /* following along is a courtesy */ }
 }
+// 1-second silent PCM WAV (all-zero samples) looped at minimal non-zero volume
+// so Android WebView keeps audio focus and MediaSession alive across TTS chunk
+// transitions and Piper synthesis waits when the screen is locked.
+let erSilentLoopBlobUrl = null;
+function erSilentLoopUrl() {
+  if (!erSilentLoopBlobUrl) {
+    const wav = erPcmToWav(new ArrayBuffer(8000 * 2), 8000);
+    erSilentLoopBlobUrl = URL.createObjectURL(new Blob([wav], { type: "audio/wav" }));
+  }
+  return erSilentLoopBlobUrl;
+}
+function erTtsMediaSession(title, handlers) {
+  try {
+    const ms = navigator && navigator.mediaSession;
+    if (!ms) return;
+    if (!handlers) {
+      ms.playbackState = "none";
+      for (const act of ["play", "pause", "stop", "nexttrack", "previoustrack"]) {
+        try { ms.setActionHandler(act, null); } catch { /* unsupported */ }
+      }
+      return;
+    }
+    if (typeof MediaMetadata === "function") {
+      ms.metadata = new MediaMetadata({ title: title || "Book Reader", artist: "Book Reader" });
+    }
+    ms.playbackState = handlers.paused ? "paused" : "playing";
+    for (const [act, fn] of Object.entries(handlers.actions || {})) {
+      try { ms.setActionHandler(act, fn); } catch { /* unsupported */ }
+    }
+  } catch { /* MediaSession optional */ }
+}
 function erTtsStop(view, why) {
   const t = view._tts;
   if (!t) return;
   view._tts = null;
   t.stopped = true;
+  erTtsActiveCount = Math.max(0, erTtsActiveCount - 1);
   window.cancelAnimationFrame(t.raf);
+  window.clearTimeout(t.sysWatch);
+  window.clearTimeout(t.retryT);
+  if (t.onVis) {
+    try { document.removeEventListener("visibilitychange", t.onVis); } catch { /* ignore */ }
+  }
   if (t.sys) { try { window.speechSynthesis.cancel(); } catch { /* nothing speaking */ } }
-  if (t.engine === "piper") erPiperOnProgress = null;
+  if (t.engine === "piper") {
+    erPiperOnProgress = null;
+    erPiperIdle();
+  }
   try { t.audio.pause(); t.audio.removeAttribute("src"); t.audio.load(); } catch { /* already gone */ }
+  if (t.keepalive) {
+    try { t.keepalive.pause(); t.keepalive.removeAttribute("src"); t.keepalive.load(); } catch { /* already gone */ }
+  }
+  erTtsMediaSession(null, null);
   for (const it of t.items) if (it.res && it.res.url) URL.revokeObjectURL(it.res.url);
   erTtsHl(ER_TTS_HL, null);
   erTtsHl(ER_TTS_WORD, null);
@@ -2248,13 +2320,37 @@ function erTtsStop(view, why) {
   if (why) new Notice(why, 6e3);
 }
 // `allow`: for Piper, whether the reader agreed to download it (asked first).
-function erTtsToggle(view, grab, allow) {
+function erTtsToggle(view, grab, allow, preUnlocked) {
   if (view._tts) { erTtsStop(view); return; }
   const s = view.plugin.settings;
   const engine = erTtsEngine(s);
   if (engine === "piper" && allow === undefined) {
-    erPiperAsk(view.app, erPiperVoice(s), (yes) => erTtsToggle(view, grab, yes));
-    return;
+    const voice = erPiperVoice(s);
+    if (erPiperReadySet.has(voice)) {
+      allow = false;
+    } else {
+      // Unlock <audio> synchronously inside the tap gesture before awaiting
+      // the worker status check so Android WebView allows background playback.
+      const ua = new Audio();
+      ua.preservesPitch = true;
+      ua.src = ER_SILENT_WAV;
+      ua.play().catch(() => { /* unlock attempt */ });
+      const uk = new Audio();
+      uk.loop = true;
+      uk.volume = 0.01;
+      uk.src = erSilentLoopUrl();
+      uk.play().catch(() => { /* keepalive unlock */ });
+      erPiperStatus(voice).then((ready) => {
+        if (ready) {
+          erTtsToggle(view, grab, false, { audio: ua, keepalive: uk });
+        } else {
+          try { uk.pause(); uk.removeAttribute("src"); uk.load(); } catch { /* ignore */ }
+          try { ua.pause(); ua.removeAttribute("src"); ua.load(); } catch { /* ignore */ }
+          new ErPiperConsentModal(view.app, () => erTtsToggle(view, grab, true)).open();
+        }
+      });
+      return;
+    }
   }
   if (engine === "elton" && !erTtsKey(s)) {
     new Notice(__ertr("Для озвучки нужен ключ Elton AI: Настройки → Функции → «ИИ, голос и перевод»."), 8e3);
@@ -2262,15 +2358,28 @@ function erTtsToggle(view, grab, allow) {
   }
   if (!view.pager || !view.pager.flow || !view.file) return;
   const sys = engine === "system";
-  const audio = new Audio();
+  const audio = (preUnlocked && preUnlocked.audio) || new Audio();
   audio.preservesPitch = true;
-  // The system voice speaks by itself; the silent unlock is for <audio> only.
+  let keepalive = (preUnlocked && preUnlocked.keepalive) || null;
+  // The system voice speaks by itself; the silent unlock and looping keepalive
+  // are for <audio> engines (Piper / Elton) so Android keeps audio focus on lock.
   if (!sys) {
-    audio.src = ER_SILENT_WAV;
-    audio.play().catch(() => { /* unlock attempt only */ });
+    if (!preUnlocked) {
+      audio.src = ER_SILENT_WAV;
+      audio.play().catch(() => { /* unlock attempt only */ });
+      keepalive = new Audio();
+      keepalive.loop = true;
+      keepalive.volume = 0.01;
+      keepalive.src = erSilentLoopUrl();
+      keepalive.play().catch(() => { /* keepalive unlock */ });
+    }
   }
   const blocks = view.pager.flow.querySelectorAll("p,h1,h2,h3,h4");
-  const t = view._tts = { audio, items: [], playing: false, stopped: false, file: view.file, raf: 0, sys, engine, para: -1 };
+  erTtsActiveCount++;
+  const t = view._tts = {
+    audio, keepalive, items: [], playing: false, paused: false, stopped: false,
+    file: view.file, raf: 0, sysWatch: 0, retryT: 0, sys, engine, para: -1
+  };
   t.allow = allow === true;
   if (engine === "piper") {
     // The first time on this device (after the reader agreed) the voice is
@@ -2307,12 +2416,13 @@ function erTtsToggle(view, grab, allow) {
   // Chunks grow: a short first one so sound starts soon, a middle one that is
   // ready before the first has finished playing, then full-size ones.
   let chunkNo = 0;
+  const maxChunk = sys ? ER_TTS_SYS_MAX : engine === "piper" ? ER_TTS_PIPER_MAX : ER_TTS_MAX;
   // A chunk ends at the end of a paragraph or sentence once it is long enough,
   // at a clause when it is too long, and anywhere when it is far too long.
   const nextChunk = () => {
     const cur = [];
     let len = 0;
-    const limit = chunkNo === 0 ? ER_TTS_FIRST : chunkNo === 1 ? Math.round((ER_TTS_FIRST + ER_TTS_MAX) / 2) : ER_TTS_MAX;
+    const limit = chunkNo === 0 ? ER_TTS_FIRST : chunkNo === 1 ? Math.round((ER_TTS_FIRST + maxChunk) / 2) : maxChunk;
     for (;;) {
       if (!tokBuf.length && !pull()) break;
       const tk = tokBuf.shift();
@@ -2356,17 +2466,36 @@ function erTtsToggle(view, grab, allow) {
     try { r.setStart(a[0], a[1]); r.setEnd(b[0], b[1]); } catch { return null; }
     return r;
   });
+  // Persist reading progress for the given block even while screen is locked
+  // (when requestAnimationFrame is paused and erTtsShow is not running).
+  const saveBlockProgress = (blockIdx) => {
+    try {
+      if (grab || typeof blockIdx !== "number" || blockIdx < 0 || !view.pager || !view.file) return;
+      const spread = view.pager.spreadForBlock(blockIdx);
+      if (typeof spread === "number" && view.pager.total) {
+        view.plugin.saveProgress(view.file.path, spread, view.pager.total, blockIdx);
+      }
+    } catch { /* optional */ }
+  };
   // Light word i of the chunk (and its paragraph), and keep it on screen.
   const light = (it, i) => {
-    const r = it.ranges[i];
+    const r = it.ranges && it.ranges[i];
     erTtsHl(ER_TTS_WORD, r);
     const tk = it.toks[i];
-    if (!grab && tk.block !== t.para) {
+    if (!grab && tk && tk.block !== t.para) {
       t.para = tk.block;
       const el = blocks[t.para];
       if (el) { const pr = docOf(el).createRange(); pr.selectNodeContents(el); erTtsHl(ER_TTS_HL, pr); }
     }
-    if (r) erTtsShow(view, r, tk.block);
+    if (r && tk) erTtsShow(view, r, tk.block);
+  };
+  const syncWordNow = (it) => {
+    if (!it || !it.times || !it.times.length) return -1;
+    const now = audio.currentTime;
+    let i = 0;
+    while (i + 1 < it.times.length && it.times[i + 1] <= now) i++;
+    while (i > 0 && !/[\p{L}\p{N}]/u.test(it.toks[i].txt)) i--;
+    return i;
   };
   const track = (it) => {
     let shown = -1;
@@ -2386,12 +2515,88 @@ function erTtsToggle(view, grab, allow) {
     };
     t.raf = window.requestAnimationFrame(step);
   };
+  const pauseTts = () => {
+    if (t.stopped || t.paused) return;
+    t.paused = true;
+    t.playing = false;
+    window.cancelAnimationFrame(t.raf);
+    window.clearTimeout(t.sysWatch);
+    if (t.sys) {
+      try { window.speechSynthesis.pause(); } catch { /* ignore */ }
+    } else {
+      try { audio.pause(); } catch { /* ignore */ }
+      if (t.keepalive) { try { t.keepalive.pause(); } catch { /* ignore */ } }
+    }
+    updateMedia();
+    erTtsPaint(view);
+  };
+  const resumeTts = () => {
+    if (t.stopped || !t.paused) return;
+    t.paused = false;
+    t.playing = !!t.cur;
+    if (t.resume) {
+      const go = t.resume;
+      t.resume = null;
+      if (!t.sys && t.keepalive) t.keepalive.play().catch(() => { /* ignore */ });
+      updateMedia();
+      erTtsPaint(view);
+      go();
+      return;
+    }
+    if (t.sys) {
+      try {
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        else if (t.cur) speakSys(t.cur);
+      } catch { /* ignore */ }
+    } else if (t.cur) {
+      playAudioWithRetry(t.cur, 0);
+    }
+    updateMedia();
+    erTtsPaint(view);
+  };
+  t.setPaused = (on) => (on ? pauseTts() : resumeTts());
+  const skipNext = () => {
+    if (t.stopped) return;
+    t.paused = false;
+    window.cancelAnimationFrame(t.raf);
+    window.clearTimeout(t.sysWatch);
+    if (t.sys) { try { window.speechSynthesis.cancel(); } catch { /* ignore */ } }
+    else { try { audio.pause(); } catch { /* ignore */ } }
+    const done = t.items.shift();
+    if (done && done.res && done.res.url) URL.revokeObjectURL(done.res.url);
+    t.cur = null;
+    play();
+  };
+  const restartChunk = () => {
+    if (t.stopped || !t.cur) return;
+    if (t.sys) {
+      try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
+      speakSys(t.cur);
+    } else {
+      audio.currentTime = 0;
+      if (t.paused) resumeTts();
+    }
+  };
+  const updateMedia = () => {
+    erTtsMediaSession(erBookTitle(view.file), {
+      paused: t.paused,
+      actions: {
+        play: resumeTts,
+        pause: pauseTts,
+        stop: () => erTtsStop(view),
+        nexttrack: skipNext,
+        previoustrack: restartChunk
+      }
+    });
+  };
   // The system voice: it says where it is (word boundaries), no timing needed.
   const speakSys = (it) => {
+    window.clearTimeout(t.sysWatch);
     const u = new SpeechSynthesisUtterance(it.text);
     const v = erSysVoice(view.plugin, it.text);
     if (v) { u.voice = v; u.lang = v.lang; }
-    u.rate = Number(s.ttsRate) || 1;
+    const rate = Number(s.ttsRate) || 1;
+    u.rate = rate;
     // where each word starts in the chunk's text
     const starts = [];
     let pos = 0;
@@ -2401,28 +2606,86 @@ function erTtsToggle(view, grab, allow) {
       pos = (at < 0 ? pos : at) + tk.txt.length;
     }
     let shown = -1;
-    u.onstart = () => { if (!t.stopped && t.cur === it) light(it, 0); };
+    let lastActivity = Date.now();
+    // Watchdog for Chromium/Android speechSynthesis silent stall bug.
+    const maxSilentMs = Math.max(20000, Math.round((it.text.length / (8 * rate)) * 1000 * 2.2));
+    const armWatch = () => {
+      window.clearTimeout(t.sysWatch);
+      t.sysWatch = window.setTimeout(() => {
+        if (t.stopped || t.paused || t.cur !== it) return;
+        if (Date.now() - lastActivity >= maxSilentMs) {
+          try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
+          t.items.shift();
+          t.cur = null;
+          t.utter = null;
+          play();
+          return;
+        }
+        armWatch();
+      }, 6000);
+    };
+    u.onstart = () => {
+      lastActivity = Date.now();
+      if (!t.stopped && t.cur === it) light(it, 0);
+    };
     u.onboundary = (e) => {
+      lastActivity = Date.now();
       if (t.stopped || t.cur !== it || e.name === "sentence") return;
       let i = shown < 0 ? 0 : shown;
       while (i + 1 < starts.length && starts[i + 1] <= e.charIndex) i++;
       if (i !== shown) { shown = i; light(it, i); }
     };
     u.onend = () => {
+      window.clearTimeout(t.sysWatch);
       if (t.stopped || t.cur !== it) return;
+      const lastTk = it.toks[it.toks.length - 1];
+      if (lastTk) saveBlockProgress(lastTk.block);
       t.items.shift();
       t.cur = null;
       t.utter = null;
       play();
     };
     u.onerror = (e) => {
+      window.clearTimeout(t.sysWatch);
       if (t.stopped || t.cur !== it) return;
       if (e && (e.error === "interrupted" || e.error === "canceled")) return;
       erTtsStop(view, __ertr("Озвучка остановлена: {0}", (e && e.error) || "speechSynthesis"));
     };
     // Held here: a dropped utterance may never fire its end in Chromium.
     t.utter = u;
+    armWatch();
     window.speechSynthesis.speak(u);
+  };
+  const playAudioWithRetry = async (it, attempt = 0) => {
+    if (t.stopped || t.paused || t.cur !== it) return;
+    if (t.keepalive && t.keepalive.paused) t.keepalive.play().catch(() => { /* ignore */ });
+    try {
+      await audio.play();
+      if (t.stopped || t.cur !== it) return;
+      t.playing = true;
+      updateMedia();
+      erTtsPaint(view);
+      window.cancelAnimationFrame(t.raf);
+      track(it);
+    } catch (e) {
+      if (t.stopped || t.cur !== it) return;
+      const name = e && e.name;
+      if (attempt < 2 && (name === "AbortError" || name === "NotAllowedError")) {
+        window.clearTimeout(t.retryT);
+        t.retryT = window.setTimeout(() => playAudioWithRetry(it, attempt + 1), 400 * (attempt + 1));
+        return;
+      }
+      if (name === "NotAllowedError") {
+        // Focus temporarily lost (e.g. phone call / OS restriction): stay paused
+        // so lock-screen or headphone Play resumes right here instead of losing place.
+        t.paused = true;
+        t.playing = false;
+        updateMedia();
+        erTtsPaint(view);
+        return;
+      }
+      erTtsStop(view, __ertr("Озвучка остановлена: {0}", e && e.message ? e.message : String(e)));
+    }
   };
   const play = async () => {
     if (t.stopped || view._tts !== t) return;
@@ -2442,9 +2705,11 @@ function erTtsToggle(view, grab, allow) {
       t.cur = it;
       t.playing = true;
       t.played = true;
+      updateMedia();
       erTtsPaint(view);
       if (!erSysVoices().length) await erSysVoicesReady();
       if (t.stopped || t.cur !== it) return;
+      if (t.paused) { t.resume = () => { if (!t.stopped && t.cur === it) speakSys(it); }; return; }
       speakSys(it);
       return;
     }
@@ -2453,16 +2718,14 @@ function erTtsToggle(view, grab, allow) {
     t.cur = it;
     audio.src = res.url;
     audio.playbackRate = Number(s.ttsRate) || 1;
-    t.playing = true;
+    t.playing = !t.paused;
     t.played = true;
+    const firstTk = it.toks[0];
+    if (firstTk) saveBlockProgress(firstTk.block);
+    updateMedia();
     erTtsPaint(view);
     ahead();
-    const start = async () => {
-      try { await audio.play(); }
-      catch (e) { erTtsStop(view, __ertr("Озвучка остановлена: {0}", e && e.message ? e.message : String(e))); return; }
-      window.cancelAnimationFrame(t.raf);
-      track(it);
-    };
+    const start = () => playAudioWithRetry(it, 0);
     // Paused while this piece was being made: it waits, ready, for «play».
     if (t.paused) { t.resume = start; return; }
     await start();
@@ -2470,10 +2733,48 @@ function erTtsToggle(view, grab, allow) {
   audio.addEventListener("ended", () => {
     if (t.stopped || !t.cur || t.sys) return;
     const done = t.items.shift();
-    if (done && done.res && done.res.url) URL.revokeObjectURL(done.res.url);
+    if (done) {
+      const lastTk = done.toks && done.toks[done.toks.length - 1];
+      if (lastTk) saveBlockProgress(lastTk.block);
+      if (done.res && done.res.url) URL.revokeObjectURL(done.res.url);
+    }
     t.cur = null;
     play();
   });
+  audio.addEventListener("error", () => {
+    if (t.stopped || !t.cur || t.sys) return;
+    // Skip a single corrupted chunk instead of aborting the whole book.
+    const bad = t.items.shift();
+    if (bad && bad.res && bad.res.url) URL.revokeObjectURL(bad.res.url);
+    t.cur = null;
+    play();
+  });
+  // When returning from a locked screen, snap the visible page & highlight to
+  // the narrator's live position and nudge playback if the OS suspended it.
+  t.onVis = () => {
+    if (t.stopped || document.visibilityState !== "visible") return;
+    if (t.cur && !t.sys) {
+      const idx = syncWordNow(t.cur);
+      if (idx >= 0) light(t.cur, idx);
+      if (!t.paused) {
+        if (audio.ended) {
+          const done = t.items.shift();
+          if (done && done.res && done.res.url) URL.revokeObjectURL(done.res.url);
+          t.cur = null;
+          play();
+        } else if (audio.paused) {
+          playAudioWithRetry(t.cur, 0);
+        } else {
+          window.cancelAnimationFrame(t.raf);
+          track(t.cur);
+        }
+      }
+    } else if (t.cur && t.sys && !t.paused) {
+      if (!window.speechSynthesis.speaking && !window.speechSynthesis.pending) speakSys(t.cur);
+    }
+  };
+  try { document.addEventListener("visibilitychange", t.onVis); } catch { /* ignore */ }
+  updateMedia();
   erTtsPaint(view);
   play();
 }
@@ -9944,6 +10245,7 @@ const ReadSettingsModal = class extends Modal {
       ["text", __ertr("Текст")],
       ["page", __ertr("Страница")],
       ["reading", __ertr("Чтение")],
+      ["voice", __ertr("Голос")],
       ["book", __ertr("Книга")]
     ];
     const bar = c.createDiv("er-rs-tabs");
@@ -10128,6 +10430,116 @@ const ReadSettingsModal = class extends Modal {
         });
         b.createDiv("er-pan-hint").setText(__ertr("Точки сохраняются сами по ходу чтения; 💾 — те, что вы отметили сами."));
       }
+    }
+
+    // ── Голос: быстрые настройки озвучки прямо в читалке.
+    {
+      const pane = paneEl.voice;
+      const paintVoice = () => {
+        pane.empty();
+        const [a, b] = two(pane);
+        this._seg(
+          a,
+          __ertr("Озвучка"),
+          [["off", __ertr("Выкл")], ["on", __ertr("Вкл")]],
+          () => s.ttsEnabled === true ? "on" : "off",
+          async (val) => {
+            s.ttsEnabled = val === "on";
+            await v.plugin.saveAll();
+            paintVoice();
+          }
+        );
+        const engine = erTtsEngine(s);
+        if (s.ttsEnabled === true) {
+          const engines = [["piper", __ertr("Piper (офлайн)")]];
+          if (erSysOk()) engines.push(["system", __ertr("Системный")]);
+          engines.push(["elton", "Elton AI"]);
+          this._seg(
+            a,
+            __ertr("Движок"),
+            engines,
+            () => engine,
+            async (eng) => {
+              s.ttsEngine = eng;
+              await v.plugin.saveAll();
+              paintVoice();
+            },
+            engine === "piper"
+              ? __ertr("Офлайн на устройстве; продолжает читать при выключенном экране.")
+              : engine === "system"
+                ? __ertr("Системный голос: на Android останавливается при блокировке экрана.")
+                : __ertr("Облачный голос Elton AI (нужен ключ и интернет).")
+          );
+          const rates = [0.9, 1, 1.25, 1.5, 1.75, 2];
+          this._seg(
+            b,
+            __ertr("Скорость"),
+            rates.map((r) => [r, `${r}×`]),
+            () => rates.find((r) => Math.abs((Number(s.ttsRate) || 1) - r) < 0.01) || 1,
+            async (r) => {
+              s.ttsRate = r;
+              if (v._tts && v._tts.audio) v._tts.audio.playbackRate = r;
+              erTtsPaint(v);
+              await v.plugin.saveAll();
+            },
+            null,
+            true
+          );
+          b.createDiv("er-pan-sec").setText(__ertr("Голос"));
+          const sel = b.createEl("select", { cls: "dropdown er-rs-select" });
+          if (engine === "piper") {
+            for (const [id, name] of ER_PIPER_VOICES) {
+              const opt = sel.createEl("option", { value: id, text: name });
+              if (id === erPiperVoice(s)) opt.selected = true;
+            }
+            const statusHint = b.createDiv("er-pan-hint");
+            const updatePiperStatus = async () => {
+              statusHint.setText(__ertr("Проверяю…"));
+              const ready = await erPiperStatus(erPiperVoice(s));
+              statusHint.setText(ready
+                ? __ertr("Голос скачан на этом устройстве.")
+                : __ertr("Ещё не скачан (~{0} МБ при первом запуске).", ER_PIPER_MB));
+            };
+            sel.addEventListener("change", async () => {
+              s.ttsPiperVoice = sel.value;
+              await v.plugin.saveAll();
+              updatePiperStatus();
+            });
+            updatePiperStatus();
+          } else if (engine === "system") {
+            const fillSys = () => {
+              sel.empty();
+              const all = erSysVoices();
+              let saved = null;
+              try { saved = v.plugin.app.loadLocalStorage(ER_SYS_VOICE_KEY); } catch { /* none */ }
+              const lang = String(getLanguage() || "ru").slice(0, 2);
+              const sorted = all.slice().sort((x, y) => Number(String(y.lang).startsWith(lang)) - Number(String(x.lang).startsWith(lang)) || x.name.localeCompare(y.name));
+              sel.createEl("option", { value: "", text: __ertr("Авто — по языку текста") });
+              for (const sv of sorted) {
+                const opt = sel.createEl("option", { value: sv.voiceURI, text: `${sv.name} — ${sv.lang}` });
+                if (saved && sv.voiceURI === saved) opt.selected = true;
+              }
+            };
+            sel.addEventListener("change", () => {
+              try { v.plugin.app.saveLocalStorage(ER_SYS_VOICE_KEY, sel.value || null); } catch { /* none */ }
+            });
+            if (erSysVoices().length) fillSys(); else erSysVoicesReady().then(fillSys);
+          } else {
+            const curV = ER_TTS_VOICES.includes(s.ttsVoice) ? s.ttsVoice : ER_TTS_VOICES[0];
+            for (const ev of ER_TTS_VOICES) {
+              const opt = sel.createEl("option", { value: ev, text: ev });
+              if (ev === curV) opt.selected = true;
+            }
+            sel.addEventListener("change", async () => {
+              s.ttsVoice = sel.value;
+              await v.plugin.saveAll();
+            });
+          }
+        } else {
+          b.createDiv("er-pan-hint").setText(__ertr("Включите озвучку, чтобы настроить движок, голос и скорость — кнопка 🔊 появится на панели читалки."));
+        }
+      };
+      paintVoice();
     }
 
     // ── Книга: то, что относится только к открытой книге.
@@ -17207,8 +17619,8 @@ const SettingsTab = class extends PluginSettingTab {
       new Setting(c)
         .setName(__ertr("Чем озвучивать"))
         .setDesc(engine === "elton" ? __ertr("Облачный голос Elton AI: самый живой, нужен ключ и интернет, платно.")
-          : engine === "system" ? __ertr("Голос, встроенный в систему: бесплатно и без интернета.")
-          : __ertr("Нейросетевой голос Piper прямо на устройстве: бесплатно и без интернета после скачивания (около {0} МБ, один раз).", ER_PIPER_MB))
+          : engine === "system" ? __ertr("Голос, встроенный в систему: бесплатно и без интернета. На Android останавливается при выключении экрана.")
+          : __ertr("Нейросетевой голос Piper прямо на устройстве: бесплатно, офлайн после скачивания (~{0} МБ) и работает при выключенном экране.", ER_PIPER_MB))
         .addDropdown((d) => {
           d.addOption("elton", __ertr("Elton AI (облако)"));
           if (erSysOk()) d.addOption("system", __ertr("Системный голос"));
@@ -17283,7 +17695,9 @@ const SettingsTab = class extends PluginSettingTab {
         });
       }));
       row.addExtraButton((b) => b.setIcon("trash-2").setTooltip(__ertr("Удалить голос с этого устройства")).onClick(async () => {
-        try { await erPiperCall({ op: "forget", voice: erPiperVoice(s) }); } catch { /* not there */ }
+        const vId = erPiperVoice(s);
+        try { await erPiperCall({ op: "forget", voice: vId }); } catch { /* not there */ }
+        erPiperReadySet.delete(vId);
         erPiperQuit();
         paint();
       }));
