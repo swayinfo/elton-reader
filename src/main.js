@@ -9951,20 +9951,36 @@ function erAutoMatchBookNote(app, plugin, file) {
   const s = plugin.settings;
   if (!s.bookNoteLinks) s.bookNoteLinks = {};
   if (s.bookNoteLinks[file.path]) return true;
+  // Respect an existing explicit frontmatter binding (`book` / `annotation-target`)
+  // instead of guessing another note by ID/title and overriding it in settings.
+  if (bookNoteFromFrontmatter(plugin, file)) return true;
   const files = bookNoteFiles(app);
   if (!files.length) return false;
+  const fmOf = (f) => (app.metadataCache && typeof app.metadataCache.getFileCache === "function"
+    ? app.metadataCache.getFileCache(f)?.frontmatter : null);
+  const boundElsewhere = (fm) => !!(fm && (String(fm.book ?? "").trim() || String(fm["annotation-target"] ?? "").trim()));
   const m = file.basename.match(/\[([0-9a-f]{8,16})\]$/i);
   const idPrefix = m ? m[1].toLowerCase() : "";
   const cleanTitle = file.basename.replace(/\s*\[[0-9a-f]{8,16}\]$/i, "").trim().toLowerCase();
   let match = null;
-  if (idPrefix && app.metadataCache && typeof app.metadataCache.getFileCache === "function") {
+  if (idPrefix) {
     match = files.find((f) => {
-      const bid = app.metadataCache.getFileCache(f)?.frontmatter?.bookId;
+      const fm = fmOf(f);
+      if (boundElsewhere(fm)) return false;
+      const bid = fm?.bookId;
       return typeof bid === "string" && bid.toLowerCase().startsWith(idPrefix);
     }) || null;
   }
   if (!match && cleanTitle) {
-    match = files.find((f) => f.basename.trim().toLowerCase() === cleanTitle) || null;
+    match = files.find((f) => {
+      if (f.basename.trim().toLowerCase() !== cleanTitle) return false;
+      const fm = fmOf(f);
+      if (boundElsewhere(fm)) return false;
+      if (idPrefix && fm && typeof fm.bookId === "string" && fm.bookId.trim() && !fm.bookId.toLowerCase().startsWith(idPrefix)) {
+        return false;
+      }
+      return true;
+    }) || null;
   }
   if (!match) return false;
   s.bookNoteLinks[file.path] = match.basename;
