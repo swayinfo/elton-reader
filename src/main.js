@@ -296,6 +296,11 @@ Object.assign(__erEN, {
   "компьютер": "computer",
   "планшет": "tablet",
   "телефон": "phone",
+  "Спрашивать про заметку при открытии книги": "Ask about book note on open",
+  "Показывать окно выбора/создания заметки при первом открытии новой книги.": "Show the pick/create book note dialog when opening a new book for the first time.",
+  "Папка заметок-книг": "Book notes folder",
+  "Нет": "No",
+  "Да": "Yes",
 });
 // 3.1.0
 Object.assign(__erEN, {
@@ -519,6 +524,9 @@ const DEFAULT = {
   // after the book (in the book-notes folder, else the notes folder) and link it,
   // so every book gets its own note without manual picking. Requested by readers.
   autoBookNote: false,
+  // Ask once per new book to link/create a book note. Turn off to open books
+  // directly without a popup.
+  askBookNote: true,
   // Every new highlight is appended to the book's note as it is made.
   //
   // Deliberately SEPARATE from autoBookNote above. Readers asked for the two to
@@ -8206,7 +8214,16 @@ function noteTemplatePath(app, bookFile) {
   return erPath(s.noteTemplate);
 }
 function notesFolderPath(app) {
-  return erPath(_readerSettings(app).notesFolder);
+  const f = erPath(_readerSettings(app).notesFolder);
+  if (f) return f;
+  // When no reader-specific notes folder is configured, follow Obsidian's own
+  // "Default location for new notes" if set to a folder, instead of vault root.
+  try {
+    if (app && app.vault && typeof app.vault.getConfig === "function" && app.vault.getConfig("newFileLocation") === "folder") {
+      return erPath(app.vault.getConfig("newFileFolderPath"));
+    }
+  } catch { /* ignore */ }
+  return "";
 }
 function bookNotesFolderPath(app) {
   return erPath(_readerSettings(app).bookNotesFolder);
@@ -8700,23 +8717,50 @@ const ReadSettingsModal = class extends Modal {
       } else {
         pane.createDiv("er-pan-hint").setText(__ertr("Сначала откройте книгу…"));
       }
-      const act = pane.createDiv("er-act-row");
-      const help = act.createDiv("er-act-btn");
-      iconLabel(help, "info", __ertr("Справка"));
-      help.addEventListener("click", () => {
-        this.close();
-        new InfoModal(this.app, v.plugin, v.file).open();
-      });
-      const all = act.createDiv("er-act-btn");
-      iconLabel(all, "sliders", __ertr("Все настройки плагина"));
-      all.addEventListener("click", () => {
-        this.close();
-        try {
-          this.app.setting.open();
-          this.app.setting.openTabById(v.plugin.manifest.id);
-        } catch { /* settings window unavailable */ }
-      });
+      // Быстрые настройки папок заметок и окна при открытии — чтобы не искать их глубоко в настройках плагина.
+      const qGrid = pane.createDiv("er-rs-fields er-rs-quick-notes");
+      const nfCell = qGrid.createDiv("er-rs-field");
+      nfCell.createDiv("er-info-group").setText(__ertr("Папка для новых заметок"));
+      const nfInp = nfCell.createEl("input", { type: "text", cls: "er-panel-input", value: s.notesFolder || "", attr: { placeholder: "Inbox" } });
+      try { if (FolderSuggest) new FolderSuggest(this.app, nfInp); } catch { /* optional */ }
+      const saveNf = async () => { s.notesFolder = erPath(nfInp.value); await v.plugin.saveAll(); };
+      nfInp.addEventListener("change", saveNf);
+      nfInp.addEventListener("blur", saveNf);
+
+      const bfCell = qGrid.createDiv("er-rs-field");
+      bfCell.createDiv("er-info-group").setText(__ertr("Папка заметок-книг"));
+      const bfInp = bfCell.createEl("input", { type: "text", cls: "er-panel-input", value: s.bookNotesFolder || "", attr: { placeholder: "Books" } });
+      try { if (FolderSuggest) new FolderSuggest(this.app, bfInp); } catch { /* optional */ }
+      const saveBf = async () => { s.bookNotesFolder = erPath(bfInp.value); await v.plugin.saveAll(); };
+      bfInp.addEventListener("change", saveBf);
+      bfInp.addEventListener("blur", saveBf);
+
+      this._seg(
+        pane,
+        __ertr("Спрашивать про заметку при открытии книги"),
+        [["no", __ertr("Нет")], ["yes", __ertr("Да")]],
+        () => s.askBookNote === false ? "no" : "yes",
+        async (val) => { s.askBookNote = val === "yes"; await v.plugin.saveAll(); }
+      );
     }
+
+    // Нижняя панель с быстрым переходом во «Все настройки плагина» и «Справку» — видна с любой вкладки.
+    const act = c.createDiv("er-act-row er-rs-footer");
+    const help = act.createDiv("er-act-btn");
+    iconLabel(help, "info", __ertr("Справка"));
+    help.addEventListener("click", () => {
+      this.close();
+      new InfoModal(this.app, v.plugin, v.file).open();
+    });
+    const all = act.createDiv("er-act-btn");
+    iconLabel(all, "sliders", __ertr("Все настройки плагина"));
+    all.addEventListener("click", () => {
+      this.close();
+      try {
+        this.app.setting.open();
+        this.app.setting.openTabById(v.plugin.manifest.id);
+      } catch { /* settings window unavailable */ }
+    });
     const first = TABS.some(([k]) => k === s.readerSetTab) ? s.readerSetTab : "text";
     show(first);
     // Obsidian ставит фокус на первую кнопку окна, и вкладка открывалась с
@@ -9896,7 +9940,38 @@ function bookNoteAction(settings, bookPath) {
   if (!bookPath) return "prompted";
   if (links[bookPath]) return "linked";
   if (s.autoBookNote) return asked[bookPath] ? "prompted" : "auto";
+  if (s.askBookNote === false) return "prompted";
   return asked[bookPath] ? "prompted" : "ask";
+}
+// Silently link an existing note in the book-notes folder when it clearly
+// belongs to this book (by [bookId] suffix in filename matching frontmatter
+// `bookId`, or exact title match), avoiding redundant setup prompts.
+function erAutoMatchBookNote(app, plugin, file) {
+  if (!app || !plugin || !file || file.extension === "md") return false;
+  const s = plugin.settings;
+  if (!s.bookNoteLinks) s.bookNoteLinks = {};
+  if (s.bookNoteLinks[file.path]) return true;
+  const files = bookNoteFiles(app);
+  if (!files.length) return false;
+  const m = file.basename.match(/\[([0-9a-f]{8,16})\]$/i);
+  const idPrefix = m ? m[1].toLowerCase() : "";
+  const cleanTitle = file.basename.replace(/\s*\[[0-9a-f]{8,16}\]$/i, "").trim().toLowerCase();
+  let match = null;
+  if (idPrefix && app.metadataCache && typeof app.metadataCache.getFileCache === "function") {
+    match = files.find((f) => {
+      const bid = app.metadataCache.getFileCache(f)?.frontmatter?.bookId;
+      return typeof bid === "string" && bid.toLowerCase().startsWith(idPrefix);
+    }) || null;
+  }
+  if (!match && cleanTitle) {
+    match = files.find((f) => f.basename.trim().toLowerCase() === cleanTitle) || null;
+  }
+  if (!match) return false;
+  s.bookNoteLinks[file.path] = match.basename;
+  if (!s.bookNotePrompted) s.bookNotePrompted = {};
+  s.bookNotePrompted[file.path] = true;
+  plugin.saveAll();
+  return true;
 }
 // 4.1.1
 Object.assign(__erEN, { "«Что нового» при любом обновлении внутри 4.x показывает всю историю с 4.0 — с карточками": "What’s new shows the whole story since 4.0, with its cards, on any 4.x update" });
@@ -10483,7 +10558,17 @@ const BookSetupModal = class extends Modal {
   }
   onClose() {
     this.contentEl.empty();
-    if (!this._answered) this.onDone();
+    if (!this._answered) {
+      // Dismissing via backdrop/Esc counts as skipping so the modal does not
+      // pop up again on every subsequent open of the same book.
+      const s = this.plugin.settings;
+      if (!s.bookNotePrompted) s.bookNotePrompted = {};
+      if (!s.bookNotePrompted[this.file.path]) {
+        s.bookNotePrompted[this.file.path] = true;
+        this.plugin.saveAll();
+      }
+      this.onDone();
+    }
   }
 };
 const OnboardingModal = class extends Modal {
@@ -10764,6 +10849,7 @@ const ReaderView = class extends ItemView {
     if (!file) return;
     if (!s.bookNoteLinks) s.bookNoteLinks = {};
     if (!s.bookNotePrompted) s.bookNotePrompted = {};
+    if (erAutoMatchBookNote(this.app, this.plugin, file)) return;
     const action = bookNoteAction(s, file.path);
     if (action === "linked" || action === "prompted") return;
     if (action === "auto") {
@@ -12988,6 +13074,7 @@ const ReaderModal = class extends Modal {
     if (!file) return;
     if (!s.bookNoteLinks) s.bookNoteLinks = {};
     if (!s.bookNotePrompted) s.bookNotePrompted = {};
+    if (erAutoMatchBookNote(this.app, this.plugin, file)) return;
     const action = bookNoteAction(s, file.path);
     if (action === "linked" || action === "prompted") return;
     if (action === "auto") {
@@ -14144,6 +14231,13 @@ const SettingsTab = class extends PluginSettingTab {
         s.autoBookNote = v;
         await this.plugin.saveAll();
         if (v) new Notice(__ertr("Это первая версия функции — проверьте результат на паре книг. Заметка создаётся один раз при первом открытии книги."), 6e3);
+      }));
+    new Setting(c)
+      .setName(__ertr("Спрашивать про заметку при открытии книги"))
+      .setDesc(__ertr("Показывать окно выбора/создания заметки при первом открытии новой книги."))
+      .addToggle((t) => t.setValue(s.askBookNote !== false).onChange(async (v) => {
+        s.askBookNote = v;
+        await this.plugin.saveAll();
       }));
     new Setting(c)
       .setName(__ertr("Цитаты сразу в заметку книги"))
