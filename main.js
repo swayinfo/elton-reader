@@ -59441,6 +59441,11 @@ var DEFAULT = {
   // Off by default since 3.2: a note in the vault after every update was
   // "strange" to readers who did not ask for it; the window still shows.
   whatsNewNote: false,
+  // Once a day ask GitHub which release is the latest and, if it is newer than
+  // this one, say so in a notice with a button to the plugin's catalog page.
+  // Obsidian itself never updates plugins on its own, and most readers never
+  // press «Check for updates». Sends nothing but the request.
+  updateCheck: true,
   // Ежедневная копия прогресса и выделений в _reader-rescue (последние 7 дней).
   rescueBackups: true
 };
@@ -62678,6 +62683,97 @@ var EltonReader = class extends import_obsidian.Plugin {
         new WhatsNewModal(this.app, this, news, noteFile).open();
       });
     }
+    this.app.workspace.onLayoutReady(() => {
+      this.registerInterval(window.setTimeout(() => this._checkForUpdate(), 3e4));
+    });
+    this.registerInterval(window.setInterval(() => this._checkForUpdate(), 6 * 36e5));
+  }
+  // ── New version available ─────────────────────────────────────────────────
+  // The latest GitHub release, not main's manifest: a release is what Obsidian
+  // installs. State lives in this device's local storage, not in data.json, so
+  // the check never wakes the vault sync.
+  // force: from the settings button — skips the once-a-day limit and says so
+  // when there is nothing new.
+  async _checkForUpdate(force) {
+    if (!force && this.settings.updateCheck === false) return;
+    let st = null;
+    try {
+      st = this.app.loadLocalStorage(ER_UPDATE_KEY);
+    } catch (e) {
+      st = null;
+    }
+    if (!st || typeof st !== "object") st = {};
+    const now = Date.now();
+    if (force || !st.at || now - st.at > 20 * 36e5) {
+      let res = null;
+      try {
+        res = await Promise.race([
+          (0, import_obsidian.requestUrl)({ url: ER_RELEASE_URL, headers: { Accept: "application/vnd.github+json" }, throw: false }),
+          new Promise((r) => window.setTimeout(() => r(null), 15e3))
+        ]);
+      } catch (e) {
+        res = null;
+      }
+      st.at = now;
+      const j = res && res.status === 200 ? res.json : null;
+      if (j && typeof j.tag_name === "string") {
+        st.v = j.tag_name.replace(/^v/, "");
+        st.published = Date.parse(j.published_at) || now;
+      } else if (force) {
+        new import_obsidian.Notice(__ertr("\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C: \u043D\u0435\u0442 \u0441\u0432\u044F\u0437\u0438 \u0441 GitHub"));
+        return;
+      }
+      try {
+        this.app.saveLocalStorage(ER_UPDATE_KEY, st);
+      } catch (e) {
+      }
+    }
+    const cur = this.manifest.version;
+    if (!st.v || cmpVer(st.v, cur) <= 0) {
+      if (force) new import_obsidian.Notice(__ertr("\u0423 \u0432\u0430\u0441 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u044F\u044F \u0432\u0435\u0440\u0441\u0438\u044F \u2014 {0}", cur));
+      return;
+    }
+    if (!force) {
+      if (st.dismissed === st.v) return;
+      if (now - (st.published || 0) < 6 * 36e5) return;
+      if (st.shown && now - st.shown < 20 * 36e5) return;
+    }
+    if (this._updNotice) return;
+    st.shown = now;
+    try {
+      this.app.saveLocalStorage(ER_UPDATE_KEY, st);
+    } catch (e) {
+    }
+    const v = st.v;
+    const frag = document.createDocumentFragment();
+    const box = frag.createDiv("er-update-notice");
+    box.createDiv({ text: __ertr("\u0412\u044B\u0448\u043B\u0430 Book Reader {0}. \u0423 \u0432\u0430\u0441 {1}.", v, cur) });
+    const row = box.createDiv("er-update-notice-btns");
+    const upd = row.createEl("button", { cls: "mod-cta", text: __ertr("\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0434\u043E {0}", v) });
+    const later = row.createEl("button", { text: __ertr("\u041D\u0435 \u043D\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u0442\u044C") });
+    const notice = new import_obsidian.Notice(frag, 0);
+    this._updNotice = notice;
+    const done = () => {
+      this._updNotice = null;
+      notice.hide();
+    };
+    upd.addEventListener("click", (e) => {
+      e.stopPropagation();
+      done();
+      erShowPluginPage(this.manifest.id);
+    });
+    later.addEventListener("click", (e) => {
+      e.stopPropagation();
+      done();
+      st.dismissed = v;
+      try {
+        this.app.saveLocalStorage(ER_UPDATE_KEY, st);
+      } catch (e2) {
+      }
+    });
+    box.addEventListener("click", () => {
+      this._updNotice = null;
+    });
   }
   async openFile(file) {
     if (this.app.isMobile) {
@@ -70175,7 +70271,32 @@ Object.assign(__erZH, {
   "\u0415\u0441\u043B\u0438 \u0432 \u0432\u0430\u0448\u0435\u043C \u0448\u0430\u0431\u043B\u043E\u043D\u0435 \u0437\u0430\u043C\u0435\u0442\u043A\u0438 \u043A\u043D\u0438\u0433\u0438 \u0440\u0430\u0437\u0434\u0435\u043B \u0434\u043B\u044F \u0446\u0438\u0442\u0430\u0442 \u0441\u0442\u043E\u0438\u0442 \u043F\u043E\u0441\u0435\u0440\u0435\u0434\u0438\u043D\u0435, \u0446\u0438\u0442\u0430\u0442\u044B \u0442\u0435\u043F\u0435\u0440\u044C \u0432\u0441\u0442\u0430\u044E\u0442 \u0432 \u0435\u0433\u043E \u043A\u043E\u043D\u0435\u0446, \u0430 \u0432\u0441\u0451, \u0447\u0442\u043E \u043D\u0438\u0436\u0435, \u043E\u0441\u0442\u0430\u0451\u0442\u0441\u044F \u043D\u0430 \u043C\u0435\u0441\u0442\u0435. \u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A \u0440\u0430\u0437\u0434\u0435\u043B\u0430 \u0437\u0430\u0434\u0430\u0451\u0442\u0441\u044F \u0432 \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430\u0445; \u043D\u0435\u0442 \u0435\u0433\u043E \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u2014 \u043E\u043D \u043F\u043E\u044F\u0432\u0438\u0442\u0441\u044F \u0432 \u043A\u043E\u043D\u0446\u0435, \u043A\u0430\u043A \u0440\u0430\u043D\u044C\u0448\u0435.": "\u5982\u679C\u4F60\u7684\u4E66\u7C4D\u7B14\u8BB0\u6A21\u677F\u4E2D\u5F15\u6587\u90E8\u5206\u4F4D\u4E8E\u4E2D\u95F4\uFF0C\u5F15\u6587\u73B0\u5728\u4F1A\u52A0\u5230\u8BE5\u90E8\u5206\u672B\u5C3E\uFF0C\u4E0B\u65B9\u5185\u5BB9\u4FDD\u6301\u539F\u4F4D\u3002\u90E8\u5206\u6807\u9898\u53EF\u5728\u8BBE\u7F6E\u4E2D\u6307\u5B9A\uFF1B\u82E5\u7B14\u8BB0\u4E2D\u6CA1\u6709\u8BE5\u6807\u9898\uFF0C\u5219\u50CF\u4EE5\u524D\u4E00\u6837\u6DFB\u52A0\u5230\u672B\u5C3E\u3002",
   "\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0417\u0430\u043C\u0435\u0442\u043A\u0438 \u2192 \u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A \u0434\u043B\u044F \u0446\u0438\u0442\u0430\u0442": "\u8BBE\u7F6E \u2192 \u7B14\u8BB0 \u2192 \u5F15\u6587\u6240\u5728\u6807\u9898"
 });
+Object.assign(__erEN, {
+  "\u0421\u043E\u043E\u0431\u0449\u0430\u0442\u044C \u043E \u043D\u043E\u0432\u043E\u0439 \u0432\u0435\u0440\u0441\u0438\u0438": "Tell me about a new version",
+  "\u0420\u0430\u0437 \u0432 \u0434\u0435\u043D\u044C \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u0443\u0437\u043D\u0430\u0451\u0442 \u043D\u0430 GitHub \u043D\u043E\u043C\u0435\u0440 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0435\u0439 \u0432\u0435\u0440\u0441\u0438\u0438 \u0438, \u0435\u0441\u043B\u0438 \u043E\u043D\u0430 \u043D\u043E\u0432\u0435\u0435, \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0435\u0442 \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C\u0441\u044F. \u041E \u0432\u0430\u0441 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0435\u0442\u0441\u044F.": "Once a day the reader asks GitHub for the number of the latest version and, if it is newer, offers to update. Nothing about you is sent.",
+  "\u041F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u0441\u0435\u0439\u0447\u0430\u0441": "Check now",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C: \u043D\u0435\u0442 \u0441\u0432\u044F\u0437\u0438 \u0441 GitHub": "Could not check: GitHub is unreachable",
+  "\u0423 \u0432\u0430\u0441 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u044F\u044F \u0432\u0435\u0440\u0441\u0438\u044F \u2014 {0}": "You have the latest version, {0}",
+  "\u0412\u044B\u0448\u043B\u0430 Book Reader {0}. \u0423 \u0432\u0430\u0441 {1}.": "Book Reader {0} is out. You have {1}.",
+  "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0434\u043E {0}": "Update to {0}",
+  "\u041D\u0435 \u043D\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u0442\u044C": "Don't remind me",
+  "\u041A\u043E\u0433\u0434\u0430 \u0432\u044B\u0445\u043E\u0434\u0438\u0442 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F, \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0435\u0442 \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C\u0441\u044F \u043E\u0434\u043D\u043E\u0439 \u043A\u043D\u043E\u043F\u043A\u043E\u0439. \u0412\u044B\u043A\u043B\u044E\u0447\u0430\u0435\u0442\u0441\u044F \u0432 \xAB\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u041E \u043F\u043B\u0430\u0433\u0438\u043D\u0435\xBB": "When a new version is out, the reader offers to update with one button. Turn it off in \u201CSettings \u2192 About\u201D"
+});
+Object.assign(__erZH, {
+  "\u0421\u043E\u043E\u0431\u0449\u0430\u0442\u044C \u043E \u043D\u043E\u0432\u043E\u0439 \u0432\u0435\u0440\u0441\u0438\u0438": "\u65B0\u7248\u672C\u63D0\u9192",
+  "\u0420\u0430\u0437 \u0432 \u0434\u0435\u043D\u044C \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u0443\u0437\u043D\u0430\u0451\u0442 \u043D\u0430 GitHub \u043D\u043E\u043C\u0435\u0440 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0435\u0439 \u0432\u0435\u0440\u0441\u0438\u0438 \u0438, \u0435\u0441\u043B\u0438 \u043E\u043D\u0430 \u043D\u043E\u0432\u0435\u0435, \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0435\u0442 \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C\u0441\u044F. \u041E \u0432\u0430\u0441 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0435\u0442\u0441\u044F.": "\u9605\u8BFB\u5668\u6BCF\u5929\u5411 GitHub \u67E5\u8BE2\u4E00\u6B21\u6700\u65B0\u7248\u672C\u53F7\uFF0C\u5982\u6709\u66F4\u65B0\u7684\u7248\u672C\uFF0C\u4F1A\u63D0\u793A\u4F60\u66F4\u65B0\u3002\u4E0D\u4F1A\u53D1\u9001\u4EFB\u4F55\u5173\u4E8E\u4F60\u7684\u4FE1\u606F\u3002",
+  "\u041F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u0441\u0435\u0439\u0447\u0430\u0441": "\u7ACB\u5373\u68C0\u67E5",
+  "\u041D\u0435 \u0443\u0434\u0430\u043B\u043E\u0441\u044C \u043F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C: \u043D\u0435\u0442 \u0441\u0432\u044F\u0437\u0438 \u0441 GitHub": "\u68C0\u67E5\u5931\u8D25\uFF1A\u65E0\u6CD5\u8FDE\u63A5 GitHub",
+  "\u0423 \u0432\u0430\u0441 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u044F\u044F \u0432\u0435\u0440\u0441\u0438\u044F \u2014 {0}": "\u5DF2\u662F\u6700\u65B0\u7248\u672C\uFF1A{0}",
+  "\u0412\u044B\u0448\u043B\u0430 Book Reader {0}. \u0423 \u0432\u0430\u0441 {1}.": "Book Reader {0} \u5DF2\u53D1\u5E03\u3002\u4F60\u5F53\u524D\u7684\u7248\u672C\u662F {1}\u3002",
+  "\u041E\u0431\u043D\u043E\u0432\u0438\u0442\u044C \u0434\u043E {0}": "\u66F4\u65B0\u5230 {0}",
+  "\u041D\u0435 \u043D\u0430\u043F\u043E\u043C\u0438\u043D\u0430\u0442\u044C": "\u4E0D\u518D\u63D0\u9192",
+  "\u041A\u043E\u0433\u0434\u0430 \u0432\u044B\u0445\u043E\u0434\u0438\u0442 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F, \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0435\u0442 \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C\u0441\u044F \u043E\u0434\u043D\u043E\u0439 \u043A\u043D\u043E\u043F\u043A\u043E\u0439. \u0412\u044B\u043A\u043B\u044E\u0447\u0430\u0435\u0442\u0441\u044F \u0432 \xAB\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u041E \u043F\u043B\u0430\u0433\u0438\u043D\u0435\xBB": "\u6709\u65B0\u7248\u672C\u65F6\uFF0C\u9605\u8BFB\u5668\u4F1A\u63D0\u793A\u4F60\u4E00\u952E\u66F4\u65B0\u3002\u53EF\u5728\u201C\u8BBE\u7F6E \u2192 \u5173\u4E8E\u63D2\u4EF6\u201D\u4E2D\u5173\u95ED"
+});
 var WHATS_NEW = [
+  { v: "5.0.2", items: [
+    __ertr("\u041A\u043E\u0433\u0434\u0430 \u0432\u044B\u0445\u043E\u0434\u0438\u0442 \u043D\u043E\u0432\u0430\u044F \u0432\u0435\u0440\u0441\u0438\u044F, \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0435\u0442 \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C\u0441\u044F \u043E\u0434\u043D\u043E\u0439 \u043A\u043D\u043E\u043F\u043A\u043E\u0439. \u0412\u044B\u043A\u043B\u044E\u0447\u0430\u0435\u0442\u0441\u044F \u0432 \xAB\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u041E \u043F\u043B\u0430\u0433\u0438\u043D\u0435\xBB")
+  ] },
   { v: "5.0.1", items: [
     __ertr("\u0426\u0438\u0442\u0430\u0442\u044B \u0432\u0441\u0442\u0430\u044E\u0442 \u043F\u043E\u0434 \u0432\u0430\u0448 \u0437\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A \u0432 \u0437\u0430\u043C\u0435\u0442\u043A\u0435 \u043A\u043D\u0438\u0433\u0438, \u0434\u0430\u0436\u0435 \u0435\u0441\u043B\u0438 \u043E\u043D \u043F\u043E\u0441\u0435\u0440\u0435\u0434\u0438\u043D\u0435 \u0448\u0430\u0431\u043B\u043E\u043D\u0430: \xAB\u041D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0438 \u2192 \u0417\u0430\u043C\u0435\u0442\u043A\u0438 \u2192 \u0417\u0430\u0433\u043E\u043B\u043E\u0432\u043E\u043A \u0434\u043B\u044F \u0446\u0438\u0442\u0430\u0442\xBB"),
     __ertr("\u0421\u0431\u043E\u0440\u043A\u0430 \u0441\u0442\u0430\u043B\u0430 \u043C\u0435\u043D\u044C\u0448\u0435: \u0432 \u043F\u043B\u0430\u0433\u0438\u043D\u0435 \u043E\u0434\u043D\u0430 \u043A\u043E\u043F\u0438\u044F \u0430\u0440\u0445\u0438\u0432\u0430\u0442\u043E\u0440\u0430 \u0432\u043C\u0435\u0441\u0442\u043E \u0434\u0432\u0443\u0445")
@@ -70327,6 +70448,19 @@ var WHATS_NEW = [
     __ertr("\u041F\u043B\u0430\u0433\u0438\u043D \u0441\u0442\u0430\u043B \u043B\u0435\u0433\u0447\u0435 \u043F\u043E\u0447\u0442\u0438 \u043D\u0430 4 \u041C\u0411")
   ] }
 ];
+var ER_UPDATE_KEY = "elton-reader-update-check";
+var ER_RELEASE_URL = "https://api.github.com/repos/swayinfo/elton-reader/releases/latest";
+function erShowPluginPage(id) {
+  try {
+    if (typeof window.OBS_ACT === "function") {
+      window.OBS_ACT({ action: "show-plugin", id });
+      return;
+    }
+  } catch (e) {
+    console.warn("Book Reader: show-plugin", e);
+  }
+  window.open("obsidian://show-plugin?id=" + encodeURIComponent(id));
+}
 function cmpVer(a, b) {
   const pa = String(a || "0").split(".").map((n) => parseInt(n, 10) || 0);
   const pb = String(b || "0").split(".").map((n) => parseInt(n, 10) || 0);
@@ -74979,6 +75113,10 @@ var SettingsTab = class extends import_obsidian.PluginSettingTab {
     new import_obsidian.Setting(c).setName(__ertr("\u0418\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044F \u043F\u043E \u043F\u043B\u0430\u0433\u0438\u043D\u0443")).setDesc(__ertr("\u041A\u0430\u043A \u0432\u0441\u0451 \u0443\u0441\u0442\u0440\u043E\u0435\u043D\u043E \u0438 \u0447\u0442\u043E \u0434\u0435\u043B\u0430\u0435\u0442 \u043A\u0430\u0436\u0434\u0430\u044F \u043D\u0430\u0441\u0442\u0440\u043E\u0439\u043A\u0430.")).addButton((b) => b.setButtonText(__ertr("\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0438\u043D\u0441\u0442\u0440\u0443\u043A\u0446\u0438\u044E")).onClick(() => new OnboardingModal(this.app, this.plugin).open()));
     new import_obsidian.Setting(c).setName(__ertr("\u0427\u0442\u043E \u043D\u043E\u0432\u043E\u0433\u043E")).addButton((b) => b.setButtonText(__ertr("\u041F\u043E\u043A\u0430\u0437\u0430\u0442\u044C")).onClick(() => {
       new WhatsNewModal(this.app, this.plugin, WHATS_NEW.slice(0, 4)).open();
+    }));
+    new import_obsidian.Setting(c).setName(__ertr("\u0421\u043E\u043E\u0431\u0449\u0430\u0442\u044C \u043E \u043D\u043E\u0432\u043E\u0439 \u0432\u0435\u0440\u0441\u0438\u0438")).setDesc(__ertr("\u0420\u0430\u0437 \u0432 \u0434\u0435\u043D\u044C \u0447\u0438\u0442\u0430\u043B\u043A\u0430 \u0443\u0437\u043D\u0430\u0451\u0442 \u043D\u0430 GitHub \u043D\u043E\u043C\u0435\u0440 \u043F\u043E\u0441\u043B\u0435\u0434\u043D\u0435\u0439 \u0432\u0435\u0440\u0441\u0438\u0438 \u0438, \u0435\u0441\u043B\u0438 \u043E\u043D\u0430 \u043D\u043E\u0432\u0435\u0435, \u043F\u0440\u0435\u0434\u043B\u0430\u0433\u0430\u0435\u0442 \u043E\u0431\u043D\u043E\u0432\u0438\u0442\u044C\u0441\u044F. \u041E \u0432\u0430\u0441 \u043D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043E\u0442\u043F\u0440\u0430\u0432\u043B\u044F\u0435\u0442\u0441\u044F.")).addButton((b) => b.setButtonText(__ertr("\u041F\u0440\u043E\u0432\u0435\u0440\u0438\u0442\u044C \u0441\u0435\u0439\u0447\u0430\u0441")).onClick(() => this.plugin._checkForUpdate(true))).addToggle((t) => t.setValue(this.plugin.settings.updateCheck !== false).onChange(async (v) => {
+      this.plugin.settings.updateCheck = v;
+      await this.plugin.saveAll();
     }));
     const about = c.createDiv("er-set-hint");
     about.appendText(__ertr("Book Reader {0} \xB7 Elton \xB7 ", this.plugin.manifest.version));

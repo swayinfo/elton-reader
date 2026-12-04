@@ -2625,3 +2625,10 @@ body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header-button { po
 body.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-content { padding: 26px 24px calc(22px + var(--er-safe-bottom, 0px)) !important; }
 body.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-close-button,
 body.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header-button { top: 24px !important; right: 16px !important; inset-inline-end: 16px !important; }
+
+/* «A new version is out» notice: the text, then two buttons. */
+.er-update-notice-btns {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}

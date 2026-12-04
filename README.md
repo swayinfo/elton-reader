@@ -82,6 +82,10 @@ into `<vault>/.obsidian/plugins/elton-reader-books/`, then reload Obsidian.
 leave your device — the PDF engine is bundled into the plugin, so not even fonts
 or workers are fetched from the internet.
 
+One request is on by default: once a day the reader asks GitHub for the number
+of the latest release, to offer an update when there is one. It sends nothing
+about you, and *Settings → About → Tell me about a new version* turns it off.
+
 A few optional features make network requests. None of them sends anything
 until you turn it on or enter a key:
 
@@ -94,6 +98,7 @@ until you turn it on or enter a key:
 | AI about the book, passage breakdown | The service **you** pick — Elton AI (`api.eltonlabs.org`), OpenRouter, OpenAI, or a local Ollama / LM Studio | Your question, the book's title and the passage or the page on screen | **Off** |
 | Change cover → by link | The site in the link you paste | A request for that picture | Only when you paste a link |
 | Screenshots on the *What's new* detail pages | GitHub (`raw.githubusercontent.com`, this repository) | A request for the picture, nothing else | Only when you open such a page; without the internet the page is text only |
+| New version check | GitHub (`api.github.com`, this repository's latest release) | A request for the version number, nothing else | **On**, once a day; off in *Settings → About* |
 
 They live in *Settings → Features → AI, voice and translation*, and each says
 the same thing in its own description before you enable it. The AI features
@@ -112,6 +117,8 @@ analytics and no ads.
 ---
 
 ## What's new in 5.0
+
+**5.0.2.** When a new version is out, the reader says so once a day, with a button to the plugin's page in the catalog. Off in **Settings → About → Tell me about a new version**.
 
 **5.0.1.** Quotes go under your own heading in the book note — **Settings → Notes → Heading for quotes** — at the end of that section, even when it sits in the middle of your template; whatever is below stays below. A smaller build: one copy of the zip library instead of two.
 
@@ -428,6 +435,10 @@ Obsidian.
 никуда не уходят — движок PDF встроен в плагин, из интернета не подгружается
 даже он.
 
+Один запрос включён по умолчанию: раз в день читалка узнаёт на GitHub номер
+последней версии, чтобы предложить обновиться, когда она выйдет. О вас ничего
+не отправляется; выключается в *Настройки → О плагине → Сообщать о новой версии*.
+
 В сеть ходят несколько необязательных функций. Ни одна ничего не отправляет,
 пока вы её не включите или не введёте ключ:
 
@@ -440,6 +451,7 @@ Obsidian.
 | ИИ о книге, разбор фрагмента | Тот сервис, который **вы** выберете — Elton AI (`api.eltonlabs.org`), OpenRouter, OpenAI или локальный Ollama / LM Studio | Ваш вопрос, название книги и фрагмент или страница на экране | **Выключено** |
 | Сменить обложку → по ссылке | Сайт из вставленной ссылки | Запрос этой картинки | Только когда вы вставили ссылку |
 | Скриншоты на подробных страницах «Что нового» | GitHub (`raw.githubusercontent.com`, этот репозиторий) | Запрос картинки, больше ничего | Только когда вы открыли такую страницу; без интернета — только текст |
+| Проверка новой версии | GitHub (`api.github.com`, последний релиз этого репозитория) | Запрос номера версии, больше ничего | **Включено**, раз в день; выключается в *Настройки → О плагине* |
 
 Всё это — в *Настройки → Функции → ИИ, голос и перевод*, и у каждой функции то
 же самое написано в описании до того, как вы её включите. ИИ вдобавок нужен
@@ -458,6 +470,8 @@ Obsidian.
 ---
 
 ## Что нового в 5.0
+
+**5.0.2.** Когда выходит новая версия, читалка раз в день сообщает об этом — с кнопкой на страницу плагина в каталоге. Выключается в **Настройки → О плагине → Сообщать о новой версии**.
 
 **5.0.1.** Цитаты встают под ваш заголовок в заметке книги — **Настройки → Заметки → Заголовок для цитат** — в конец этого раздела, даже если он посередине шаблона; что ниже, остаётся ниже. Сборка стала меньше: одна копия архиватора вместо двух.
 

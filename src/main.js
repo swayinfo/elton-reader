@@ -762,6 +762,11 @@ const DEFAULT = {
   // Off by default since 3.2: a note in the vault after every update was
   // "strange" to readers who did not ask for it; the window still shows.
   whatsNewNote: false,
+  // Once a day ask GitHub which release is the latest and, if it is newer than
+  // this one, say so in a notice with a button to the plugin's catalog page.
+  // Obsidian itself never updates plugins on its own, and most readers never
+  // press «Check for updates». Sends nothing but the request.
+  updateCheck: true,
   // Ежедневная копия прогресса и выделений в _reader-rescue (последние 7 дней).
   rescueBackups: true
 };
@@ -4073,6 +4078,79 @@ const EltonReader = class extends Plugin {
         new WhatsNewModal(this.app, this, news, noteFile).open();
       });
     }
+    // A newer release is out → one notice, at most once a day. Late, so the
+    // start-up stays quiet; registerInterval clears the timeout on unload too
+    // (timeouts and intervals share one id pool).
+    this.app.workspace.onLayoutReady(() => {
+      this.registerInterval(window.setTimeout(() => this._checkForUpdate(), 30000));
+    });
+    this.registerInterval(window.setInterval(() => this._checkForUpdate(), 6 * 3600e3));
+  }
+  // ── New version available ─────────────────────────────────────────────────
+  // The latest GitHub release, not main's manifest: a release is what Obsidian
+  // installs. State lives in this device's local storage, not in data.json, so
+  // the check never wakes the vault sync.
+  // force: from the settings button — skips the once-a-day limit and says so
+  // when there is nothing new.
+  async _checkForUpdate(force) {
+    if (!force && this.settings.updateCheck === false) return;
+    let st = null;
+    try { st = this.app.loadLocalStorage(ER_UPDATE_KEY); } catch { st = null; }
+    if (!st || typeof st !== "object") st = {};
+    const now = Date.now();
+    if (force || !st.at || now - st.at > 20 * 3600e3) {
+      let res = null;
+      try {
+        // requestUrl has no timeout of its own.
+        res = await Promise.race([
+          requestUrl({ url: ER_RELEASE_URL, headers: { Accept: "application/vnd.github+json" }, throw: false }),
+          new Promise((r) => window.setTimeout(() => r(null), 15000))
+        ]);
+      } catch { res = null; }
+      st.at = now;
+      const j = res && res.status === 200 ? res.json : null;
+      if (j && typeof j.tag_name === "string") {
+        st.v = j.tag_name.replace(/^v/, "");
+        st.published = Date.parse(j.published_at) || now;
+      } else if (force) {
+        new Notice(__ertr("Не удалось проверить: нет связи с GitHub"));
+        return;
+      }
+      try { this.app.saveLocalStorage(ER_UPDATE_KEY, st); } catch { /* private mode */ }
+    }
+    const cur = this.manifest.version;
+    if (!st.v || cmpVer(st.v, cur) <= 0) {
+      if (force) new Notice(__ertr("У вас последняя версия — {0}", cur));
+      return;
+    }
+    if (!force) {
+      if (st.dismissed === st.v) return;
+      // The catalog lists a release only after its review, which takes hours;
+      // until then «Update» would find nothing.
+      if (now - (st.published || 0) < 6 * 3600e3) return;
+      if (st.shown && now - st.shown < 20 * 3600e3) return;
+    }
+    if (this._updNotice) return;
+    st.shown = now;
+    try { this.app.saveLocalStorage(ER_UPDATE_KEY, st); } catch { /* private mode */ }
+    const v = st.v;
+    const frag = document.createDocumentFragment();
+    const box = frag.createDiv("er-update-notice");
+    box.createDiv({ text: __ertr("Вышла Book Reader {0}. У вас {1}.", v, cur) });
+    const row = box.createDiv("er-update-notice-btns");
+    const upd = row.createEl("button", { cls: "mod-cta", text: __ertr("Обновить до {0}", v) });
+    const later = row.createEl("button", { text: __ertr("Не напоминать") });
+    const notice = new Notice(frag, 0);
+    this._updNotice = notice;
+    const done = () => { this._updNotice = null; notice.hide(); };
+    upd.addEventListener("click", (e) => { e.stopPropagation(); done(); erShowPluginPage(this.manifest.id); });
+    later.addEventListener("click", (e) => {
+      e.stopPropagation(); done();
+      st.dismissed = v;
+      try { this.app.saveLocalStorage(ER_UPDATE_KEY, st); } catch { /* private mode */ }
+    });
+    // A click anywhere else on the notice closes it; it comes back tomorrow.
+    box.addEventListener("click", () => { this._updNotice = null; });
   }
   async openFile(file) {
     // A dialog on the phone, a tab everywhere else — and the dialog is not a
@@ -12138,7 +12216,32 @@ Object.assign(__erZH, {
 "Если в вашем шаблоне заметки книги раздел для цитат стоит посередине, цитаты теперь встают в его конец, а всё, что ниже, остаётся на месте. Заголовок раздела задаётся в настройках; нет его в заметке — он появится в конце, как раньше.": "如果你的书籍笔记模板中引文部分位于中间，引文现在会加到该部分末尾，下方内容保持原位。部分标题可在设置中指定；若笔记中没有该标题，则像以前一样添加到末尾。",
 "Настройки → Заметки → Заголовок для цитат": "设置 → 笔记 → 引文所在标题"
 });
+Object.assign(__erEN, {
+"Сообщать о новой версии": "Tell me about a new version",
+"Раз в день читалка узнаёт на GitHub номер последней версии и, если она новее, предлагает обновиться. О вас ничего не отправляется.": "Once a day the reader asks GitHub for the number of the latest version and, if it is newer, offers to update. Nothing about you is sent.",
+"Проверить сейчас": "Check now",
+"Не удалось проверить: нет связи с GitHub": "Could not check: GitHub is unreachable",
+"У вас последняя версия — {0}": "You have the latest version, {0}",
+"Вышла Book Reader {0}. У вас {1}.": "Book Reader {0} is out. You have {1}.",
+"Обновить до {0}": "Update to {0}",
+"Не напоминать": "Don't remind me",
+"Когда выходит новая версия, читалка предлагает обновиться одной кнопкой. Выключается в «Настройки → О плагине»": "When a new version is out, the reader offers to update with one button. Turn it off in “Settings → About”"
+});
+Object.assign(__erZH, {
+"Сообщать о новой версии": "新版本提醒",
+"Раз в день читалка узнаёт на GitHub номер последней версии и, если она новее, предлагает обновиться. О вас ничего не отправляется.": "阅读器每天向 GitHub 查询一次最新版本号，如有更新的版本，会提示你更新。不会发送任何关于你的信息。",
+"Проверить сейчас": "立即检查",
+"Не удалось проверить: нет связи с GitHub": "检查失败：无法连接 GitHub",
+"У вас последняя версия — {0}": "已是最新版本：{0}",
+"Вышла Book Reader {0}. У вас {1}.": "Book Reader {0} 已发布。你当前的版本是 {1}。",
+"Обновить до {0}": "更新到 {0}",
+"Не напоминать": "不再提醒",
+"Когда выходит новая версия, читалка предлагает обновиться одной кнопкой. Выключается в «Настройки → О плагине»": "有新版本时，阅读器会提示你一键更新。可在“设置 → 关于插件”中关闭"
+});
 const WHATS_NEW = [
+  { v: "5.0.2", items: [
+    __ertr("Когда выходит новая версия, читалка предлагает обновиться одной кнопкой. Выключается в «Настройки → О плагине»"),
+  ] },
   { v: "5.0.1", items: [
     __ertr("Цитаты встают под ваш заголовок в заметке книги, даже если он посередине шаблона: «Настройки → Заметки → Заголовок для цитат»"),
     __ertr("Сборка стала меньше: в плагине одна копия архиватора вместо двух"),
@@ -12290,6 +12393,19 @@ const WHATS_NEW = [
     __ertr("Плагин стал легче почти на 4 МБ")
   ] }
 ];
+// The update check (see _checkForUpdate): one GET, nothing sent.
+const ER_UPDATE_KEY = "elton-reader-update-check";
+const ER_RELEASE_URL = "https://api.github.com/repos/swayinfo/elton-reader/releases/latest";
+// The plugin's page in Obsidian's own catalog, where its «Update» button is.
+// Same path an obsidian://show-plugin link takes: Obsidian hands such links to
+// window.OBS_ACT. Without it (another build), the link itself, which the OS
+// passes back to Obsidian.
+function erShowPluginPage(id) {
+  try {
+    if (typeof window.OBS_ACT === "function") { window.OBS_ACT({ action: "show-plugin", id }); return; }
+  } catch (e) { console.warn("Book Reader: show-plugin", e); }
+  window.open("obsidian://show-plugin?id=" + encodeURIComponent(id));
+}
 function cmpVer(a, b) {
   const pa = String(a || "0").split(".").map((n) => parseInt(n, 10) || 0);
   const pb = String(b || "0").split(".").map((n) => parseInt(n, 10) || 0);
@@ -17260,6 +17376,13 @@ const SettingsTab = class extends PluginSettingTab {
       .setName(__ertr("Что нового"))
       .addButton((b) => b.setButtonText(__ertr("Показать")).onClick(() => {
         new WhatsNewModal(this.app, this.plugin, WHATS_NEW.slice(0, 4)).open();
+      }));
+    new Setting(c)
+      .setName(__ertr("Сообщать о новой версии"))
+      .setDesc(__ertr("Раз в день читалка узнаёт на GitHub номер последней версии и, если она новее, предлагает обновиться. О вас ничего не отправляется."))
+      .addButton((b) => b.setButtonText(__ertr("Проверить сейчас")).onClick(() => this.plugin._checkForUpdate(true)))
+      .addToggle((t) => t.setValue(this.plugin.settings.updateCheck !== false).onChange(async (v) => {
+        this.plugin.settings.updateCheck = v; await this.plugin.saveAll();
       }));
     const about = c.createDiv("er-set-hint");
     about.appendText(__ertr("Book Reader {0} · Elton · ", this.plugin.manifest.version));
