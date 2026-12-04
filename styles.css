@@ -990,6 +990,8 @@ body:not(.is-mobile) .er-bot {
 .er-rs .er-act-btn:hover { background: var(--background-modifier-hover); color: var(--text-normal); }
 .er-rs .er-act-btn svg { width: 15px; height: 15px; }
 .er-rs .er-act-btn:hover { border-color: var(--text-faint); }
+.er-rs-quick-notes { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--background-modifier-border); }
+.er-rs-footer { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--background-modifier-border); }
 /* Книга длиннее остальных вкладок: на компьютере поля встают в две колонки,
    чтобы окно не вытягивалось ради одной вкладки. */
 .er-rs-fields { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-items: start; }
