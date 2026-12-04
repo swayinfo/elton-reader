@@ -2621,7 +2621,7 @@ body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail { padding: 0 !important; }
 body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header { display: none !important; }
 body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-content { padding: 32px 40px 30px !important; margin: 0 !important; display: flex; flex-direction: column; }
 body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-close-button,
-body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header-button { position: absolute !important; top: 30px !important; right: 30px !important; inset-inline-end: 30px !important; left: auto !important; margin: 0 !important; width: 36px; height: 36px; padding: 0 !important; border-radius: 50% !important; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header-button { position: absolute !important; top: 30px !important; right: 30px !important; inset-inline-end: 30px !important; left: auto !important; margin: 0 !important; width: 36px; height: 36px; padding: 0 !important; border-radius: 50% !important; display: flex; align-items: center; justify-content: center; }
 body.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-content { padding: 26px 24px calc(22px + var(--er-safe-bottom, 0px)) !important; }
 body.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-close-button,
 body.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header-button { top: 24px !important; right: 16px !important; inset-inline-end: 16px !important; }

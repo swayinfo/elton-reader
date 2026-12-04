@@ -112,6 +112,9 @@ const neutralise = {
       code = code.split('"onreadystatechange" in global.document.createElement("script")').join("false");
       code = code.split('"onreadystatechange" in doc.createElement("script")').join("false");
       code = code.split('"onreadystatechange" in global.document.createElement("script")').join("false");
+      // setImmediate-полифил jszip превращает строку в функцию через new Function;
+      // jszip передаёт туда только функции, так что строку просто не принимаем
+      code = code.split('callback = new Function("" + callback);').join('throw new TypeError("setImmediate expects a function");');
       // загрузка внешнего скрипта: у нас её не бывает
       code = code.split('document.createElement("script")').join('document.createElement("template")');
       code = code.split("document.createElement('script')").join("document.createElement('template')");

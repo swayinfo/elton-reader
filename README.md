@@ -113,6 +113,8 @@ analytics and no ads.
 
 ## What's new in 5.0
 
+**5.0.1.** Quotes go under your own heading in the book note — **Settings → Notes → Heading for quotes** — at the end of that section, even when it sits in the middle of your template; whatever is below stays below. A smaller build: one copy of the zip library instead of two.
+
 **Folders and sorting.** The chips above the library are the folders inside your books folder. **+ Folder** makes a new shelf; drag a book onto a chip with the mouse, or pick **⋯ → Move to folder…** on any device. The **⇅** button sorts by last opened, title, date added or progress. Highlights, progress and the book's note move with the book.
 
 <img src="docs/whats-new/5.0.0/en/folders.jpg" alt="Library with folders" width="720">
@@ -456,6 +458,8 @@ Obsidian.
 ---
 
 ## Что нового в 5.0
+
+**5.0.1.** Цитаты встают под ваш заголовок в заметке книги — **Настройки → Заметки → Заголовок для цитат** — в конец этого раздела, даже если он посередине шаблона; что ниже, остаётся ниже. Сборка стала меньше: одна копия архиватора вместо двух.
 
 **Папки и сортировка.** Чипы над библиотекой — это папки внутри папки с книгами. **+ Папка** создаёт новую полку; книгу можно перетащить на чип мышью или выбрать **⋯ → Переместить в папку…** на любом устройстве. Кнопка **⇅** сортирует по последнему открытию, названию, дате добавления или прогрессу. Выделения, прогресс и заметка книги переезжают вместе с ней.
 

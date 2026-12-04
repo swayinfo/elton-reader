@@ -1,0 +1,62 @@
+# Release build with signed provenance (GitHub artifact attestations), as the
+# Obsidian community directory recommends.
+#
+# How to release: bump the version, `npm run build`, commit main.js together with
+# the sources, push to main, then push a tag equal to the version (5.0.1, no "v").
+# This workflow builds the plugin from the tagged sources, fails if the result is
+# not byte-for-byte the committed main.js, signs main.js / manifest.json /
+# styles.css and attaches them to a DRAFT release. Write the notes and publish it
+# (`gh release edit X.Y.Z --notes-file … --draft=false`).
+name: Release
+
+on:
+  push:
+    tags:
+      - "*"
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+
+      - name: Built main.js must equal the committed one
+        run: git diff --exit-code --stat -- main.js
+
+      - name: Tag must equal the manifest version
+        run: |
+          v=$(node -p "require('./manifest.json').version")
+          test "$v" = "${GITHUB_REF_NAME}" || { echo "tag ${GITHUB_REF_NAME} != manifest $v"; exit 1; }
+
+      - name: Generate artifact attestation
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: |
+            main.js
+            manifest.json
+            styles.css
+
+      - name: Draft release with the assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" main.js manifest.json styles.css --clobber
+          else
+            gh release create "$tag" --draft --title "$tag" --notes "" main.js manifest.json styles.css
+          fi
