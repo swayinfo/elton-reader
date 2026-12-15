@@ -1,4 +1,5 @@
-.er-view { display:flex; flex-direction:column; height:100%; background:var(--er-ui,#f0ede5); overflow:hidden; position:relative; padding:0!important; margin:0!important; box-sizing:border-box; }
+.er-view { display:flex; flex-direction:column; height:100%; background:var(--er-ui,#f0ede5); overflow:hidden; position:relative; box-sizing:border-box; }
+body .er-view.er-view.er-view { padding:0; margin:0; }
 .er-content img { max-width:100%; height:auto; display:block; margin:8px auto; break-inside:avoid; }
 .er-content figure { break-inside:avoid; margin:8px auto; text-align:center; }
 .er-content figure img { margin:0 auto; }
@@ -19,8 +20,8 @@
 .er-eink ::highlight(er-menu-sel) { background-color: rgba(0, 0, 0, 0.22); }
 /* «Остановился здесь» — отметка читателя, держится до следующей. Rendered with the
    Custom Highlight API (no DOM change); .er-stop-block is the fallback where it is missing. */
-::highlight(er-stop) { background-color: rgba(255, 170, 0, 0.30); text-decoration: underline 2px rgba(230, 130, 0, 0.9); }
-.er-eink ::highlight(er-stop) { background-color: rgba(0, 0, 0, 0.15); text-decoration: underline 2px #000; }
+::highlight(er-stop) { background-color: rgba(255, 170, 0, 0.38); text-decoration: underline; }
+.er-eink ::highlight(er-stop) { background-color: rgba(0, 0, 0, 0.15); text-decoration: underline; }
 .er-stop-block { box-shadow: -4px 0 0 rgba(230, 130, 0, 0.9); }
 /* Allow native text selection on touch devices (Obsidian mobile sets user-select:none globally)
    Reverted to exactly this list on purpose. I widened it to every descendant and
@@ -125,7 +126,7 @@ img.er-pdf-lazy:not([data-loaded="1"]) { background:color-mix(in srgb,var(--er-t
 .er-theme-dark  { background:#12121a; color:#ddd8f0; }
 .er-theme-light { background:#faf8f3; color:#1a1a2e; box-shadow:inset 0 0 0 1px #ddd9ce; }
 .er-theme-sepia { background:#f5efe3; color:#2c2416; box-shadow:inset 0 0 0 1px #cfc4a8; }
-.er-theme-btn.active { border-color:var(--er-accent)!important; box-shadow:0 0 0 1px var(--er-accent)!important; }
+body .er-theme-btn.er-theme-btn.er-theme-btn.active { border-color:var(--er-accent); box-shadow:0 0 0 1px var(--er-accent); }
 .er-sz-row { display:flex; align-items:center; gap:8px; padding:0 14px 4px; }
 .er-sz-label { flex:1; text-align:center; font-size:14px; font-weight:700; color:var(--er-text); font-family:'Inter',system-ui,sans-serif; }
 .er-sz-btn { padding:9px 15px; border-radius:8px; background:rgba(0,0,0,.06); border:1px solid var(--er-border); font-size:13px; font-weight:700; color:var(--er-text); cursor:pointer; font-family:'Inter',system-ui,sans-serif; transition:background .13s,transform .1s; user-select:none; }
@@ -135,31 +136,35 @@ img.er-pdf-lazy:not([data-loaded="1"]) { background:color-mix(in srgb,var(--er-t
 .er-ff-btn { padding:10px 4px; border-radius:8px; background:rgba(0,0,0,.04); border:2px solid transparent; font-size:12px; color:var(--er-text); text-align:center; cursor:pointer; transition:border-color .15s,background .13s,transform .1s; }
 .er-ff-btn:hover { background:rgba(0,0,0,.08); }
 .er-ff-btn:active { transform:scale(.94); }
-.er-ff-btn.active { border-color:var(--er-accent)!important; background:color-mix(in srgb,var(--er-accent) 10%,transparent); color:var(--er-accent); }
+.er-ff-btn.active { background:color-mix(in srgb,var(--er-accent) 10%,transparent); color:var(--er-accent); }
+body .er-ff-btn.er-ff-btn.er-ff-btn.active { border-color:var(--er-accent); }
 .er-lh-row { display:flex; gap:7px; padding:0 14px 4px; flex-wrap:wrap; }
 .er-lh-btn { padding:8px 14px; border-radius:8px; background:rgba(0,0,0,.04); border:2px solid transparent; font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600; color:var(--er-text); cursor:pointer; transition:border-color .15s,background .13s,transform .1s; }
 .er-lh-btn:hover { background:rgba(0,0,0,.08); }
 .er-lh-btn:active { transform:scale(.92); }
-.er-lh-btn.active { border-color:var(--er-accent)!important; background:color-mix(in srgb,var(--er-accent) 10%,transparent); color:var(--er-accent); }
+.er-lh-btn.active { background:color-mix(in srgb,var(--er-accent) 10%,transparent); color:var(--er-accent); }
+body .er-lh-btn.er-lh-btn.er-lh-btn.active { border-color:var(--er-accent); }
 .er-col-row { display:flex; gap:7px; padding:0 14px 18px; }
 .er-col-btn { flex:1; padding:11px 4px; border-radius:8px; text-align:center; font-family:'Inter',system-ui,sans-serif; font-size:12px; font-weight:600; color:var(--er-text); cursor:pointer; background:rgba(0,0,0,.04); border:2px solid transparent; transition:border-color .15s,background .13s,transform .1s; }
 .er-col-btn:hover { background:rgba(0,0,0,.08); }
 .er-col-btn:active { transform:scale(.93); }
-.er-col-btn.active { border-color:var(--er-accent)!important; background:color-mix(in srgb,var(--er-accent) 10%,transparent); color:var(--er-accent); }
+.er-col-btn.active { background:color-mix(in srgb,var(--er-accent) 10%,transparent); color:var(--er-accent); }
+body .er-col-btn.er-col-btn.er-col-btn.active { border-color:var(--er-accent); }
 .er-toc-list { display:flex; flex-direction:column; padding-bottom:40px; }
 .er-toc-item { padding:12px 18px; font-family:'Inter',system-ui,sans-serif; font-size:13px; color:var(--er-text); opacity:.75; cursor:pointer; border-bottom:1px solid rgba(0,0,0,.05); line-height:1.5; transition:background .13s,opacity .13s; }
 .er-toc-item:hover { background:rgba(0,0,0,.04); opacity:1; }
 .er-toc-item.active { color:var(--er-accent); opacity:1; font-weight:600; }
 .er-toc-empty { padding:48px 20px; text-align:center; font-family:'Inter',system-ui,sans-serif; font-size:13px; color:var(--er-muted); opacity:.7; }
-.er-modal-lib .modal { padding:0!important; background:var(--er-lib-bg,#faf8f3)!important; border:1px solid var(--er-lib-border,#ddd9ce)!important; border-radius:20px!important; overflow:hidden!important; box-shadow:0 32px 90px rgba(0,0,0,.45)!important; }
+body .er-modal-lib.er-modal-lib.er-modal-lib .modal { padding:0; background:var(--er-lib-bg,#faf8f3); border:1px solid var(--er-lib-border,#ddd9ce); border-radius:20px; overflow:hidden; box-shadow:0 32px 90px rgba(0,0,0,.45); }
 .er-modal-lib .modal-close-button { z-index:6; top:14px; right:14px; }
 /* Obsidian renders an empty header/title row above the modal body. With the
    library's own sepia panel below it, that empty row showed up as a white strip
    across the top of the window. Hide it and let the content own the full box. */
-.er-modal-lib .modal-header,
-.er-modal-lib .modal-title { display:none!important; }
-.er-modal-lib .modal-content { height:100%!important; margin:0!important; padding:0!important;
+body .er-modal-lib.er-modal-lib.er-modal-lib .modal-header,
+body .er-modal-lib.er-modal-lib.er-modal-lib .modal-title { display:none; }
+.er-modal-lib .modal-content {
   border-radius:inherit; overflow:hidden; }
+body .er-modal-lib.er-modal-lib.er-modal-lib .modal-content { height:100%; margin:0; padding:0; }
 .er-lib { display:flex; flex-direction:column; height:100%; background:radial-gradient(130% 70% at 100% -10%,color-mix(in srgb,var(--er-lib-accent) 10%,transparent) 0%,transparent 55%),var(--er-lib-bg,#faf8f3); color:var(--er-lib-text,#1a1a2e); font-family:'Inter',system-ui,sans-serif; overflow:hidden; }
 .er-lib-hdr { display:flex; align-items:center; gap:18px; padding:22px 30px 20px; border-bottom:1px solid var(--er-lib-border,#ddd9ce); flex-shrink:0; flex-wrap:wrap; }
 .er-lib-brand { display:flex; align-items:center; gap:13px; margin-right:auto; }
@@ -170,7 +175,8 @@ img.er-pdf-lazy:not([data-loaded="1"]) { background:color-mix(in srgb,var(--er-t
 .er-lib-search:focus-within { border-color:var(--er-lib-accent); box-shadow:0 0 0 3px color-mix(in srgb,var(--er-lib-accent) 16%,transparent); }
 .er-lib-search-ic { display:flex; color:var(--er-lib-muted); opacity:.75; }
 .er-lib-search-ic svg { width:16px; height:16px; }
-.er-lib-search-input { flex:1; background:transparent!important; border:none!important; outline:none!important; box-shadow:none!important; color:var(--er-lib-text); font-size:13.5px; font-family:'Inter',system-ui,sans-serif; padding:0!important; height:100%; }
+.er-lib-search-input { flex:1; color:var(--er-lib-text); font-size:13.5px; font-family:'Inter',system-ui,sans-serif; height:100%; }
+body .er-lib-search-input.er-lib-search-input.er-lib-search-input { background:transparent; border:none; outline:none; box-shadow:none; padding:0; }
 .er-lib-search-input::placeholder { color:var(--er-lib-muted); opacity:.75; }
 .er-lib-count { font-size:11px; font-weight:700; letter-spacing:.04em; color:var(--er-lib-muted); white-space:nowrap; padding:6px 12px; border-radius:20px; background:color-mix(in srgb,var(--er-lib-text) 5%,transparent); }
 .er-lib-size { display:flex; gap:4px; }
@@ -330,7 +336,7 @@ body:not(.is-mobile) .er-bot {
 
 
 /* ── Highlights ─────────────────────────────────────────────────────────── */
-.er-hl { border-radius:3px; padding:.05em 0; box-decoration-break:clone; -webkit-box-decoration-break:clone; cursor:pointer; transition:filter .12s; }
+.er-hl { border-radius:3px; padding:.05em 0; cursor:pointer; transition:filter .12s; }
 .er-hl:hover { filter:brightness(.92); }
 .er-hl-flash { animation:er-hl-flash 1.2s ease; }
 @keyframes er-hl-flash { 0%,100%{ box-shadow:none; } 30%{ box-shadow:0 0 0 3px var(--er-accent); } }
@@ -346,7 +352,7 @@ body:not(.is-mobile) .er-bot {
    that was the «всё поехало» in the selection screenshot. */
 /* On a phone the class carries only the LOOK — the wrapping, the width cap.
    WHERE it goes is decided in positionHlPopup, which places it just under the
-   selection; pinning left/top here with !important would silently overrule
+   selection; pinning left/top here with an important flag would silently overrule
    that and put the bar back in the corner. */
 .er-hl-popup.er-hl-popup-docked { right:auto;
   transform:translateY(6px) scale(.96);
@@ -473,6 +479,20 @@ body:not(.is-mobile) .er-bot {
 .er-onb-start { background:var(--interactive-accent); color:var(--text-on-accent); font-weight:700; }
 .er-onb-skip { text-align:center; margin-top:12px; min-height:18px; font-size:12px; color:var(--text-faint); cursor:pointer; user-select:none; }
 .er-onb-skip:hover { color:var(--text-muted); text-decoration:underline; }
+/* 5.0.3: the short start — four screens with buttons that do the thing. */
+.er-onb-quick .er-onb-card { min-height:280px; }
+.er-onb-acts { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; margin-top:6px; }
+.er-onb-acts button { cursor:pointer; }
+.er-onb-done { flex-basis:100%; text-align:center; font-size:13px; font-weight:600; color:var(--text-success, #2e9d5b); margin-bottom:2px; }
+.er-onb-more { margin-top:auto; padding-top:10px; text-align:center; font-size:13px; color:var(--text-accent); cursor:pointer; }
+.er-onb-more:hover { text-decoration:underline; }
+/* Elton AI key, one window from the welcome, the AI chat and the 🔊 button. */
+.er-key-modal { max-width:460px; }
+.er-key-modal .er-key-why { font-weight:600; color:var(--text-normal); margin:2px 0 8px; }
+.er-key-modal .er-key-desc { color:var(--text-muted); line-height:1.5; margin:0 0 14px; }
+.er-key-modal .er-key-input { width:100%; font-size:15px; padding:8px 12px; height:auto; }
+.er-key-modal .er-key-hint { font-size:12px; color:var(--text-faint); line-height:1.45; margin:8px 0 16px; }
+.er-key-modal .er-key-foot { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
 
 /* Each screen re-mounts its card, so this keyframe replays on every page turn —
    a short, low-travel fade-up that makes paging feel like turning a page rather
@@ -496,16 +516,11 @@ body:not(.is-mobile) .er-bot {
    and forced, or the active segment ends up as a plain white button (white text
    on white = invisible, which is exactly what happened on screen 137). */
 .er-lang-switch .er-lang-opt { box-sizing:border-box; cursor:pointer; margin:0;
-  padding:3px 11px; border:none !important; border-radius:999px !important;
-  font-size:11px; font-weight:700; letter-spacing:.03em; line-height:1.5;
-  box-shadow:none !important; background:transparent !important;
-  color:var(--text-muted) !important; transition:color .15s ease, background .15s ease; }
-.er-lang-switch .er-lang-opt:hover { color:var(--text-normal) !important;
-  background:transparent !important; }
-.er-lang-switch .er-lang-opt.er-lang-on {
-  background:var(--interactive-accent) !important;
-  color:var(--text-on-accent) !important;
-  box-shadow:0 1px 3px rgba(0,0,0,.2) !important; }
+  padding:3px 11px;
+  font-size:11px; font-weight:700; letter-spacing:.03em; line-height:1.5; transition:color .15s ease, background .15s ease; }
+body .er-lang-switch.er-lang-switch.er-lang-switch .er-lang-opt { border:none; border-radius:999px; box-shadow:none; background:transparent; color:var(--text-muted); }
+body .er-lang-switch.er-lang-switch.er-lang-switch .er-lang-opt:hover { color:var(--text-normal); background:transparent; }
+body .er-lang-switch.er-lang-switch.er-lang-switch .er-lang-opt.er-lang-on { background:var(--interactive-accent); color:var(--text-on-accent); box-shadow:0 1px 3px rgba(0,0,0,.2); }
 
 /* ── Daily reading-goal bar ──────────────────────────────────────────────── */
 .er-goalbar { position:relative; flex-shrink:0; height:22px; margin:0 16px 9px; border-radius:8px; overflow:hidden; display:flex; align-items:center; justify-content:center; background:color-mix(in srgb,var(--er-text,#1a1a2e) 8%,transparent); box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--er-text,#1a1a2e) 6%,transparent); transition:opacity .5s ease; }
@@ -662,11 +677,12 @@ body:not(.is-mobile) .er-bot {
 .er-set-body h3:first-child { margin-top: 4px; }
 /* Phones: a row of tabs would be unusable, so stack them. */
 .is-mobile .er-set-tabs { flex-wrap:wrap; align-items:center; border:none; gap:6px; overflow:visible; }
-.is-mobile .er-set-tab { border:1px solid var(--background-modifier-border) !important; transform:none !important;
+.is-mobile .er-set-tab {
   border-radius:999px; padding:6px 12px; font-size:13.5px; }
+body.is-mobile.is-mobile.is-mobile .er-set-tab { border:1px solid var(--background-modifier-border); transform:none; }
 .is-mobile .er-set-tab:first-child { margin-left:0; }
-.is-mobile .er-set-tab-on { background:var(--interactive-accent); color:var(--text-on-accent);
-  border-color:var(--interactive-accent) !important; }
+.is-mobile .er-set-tab-on { background:var(--interactive-accent); color:var(--text-on-accent); }
+body.is-mobile.is-mobile.is-mobile .er-set-tab-on { border-color:var(--interactive-accent); }
 
 /* ── Главная вкладка настроек: приветствие, а не форма ─────────────────────── */
 .er-home { padding: 6px 2px 20px; }
@@ -676,7 +692,7 @@ body:not(.is-mobile) .er-bot {
 .er-home-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .er-home-acts button { height: auto; min-height: 36px; padding: 8px 16px; font-size: 14px; }
 .is-mobile .er-home-acts button { flex: 1 1 auto; min-height: 44px; }
-.er-home-lang { border-top: none !important; }
+body .er-home-lang.er-home-lang.er-home-lang { border-top: none; }
 .er-home-lang .setting-item-description { font-size: 12px; }
 
 /* Короткая подсказка под группой настроек — тихая строка, не плашка. */
@@ -723,23 +739,24 @@ body:not(.is-mobile) .er-bot {
    every fade, blur and shadow leaves a visible smear, and low-contrast greys turn
    into mush. So: no animation, no translucency, pure black on white, hard edges,
    and page turns that jump instead of sliding. */
-.er-eink .er-flow { transition: none !important; }
-.er-eink *, .er-eink *::before, .er-eink *::after {
-  transition: none !important; animation: none !important;
-  box-shadow: none !important; text-shadow: none !important;
-  filter: none !important; backdrop-filter: none !important;
-}
+body .er-eink.er-eink.er-eink .er-flow { transition: none; }
+body .er-eink.er-eink.er-eink *,
+body .er-eink.er-eink.er-eink *::before,
+body .er-eink.er-eink.er-eink *::after { transition: none; animation: none; box-shadow: none; text-shadow: none; filter: none; backdrop-filter: none; }
 .er-eink .er-area { border-color: #000; border-radius: 0; }
-.er-eink .er-relayouting .er-area { filter: none !important; opacity: 1; }
+.er-eink .er-relayouting .er-area { opacity: 1; }
+body .er-eink.er-eink.er-eink .er-relayouting .er-area { filter: none; }
 .er-eink .er-relayout-spin { display: none; }
 /* Controls need hard borders to be visible at all without greys. */
 .er-eink .er-ibtn, .er-eink .er-col-btn, .er-eink .er-lh-btn,
-.er-eink .er-setup-btn, .er-eink .er-act-btn {
-  border: 1px solid #000 !important; border-radius: 0; opacity: 1;
-}
-.er-eink .er-col-btn.active, .er-eink .er-lh-btn.active {
-  background: #000 !important; color: #fff !important;
-}
+.er-eink .er-setup-btn, .er-eink .er-act-btn { border-radius: 0; opacity: 1; }
+body .er-eink.er-eink.er-eink .er-ibtn,
+body .er-eink.er-eink.er-eink .er-col-btn,
+body .er-eink.er-eink.er-eink .er-lh-btn,
+body .er-eink.er-eink.er-eink .er-setup-btn,
+body .er-eink.er-eink.er-eink .er-act-btn { border: 1px solid #000; }
+body .er-eink.er-eink.er-eink .er-col-btn.active,
+body .er-eink.er-eink.er-eink .er-lh-btn.active { background: #000; color: #fff; }
 /* Bigger hit areas: e-ink devices are usually tapped, often through a case. */
 .er-eink .er-ibtn { min-width: 40px; min-height: 40px; }
 .er-eink .er-hist-chip, .er-eink .er-lib-chip { border-radius: 0; }
@@ -880,8 +897,9 @@ body:not(.is-mobile) .er-bot {
    invitation rather than a raw URL, and centres itself in either container. */
 .er-onb-tg { display: block; width: fit-content; margin: 12px auto 2px;
   padding: 9px 18px; border-radius: 999px; font-size: 13px; font-weight: 700;
-  text-decoration: none; color: var(--text-on-accent) !important;
+  text-decoration: none;
   background: var(--interactive-accent); transition: background .15s ease; }
+body .er-onb-tg.er-onb-tg.er-onb-tg { color: var(--text-on-accent); }
 .er-onb-tg:hover { background: var(--interactive-accent-hover); text-decoration: none; }
 .er-wn-cta { text-align: center; margin-top: 14px; padding-top: 12px;
   border-top: 1px solid var(--background-modifier-border); }
@@ -905,7 +923,7 @@ body:not(.is-mobile) .er-bot {
   border-bottom: 1px solid var(--background-modifier-border);
   overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
 .er-rs-tabs::-webkit-scrollbar { display: none; }
-.er-rs .er-rs-tab { all: unset; box-sizing: border-box; padding: 8px 12px 9px; font-size: 14px; font-weight: 600;
+.er-rs .er-rs-tab { appearance: none; -webkit-appearance: none; background: none; border: 0; border-radius: 0; min-width: auto; justify-content: normal; align-items: normal; gap: normal; margin: 0; width: auto; height: auto; min-height: auto; font: inherit; letter-spacing: inherit; text-align: inherit; outline: none; display: inline; box-sizing: border-box; padding: 8px 12px 9px; font-size: 14px; font-weight: 600;
   cursor: pointer; white-space: nowrap; color: var(--text-muted);
   box-shadow: inset 0 -2px 0 transparent; transition: color .13s, box-shadow .13s; }
 .er-rs .er-rs-tab:hover { color: var(--text-normal); }
@@ -1087,7 +1105,7 @@ body:not(.is-mobile) .er-bot {
    ────────────────────────────────────────────────────────────────────── */
 
 /* Show / hide. Last in the file so it wins over the class that sets the
-   element's normal display, without needing !important. */
+   element's normal display, without needing an important flag. */
 .er-hidden { display: none; }
 
 /* A settings row that stacks instead of splitting left/right.
@@ -1164,7 +1182,7 @@ body:not(.is-mobile) .er-bot {
 .er-centered { margin: auto; }
 
 /* Library cover art. Scoped tightly enough to beat a theme's background rules
-   without !important, which would in turn block the reader's own themes. */
+   without an important flag, which would in turn block the reader's own themes. */
 .er-lib-cover.er-cover-img,
 .er-lib-card .er-cover-img {
   background-position: center;
@@ -1210,7 +1228,7 @@ body:not(.is-mobile) .er-bot {
 }
 /* The mobile build pads the modal container itself; unchecked it shows as bands
    of dimmed background down both sides of the book. */
-.er-fullscreen-container.modal-container { padding: 0 !important; }
+body .er-fullscreen-container.er-fullscreen-container.er-fullscreen-container.modal-container { padding: 0; }
 .modal.er-fullscreen-modal .er-fullscreen-content,
 .er-fullscreen-content {
   flex: 1;
@@ -1244,7 +1262,7 @@ body:not(.is-mobile) .er-bot {
    happened to land the toolbar just under a 52px status bar on a Pixel — and
    under the clock on any phone with a taller one (S26 Ultra, cut-out screens).
    Measured on Android 14, Obsidian 1.14.4: header 0–40, content from 40. */
-.modal.er-fullscreen-modal > .modal-header { display: none !important; }
+body .modal.modal.modal.er-fullscreen-modal > .modal-header { display: none; }
 .modal.er-fullscreen-modal .modal-content.er-fullscreen-content,
 .is-phone .modal.er-fullscreen-modal .modal-content.er-fullscreen-content,
 .is-tablet .modal.er-fullscreen-modal .modal-content.er-fullscreen-content {
@@ -1275,14 +1293,10 @@ body:not(.is-mobile) .er-bot {
    pointer-events go with it so a theme that re-asserts display cannot bring back
    a tappable ghost. Still scoped to our own window: no other dialog in Obsidian
    loses its way out. */
-.er-fullscreen-modal .modal-close-button,
-.er-fullscreen-container .modal-close-button,
-.er-fullscreen-modal .modal-header-button,
-.er-fullscreen-container .modal-header-button {
-  display: none !important;
-  visibility: hidden !important;
-  pointer-events: none !important;
-}
+body .er-fullscreen-modal.er-fullscreen-modal.er-fullscreen-modal .modal-close-button,
+body .er-fullscreen-container.er-fullscreen-container.er-fullscreen-container .modal-close-button,
+body .er-fullscreen-modal.er-fullscreen-modal.er-fullscreen-modal .modal-header-button,
+body .er-fullscreen-container.er-fullscreen-container.er-fullscreen-container .modal-header-button { display: none; visibility: hidden; pointer-events: none; }
 
 /* Opening a book: hold the text back until it is showing the resumed page.
    Laying the book out necessarily paints spread 0 first, and readers saw the
@@ -1306,7 +1320,14 @@ body:not(.is-mobile) .er-bot {
    then scrolled the whole reader sideways by up to 270px and back — the book
    jerked every time Contents or Search opened. "clip" (unlike "hidden") cannot
    be scrolled even from code; older WebKit keeps "hidden". */
-.er-view, .er-mview, .er-fullscreen-content { overflow: hidden !important; overflow: clip !important; }
+body .er-view.er-view.er-view,
+body .er-mview.er-mview.er-mview,
+body .er-fullscreen-content.er-fullscreen-content.er-fullscreen-content { overflow: hidden; }
+@supports (overflow: clip) {
+  body .er-view.er-view.er-view,
+  body .er-mview.er-mview.er-mview,
+  body .er-fullscreen-content.er-fullscreen-content.er-fullscreen-content { overflow: clip; }
+}
 .er-veil {
   position: absolute;
   inset: 0;
@@ -1901,9 +1922,8 @@ body:not(.is-mobile) .er-bot {
 }
 .er-clip.er-clip-scroll .er-flow {
   /* Nothing is translated in this mode; the browser owns the motion. */
-  transform: none !important;
-  will-change: auto;
-}
+  will-change: auto; }
+body .er-clip.er-clip.er-clip.er-clip-scroll .er-flow { transform: none; }
 /* Page-turn arrows still work (a screenful at a time) but the side click zones
    would fight the scroll, so they are off here. */
 .er-navclick .er-clip-scroll { cursor: auto; }
@@ -1975,12 +1995,9 @@ body:not(.is-mobile) .er-bot {
     --modal-width: min(94vw, 1560px);
     --modal-max-width: min(94vw, 1560px);
     --modal-height: var(--er-sheet);
-    --modal-max-height: var(--er-sheet);
-    width: min(94vw, 1560px) !important;
-    max-width: min(94vw, 1560px) !important;
-    height: var(--er-sheet) !important;
-    max-height: var(--er-sheet) !important;
-  }
+    --modal-max-height: var(--er-sheet); }
+body .er-modal-lib.er-modal-lib.er-modal-lib .modal,
+body .er-modal-lib.er-modal-lib.er-modal-lib.modal-container .modal { width: min(94vw, 1560px); max-width: min(94vw, 1560px); height: var(--er-sheet); max-height: var(--er-sheet); }
 }
 
 /* Slightly denser grid to match the extra width: the covers stay the same size,
@@ -2086,9 +2103,9 @@ body:not(.is-mobile) .er-bot {
    Obsidian can move any leaf into a separate OS window, a modal never leaves. */
 .er-lib-as-view.er-modal-lib,
 .er-lib-as-view .view-content {
-  padding: 0 !important;
-  overflow: hidden;
-}
+  overflow: hidden; }
+body .er-lib-as-view.er-lib-as-view.er-lib-as-view.er-modal-lib,
+body .er-lib-as-view.er-lib-as-view.er-lib-as-view .view-content { padding: 0; }
 .er-lib-as-view .er-lib {
   height: 100%;
   border-radius: 0;
@@ -2201,8 +2218,9 @@ body:not(.is-mobile) .er-bot {
 
 /* PDF running heads and page numbers: kept in the text (positions are counted
    in paragraphs) but small, quiet and set apart from the reading text. */
-.er-flow p.er-pdf-folio { font-size: .72em; opacity: .45; text-align: center !important; text-indent: 0;
+.er-flow p.er-pdf-folio { font-size: .72em; opacity: .45; text-indent: 0;
   margin: 1.2em 0 1.2em; letter-spacing: .02em; font-variant-numeric: tabular-nums; }
+body .er-flow.er-flow.er-flow p.er-pdf-folio { text-align: center; }
 
 /* "Original pages" PDF mode: the page picture is the content; its text stays
    in the flow with no height (contents, search and the saved place use it). */
@@ -2231,8 +2249,10 @@ body { --er-safe-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-t
    phone, where the library is the whole screen. */
 body:not(.is-phone) .er-lib { container-type: inline-size; container-name: erlib; }
 @container erlib (max-width: 360px) {
-  .er-lib-hdr, .er-lib-chips, .er-lib-hint { display: none !important; }
-  .er-lib-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)) !important; gap: 10px 8px !important; padding: 10px !important; }
+  body .er-lib-hdr.er-lib-hdr.er-lib-hdr,
+body .er-lib-chips.er-lib-chips.er-lib-chips,
+body .er-lib-hint.er-lib-hint.er-lib-hint { display: none; }
+  body .er-lib-grid.er-lib-grid.er-lib-grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 10px 8px; padding: 10px; }
   .er-lib-info { display: none; }
   .er-lib-card { border-radius: 8px; }
   .er-lib-fitbtn, .er-lib-morebtn { display: none; }
@@ -2300,9 +2320,12 @@ body:not(.is-phone) .er-lib { container-type: inline-size; container-name: erlib
 /* Markdown-заметка в читалке: служебные элементы рендера — без рамок и кнопок. */
 .er-flow .callout { margin: .8em 0; padding: .6em .9em; border-radius: 8px; border: none; mix-blend-mode: normal;
   background: color-mix(in srgb, var(--er-accent) 9%, transparent); color: var(--er-text); }
-.er-flow .callout *, .er-flow .callout-title, .er-flow .callout-title-inner { color: var(--er-text) !important; }
+body .er-flow.er-flow.er-flow .callout *,
+body .er-flow.er-flow.er-flow .callout-title,
+body .er-flow.er-flow.er-flow .callout-title-inner { color: var(--er-text); }
 .er-flow .callout-title { display: flex; gap: .4em; align-items: center; font-weight: 600; }
-.er-flow .callout-icon svg { width: 1em; height: 1em; color: var(--er-accent) !important; }
+.er-flow .callout-icon svg { width: 1em; height: 1em; }
+body .er-flow.er-flow.er-flow .callout-icon svg { color: var(--er-accent); }
 .er-flow .callout-content p { margin: .3em 0 0; }
 
 /* ── 4.0: notes that point into the book ── an empty span drawn by CSS, so the
@@ -2344,14 +2367,14 @@ body:not(.is-phone) .er-lib { container-type: inline-size; container-name: erlib
 .er-wn2-name { font-size: 15px; font-weight: 600; line-height: 1.3; color: var(--text-normal); }
 .er-wn2-line { margin-top: 2px; font-size: 14px; line-height: 1.4; color: var(--text-muted); }
 .er-wn2-dots { display: flex; justify-content: center; gap: 8px; margin: 26px 0 18px; min-height: 7px; }
-.er-wn2-modal button.er-wn2-dot { all: unset; cursor: pointer; width: 7px; height: 7px; border-radius: 50%;
+.er-wn2-modal button.er-wn2-dot { appearance: none; -webkit-appearance: none; box-sizing: content-box; border: 0; box-shadow: none; min-width: auto; justify-content: normal; align-items: normal; gap: normal; margin: 0; padding: 0; min-height: auto; font: inherit; color: inherit; letter-spacing: inherit; text-align: inherit; white-space: normal; outline: none; display: inline; cursor: pointer; width: 7px; height: 7px; border-radius: 50%;
   background: var(--text-faint); opacity: .45; transition: opacity .2s; }
 .er-wn2-modal button.er-wn2-dot.is-on { opacity: 1; background: var(--text-normal); }
 .er-wn2-modal button.er-wn2-next { width: 100%; height: 48px; border-radius: 12px; font-size: 16px; font-weight: 600;
   box-shadow: none; transition: transform .16s ease-out, filter .16s ease-out; }
 .er-wn2-modal button.er-wn2-next:active { transform: scale(.97); }
 .er-wn2-modal button.er-wn2-next:hover { filter: brightness(1.06); }
-.er-wn2-modal button.er-wn2-all { all: unset; cursor: pointer; align-self: center; margin-top: 14px; font-size: 13px;
+.er-wn2-modal button.er-wn2-all { appearance: none; -webkit-appearance: none; box-sizing: content-box; transition: all 0s; background: none; border: 0; border-radius: 0; box-shadow: none; min-width: auto; justify-content: normal; align-items: normal; gap: normal; margin: 0; padding: 0; width: auto; height: auto; min-height: auto; font: inherit; letter-spacing: inherit; text-align: inherit; white-space: normal; outline: none; display: inline; cursor: pointer; align-self: center; margin-top: 14px; font-size: 13px;
   color: var(--text-accent); }
 .er-wn2-modal button.er-wn2-all:hover { text-decoration: underline; }
 .er-wn2-modal button.er-wn2-dot:focus-visible, .er-wn2-modal button.er-wn2-all:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 3px; border-radius: 4px; }
@@ -2409,6 +2432,8 @@ body:not(.is-mobile) .er-ai-modal .modal-content { height: 100%; box-sizing: bor
   font-size: 13px; background: transparent; box-shadow: inset 0 0 0 1px var(--background-modifier-border);
   color: var(--text-normal); transition: transform .16s ease-out; }
 .er-ai-modal button.er-ai-retry:active { transform: scale(.97); }
+.er-ai-modal .er-ai-retry-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.er-ai-modal button.er-ai-retry.mod-cta { background: var(--interactive-accent); color: var(--text-on-accent); }
 .er-ai-modal .er-ai-typing-text { color: var(--text-faint); font-size: 13px; }
 .er-ai-modal .er-ai-acts { display: flex; gap: 2px; margin-top: 6px; }
 .er-ai-modal button.er-ai-act { height: 28px; padding: 0 10px; border-radius: 999px; background: transparent; box-shadow: none;
@@ -2420,15 +2445,15 @@ body:not(.is-mobile) .er-ai-modal .modal-content { height: 100%; box-sizing: bor
   margin-top: 8px; padding: 5px 5px 5px 18px; border: 1px solid var(--background-modifier-border); border-top-width: 1px;
   border-radius: 999px; background: var(--background-primary); transition: border-color .15s ease-out; }
 .er-ai-modal .er-ai-bar:focus-within { border-color: var(--interactive-accent); }
-.er-ai-modal input.er-ai-input { flex: 1 1 auto; min-width: 0; height: 36px; margin: 0; padding: 0;
-  border: none !important; border-radius: 0; background: transparent !important; box-shadow: none !important;
+.er-ai-modal input.er-ai-input { flex: 1 1 auto; min-width: 0; height: 36px; margin: 0; padding: 0; border-radius: 0;
   font-size: 15px; color: var(--text-normal); }
+body .er-ai-modal.er-ai-modal.er-ai-modal input.er-ai-input { border: none; background: transparent; box-shadow: none; }
 .er-ai-modal button.er-ai-send { position: static; flex: 0 0 auto; width: 36px; height: 36px; margin: 0; padding: 0;
   border-radius: 50%; display: grid; place-items: center; background: var(--interactive-accent); color: var(--text-on-accent);
   border: none; box-shadow: none; transition: transform .16s ease-out, opacity .15s ease-out; }
 .er-ai-modal button.er-ai-send svg { width: 16px; height: 16px; }
 .er-ai-modal button.er-ai-send:active { transform: scale(.94); }
-.er-ai-modal .er-ai-bar:has(input:placeholder-shown) button.er-ai-send { opacity: .4; }
+.er-ai-modal .er-ai-bar.er-ai-empty button.er-ai-send { opacity: .4; }
 /* Phone: the window is a sheet; keep Obsidian's mobile padding, the home bar
    gap under the field, and finger-sized controls. */
 .is-mobile .modal.er-ai-modal { width: 100%; height: var(--er-sheet); }
@@ -2500,9 +2525,11 @@ body:not(.is-mobile) .er-ai-modal .modal-content { height: 100%; box-sizing: bor
 /* In a narrow sidebar the compact library keeps its folders: «Библиотека» and
    the shelves, as asked, instead of covers only. */
 @container erlib (max-width: 360px) {
-  .er-lib-compact .er-lib-hdr { display:flex !important; padding:6px 8px; }
+  .er-lib-compact .er-lib-hdr { padding:6px 8px; }
+body .er-lib-compact.er-lib-compact.er-lib-compact .er-lib-hdr { display:flex; }
   .er-lib-compact .er-lib-search { display:none; }
-  .er-lib-compact .er-lib-chips { display:flex !important; padding:0 8px; }
+  .er-lib-compact .er-lib-chips { padding:0 8px; }
+body .er-lib-compact.er-lib-compact.er-lib-compact .er-lib-chips { display:flex; }
 }
 
 /* ── Changing the ends of a highlight (5.0.0) ───────────────────────────── */
@@ -2537,11 +2564,12 @@ body:not(.is-mobile) .er-ai-modal .modal-content { height: 100%; box-sizing: bor
 .er-eink .er-pdf-hint { border-radius:0; box-shadow:none; border:2px solid #000; }
 
 /* ── Book contents docked in the sidebar (5.0.0) ────────────────────────── */
-.er-toc-side { padding:10px 8px 24px !important; overflow-y:auto; }
+.er-toc-side { overflow-y:auto; }
+body .er-toc-side.er-toc-side.er-toc-side { padding:10px 8px 24px; }
 .er-toc-side .er-pan-title { padding:4px 8px 10px; font-weight:700; font-size:13px; }
 .er-toc-side .er-toc-find { padding:0 4px 8px; }
 .er-toc-side .er-toc-item { border-radius:6px; }
-.er-toc-dock { margin-left:10px; font-size:11px; font-weight:500; color:var(--text-muted); cursor:pointer; text-decoration:underline dotted; text-underline-offset:3px; }
+.er-toc-dock { margin-left:10px; font-size:11px; font-weight:500; color:var(--text-muted); cursor:pointer; border-bottom:1px dotted currentColor; }
 .er-toc-dock:hover { color:var(--text-accent); }
 .er-toc-side { --er-text: var(--text-normal); --er-accent: var(--text-accent); }
 .er-toc-side .er-toc-item { padding:6px 10px; border-bottom:none; font-size:13px; }
@@ -2561,7 +2589,7 @@ body:not(.is-mobile) .er-ai-modal .modal-content { height: 100%; box-sizing: bor
 .er-wn3-page.is-back { animation-name: er-wn3-in-back; }
 @keyframes er-wn3-in-fwd { from { opacity: 0; transform: translateX(18px); } }
 @keyframes er-wn3-in-back { from { opacity: 0; transform: translateX(-18px); } }
-.er-wn2-modal button.er-wn3-back { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; font-size: 14px; color: var(--text-accent); padding: 6px 8px; border-radius: 8px; }
+.er-wn2-modal button.er-wn3-back { appearance: none; -webkit-appearance: none; box-sizing: content-box; transition: all 0s; background: none; border: 0; box-shadow: none; min-width: auto; justify-content: normal; margin: 0; width: auto; height: auto; min-height: auto; font: inherit; letter-spacing: inherit; text-align: inherit; white-space: normal; outline: none; cursor: pointer; display: inline-flex; align-items: center; gap: 2px; font-size: 14px; color: var(--text-accent); padding: 6px 8px; border-radius: 8px; }
 .er-wn2-modal button.er-wn3-back:hover { background: var(--background-modifier-hover); }
 .er-wn2-modal button.er-wn3-back:focus-visible { outline: 2px solid var(--interactive-accent); }
 .er-wn3-back svg { width: 18px; height: 18px; }
@@ -2617,14 +2645,17 @@ body:not(.is-mobile) .er-ai-modal .modal-content { height: 100%; box-sizing: bor
    Cupertino, for one, sets the content padding to 4px 24px and pins the ✕ to
    the very corner — which pressed the story against the top edge. So the frame
    is reset here and the margins, and the ✕ (level with the top row), are ours. */
-body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail { padding: 0 !important; }
-body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header { display: none !important; }
-body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-content { padding: 32px 40px 30px !important; margin: 0 !important; display: flex; flex-direction: column; }
+body .modal.modal.modal.er-wn2-modal.er-wn3-detail.er-wn3-detail { padding: 0; }
+body .modal.modal.modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header { display: none; }
+body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-content { display: flex; flex-direction: column; }
+body .modal.modal.modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-content { padding: 32px 40px 30px; margin: 0; }
 body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-close-button,
-body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header-button { position: absolute !important; top: 30px !important; right: 30px !important; inset-inline-end: 30px !important; left: auto !important; margin: 0 !important; width: 36px; height: 36px; padding: 0 !important; border-radius: 50% !important; display: flex; align-items: center; justify-content: center; }
-body.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-content { padding: 26px 24px calc(22px + var(--er-safe-bottom, 0px)) !important; }
-body.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-close-button,
-body.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header-button { top: 24px !important; right: 16px !important; inset-inline-end: 16px !important; }
+body .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header-button { width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; }
+body .modal.modal.modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-close-button,
+body .modal.modal.modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header-button { position: absolute; top: 30px; right: 30px; inset-inline-end: 30px; left: auto; margin: 0; padding: 0; border-radius: 50%; }
+body.is-mobile.is-mobile.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-content { padding: 26px 24px calc(22px + var(--er-safe-bottom, 0px)); }
+body.is-mobile.is-mobile.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-close-button,
+body.is-mobile.is-mobile.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-detail > .modal-header-button { top: 24px; right: 16px; inset-inline-end: 16px; }
 
 /* «A new version is out» notice: the text, then two buttons. */
 .er-update-notice-btns {

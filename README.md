@@ -118,6 +118,8 @@ analytics and no ads.
 
 ## What's new in 5.0
 
+**5.0.3.** Chapter titles in books made by a converter (often from FB2) — marked with a paragraph style instead of a heading — look like titles again: large and on their own line, with the epigraph in italics; reading places and highlights do not move. A new four-screen welcome with **Open library** and **Enter key** buttons (the detailed settings tour is one tap away). The Elton AI key is entered in one window — from the welcome, the AI window or the 🔊 button. The plugin is lighter, 4.9 MB instead of 6.2, so Obsidian Sync on the Standard plan carries it. Styles rewritten without `!important` and `:has`, following the directory review.
+
 **5.0.2.** When a new version is out, the reader says so once a day, with a button to the plugin's page in the catalog. Off in **Settings → About → Tell me about a new version**.
 
 **5.0.1.** Quotes go under your own heading in the book note — **Settings → Notes → Heading for quotes** — at the end of that section, even when it sits in the middle of your template; whatever is below stays below. A smaller build: one copy of the zip library instead of two.
@@ -470,6 +472,8 @@ Obsidian.
 ---
 
 ## Что нового в 5.0
+
+**5.0.3.** Названия глав в книгах, собранных конвертером (часто из FB2), — где глава отмечена стилем абзаца, а не заголовком, — снова выглядят заголовками: крупно и отдельной строкой, эпиграф — курсивом; места чтения и выделения не сдвигаются. Новое приветствие на четыре экрана с кнопками **Открыть библиотеку** и **Ввести ключ** (подробный разбор настроек — по кнопке). Ключ Elton AI вводится в одном окне — из приветствия, окна ИИ или по кнопке 🔊. Плагин стал легче — 4,9 МБ вместо 6,2, и Obsidian Sync на тарифе Standard его синхронизирует. Стили переписаны без `!important` и `:has` по рекомендациям проверки каталога.
 
 **5.0.2.** Когда выходит новая версия, читалка раз в день сообщает об этом — с кнопкой на страницу плагина в каталоге. Выключается в **Настройки → О плагине → Сообщать о новой версии**.
 

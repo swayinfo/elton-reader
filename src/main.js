@@ -2088,7 +2088,7 @@ function erTtsToggle(view, grab) {
   if (view._tts) { erTtsStop(view); return; }
   const s = view.plugin.settings;
   if (!erTtsKey(s)) {
-    new Notice(__ertr("Для озвучки нужен ключ Elton AI: Настройки → Функции → «ИИ, голос и перевод»."), 8e3);
+    new ErKeyModal(view.app, view.plugin, { kind: "tts", why: __ertr("Для чтения вслух нужен ключ Elton AI."), onSaved: () => erTtsToggle(view, grab) }).open();
     return;
   }
   if (!view.pager || !view.pager.flow || !view.file) return;
@@ -5305,6 +5305,14 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
 .er-flow p,.er-flow h1,.er-flow h2,.er-flow h3,.er-flow h4{
   padding-left:${pad}px;padding-right:${pad}px;margin:0 0 ${Math.max(0, Math.min(2, Number(settings.paraSpacing) || 0.75))}em}
 .er-flow h1,.er-flow h2,.er-flow h3,.er-flow h4{margin-top:1.1em}
+/* Titles and quotes marked by class (see erRoleAttr). */
+.er-flow p.er-role-title,.er-flow p.er-role-subtitle{font-weight:700;line-height:1.25;text-align:center;text-indent:0;hyphens:manual;-webkit-hyphens:manual;margin-top:1.1em;break-after:avoid-column}
+.er-flow p.er-role-title{font-size:1.4em}
+.er-flow p.er-role-title.er-role-minor{font-size:1.15em;text-align:left}
+.er-flow p.er-role-title+p.er-role-title{margin-top:0}
+.er-flow p.er-role-cite,.er-flow p.er-role-epigraph{text-indent:0;padding-left:calc(${pad}px + 1.5em)}
+.er-flow p.er-role-epigraph{font-style:italic;margin-bottom:.25em}
+.er-flow p.er-role-epigraph+p:not(.er-role-epigraph){margin-top:1em}
 .er-flow>p:first-of-type,.er-flow .er-section:first-child>p:first-child,
 .er-flow .er-section:first-child>h1:first-child,.er-flow .er-section:first-child>h2:first-child,
 .er-flow .er-section:first-child>h3:first-child{padding-top:${padVt}px}
@@ -5607,6 +5615,9 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
       // is asked for only when the move was a deliberate jump, not while the
       // reader is dragging — that would fight the finger.
       const viewH = this.clip.clientHeight || 1;
+      // Ничего не сдвигаем: прокручивает сам браузер (раньше это держал
+      // transform:none !important в стилях).
+      this.flow.style.removeProperty("transform");
       this.clip.scrollTo({ top: this.spread * viewH, behavior: animate ? "smooth" : "auto" });
       return;
     }
@@ -5878,6 +5889,38 @@ async function extractEpub(file, app) {
   const spineItems = book.spine.spineItems;
   const parts = [];
   const XLINK = "http://www.w3.org/1999/xlink";
+  // The book's own table of contents (NCX / nav), as anchor keys. Many EPUBs
+  // mark chapters with styled paragraphs rather than <h1>, and their contents
+  // came out empty ("Book contents not available", issue #8) — the book knew
+  // its chapters all along.
+  // Read before the chapters: a title's size follows its level here (erRoleAttr).
+  const navLevel = new Map();
+  try {
+    const nav = await book.loaded.navigation;
+    const urls = spineItems.map((it) => String(it.url || "").replace(/^\/+/, ""));
+    const keyFor = (href) => {
+      const [pathPart, frag] = String(href || "").split("#");
+      let clean = pathPart;
+      try { clean = decodeURIComponent(pathPart); } catch { /* keep as is */ }
+      clean = clean.replace(/^(\.\.\/|\.\/)+/, "").replace(/^\/+/, "");
+      if (!clean) return "";
+      const dec = (u) => { try { return decodeURIComponent(u); } catch { return u; } };
+      const hit = urls.find((u) => dec(u) === clean || dec(u).endsWith("/" + clean));
+      return hit ? epubAnchorKey(hit, frag || "") : "";
+    };
+    const flat = [];
+    const walk = (items, level) => {
+      for (const it of items || []) {
+        const anchor = keyFor(it.href);
+        const label = String(it.label || "").replace(/\s+/g, " ").trim();
+        if (anchor && label) flat.push({ label, anchor, level });
+        if (it.subitems && it.subitems.length && level < 3) walk(it.subitems, level + 1);
+      }
+    };
+    walk(nav && nav.toc, 0);
+    erEpubNav.set(file.path, flat);
+    for (const f of flat) if (!navLevel.has(f.anchor)) navLevel.set(f.anchor, f.level);
+  } catch { erEpubNav.delete(file.path); }
   for (const item of spineItems) {
     try {
       const doc = await item.load(book.load.bind(book));
@@ -5916,7 +5959,9 @@ async function extractEpub(file, app) {
       // Link targets. Every element with an id gets one, so a footnote, a
       // "see chapter 4" or a contents page inside the book has somewhere to land.
       for (const el of Array.from(body.querySelectorAll?.("[id]") ?? [])) {
-        el.setAttribute("data-er-anchor", epubAnchorKey(here, el.getAttribute("id")));
+        const key = epubAnchorKey(here, el.getAttribute("id"));
+        el.setAttribute("data-er-anchor", key);
+        if (navLevel.has(key)) el.setAttribute("data-er-level", String(navLevel.get(key)));
       }
       // Links inside the book: resolved to the same key. Anything that leaves
       // the book (http:, mailto:) is left as plain text — opening the web from
@@ -5937,35 +5982,6 @@ async function extractEpub(file, app) {
       item.unload();
     } catch (e) { console.warn("Book Reader: EPUB chapter skipped", item && item.url, e); }
   }
-  // The book's own table of contents (NCX / nav), as anchor keys. Many EPUBs
-  // mark chapters with styled paragraphs rather than <h1>, and their contents
-  // came out empty ("Book contents not available", issue #8) — the book knew
-  // its chapters all along.
-  try {
-    const nav = await book.loaded.navigation;
-    const urls = spineItems.map((it) => String(it.url || "").replace(/^\/+/, ""));
-    const keyFor = (href) => {
-      const [pathPart, frag] = String(href || "").split("#");
-      let clean = pathPart;
-      try { clean = decodeURIComponent(pathPart); } catch { /* keep as is */ }
-      clean = clean.replace(/^(\.\.\/|\.\/)+/, "").replace(/^\/+/, "");
-      if (!clean) return "";
-      const dec = (u) => { try { return decodeURIComponent(u); } catch { return u; } };
-      const hit = urls.find((u) => dec(u) === clean || dec(u).endsWith("/" + clean));
-      return hit ? epubAnchorKey(hit, frag || "") : "";
-    };
-    const flat = [];
-    const walk = (items, level) => {
-      for (const it of items || []) {
-        const anchor = keyFor(it.href);
-        const label = String(it.label || "").replace(/\s+/g, " ").trim();
-        if (anchor && label) flat.push({ label, anchor, level });
-        if (it.subitems && it.subitems.length && level < 3) walk(it.subitems, level + 1);
-      }
-    };
-    walk(nav && nav.toc, 0);
-    erEpubNav.set(file.path, flat);
-  } catch { erEpubNav.delete(file.path); }
   book.destroy();
   return parts.join("\n");
 }
@@ -7185,6 +7201,11 @@ const AiExplainModal = class extends Modal {
     const send = bar.createEl("button", { cls: "er-ai-send" });
     svgIcon(send, "send");
     send.setAttribute("aria-label", __ertr("Отправить"));
+    // Пустое поле — кнопка «Отправить» бледнее. Классом, а не :has() в CSS:
+    // проверка каталога Obsidian просит не пользоваться :has.
+    const syncEmpty = () => bar.toggleClass("er-ai-empty", !input.value);
+    input.addEventListener("input", syncEmpty);
+    syncEmpty();
     const fire = async () => {
       const q = input.value.trim();
       if (!q) return;
@@ -7196,7 +7217,8 @@ const AiExplainModal = class extends Modal {
       // так, будто ничего не отправилось. Если отправить не удалось, текст
       // возвращается на место, чтобы не набирать заново.
       input.value = "";
-      if (!await this._send(q)) input.value = q;
+      syncEmpty();
+      if (!await this._send(q)) { input.value = q; syncEmpty(); }
     };
     send.addEventListener("click", fire);
     input.addEventListener("keydown", (e) => {
@@ -7319,15 +7341,21 @@ const AiExplainModal = class extends Modal {
       const why = e && e.erReason;
       bubble.addClass("er-ai-msg-err");
       bubble.setText(
-        why === "nokey" ? __ertr("Не задан ключ. Откройте настройки плагина → «Разбор ИИ» и вставьте ключ выбранного сервиса.")
+        why === "nokey" ? __ertr("Нужен ключ. Нажмите «Ввести ключ» — и спросите ещё раз.")
           : why === "auth" ? __ertr("Сервис не принял ключ. Проверьте его в настройках плагина.")
             : why === "limit" ? __ertr("Сервис ограничил частые запросы. Подождите минуту и попробуйте снова.")
               : why === "local" ? __ertr("Локальная модель не отвечает. Проверьте, запущен ли Ollama или LM Studio.")
                 : why === "empty" ? __ertr("Пустой ответ от модели.")
                   : why === "http" ? __ertr("Сервис ответил ошибкой {0}.", e.erStatus)
                     : __ertr("Не удалось связаться с сервисом. Проверьте интернет и попробуйте ещё раз."));
-      const again = group.createEl("button", { cls: "er-ai-retry", text: __ertr("Повторить") });
-      again.addEventListener("click", () => { group.remove(); me.remove(); this._send(text, shown); });
+      const retry = () => { group.remove(); me.remove(); this._send(text, shown); };
+      const btns = group.createDiv("er-ai-retry-row");
+      if (why === "nokey" || why === "auth") {
+        const k = btns.createEl("button", { cls: "er-ai-retry mod-cta", text: __ertr("Ввести ключ") });
+        k.addEventListener("click", () => new ErKeyModal(this.app, this.plugin, { kind: "ai", onSaved: retry }).open());
+      }
+      const again = btns.createEl("button", { cls: "er-ai-retry", text: __ertr("Повторить") });
+      again.addEventListener("click", retry);
       this._scroll();
       this.busy = false;
       return false;
@@ -8662,6 +8690,33 @@ function erImgHtml(src, style) {
   const safe = erSafeImgSrc(src);
   return safe ? `<img src="${escHtml(safe)}" style="${style}">` : `<img class="er-img-missing" alt="">`;
 }
+// Titles, subtitles, quotes and epigraphs that a book marks with a class instead
+// of a tag: <div class="title1"><p>…</p></div>, <p class="subtitle">. That is how
+// FB2→EPUB converters write every chapter title, and the titles came out looking
+// like ordinary text (Suvorov, «От демки до концерта», 12.12.2026). The paragraph
+// stays a <p> and only gets a class: its number — which saved places, highlights
+// and links hang on — does not move, and the contents list, built from <h1>–<h3>
+// and the book's own navigation, stays as it was. Exact class names only.
+function erRoleAttr(el, text) {
+  let n = el;
+  for (let d = 0; d < 4 && n && n.getAttribute && !/^body$/i.test(n.tagName || ""); d++, n = n.parentNode) {
+    for (const c of (n.getAttribute("class") || "").toLowerCase().split(/\s+/)) {
+      const m = c.match(/^(title|subtitle|epigraph|cite)(\d?)$/);
+      if (!m) continue;
+      if (m[1] === "epigraph" || m[1] === "cite") return ` class="er-role-${m[1]}"`;
+      // A "title" holding pages of text is somebody's layout box, not a title.
+      if ((text || "").length > 300 || (n.textContent || "").trim().length > 600) return "";
+      if (m[1] === "subtitle") return ` class="er-role-subtitle"`;
+      // The digit is the converter's style counter, not a level ("Глава 1" is
+      // title2 and "Глава 5" title6 in one book): ask the book's contents first.
+      let lvl = null;
+      for (let a = el, k = 0; a && a.getAttribute && k < 6 && lvl == null; a = a.parentNode, k++) lvl = a.getAttribute("data-er-level");
+      const minor = lvl != null ? +lvl > 0 : +m[2] >= 2;
+      return ` class="er-role-title${minor ? " er-role-minor" : ""}"`;
+    }
+  }
+  return "";
+}
 function nodeToHtml(el) {
   let _a2, _b2, _c2;
   let _a, _b, _c, _d;
@@ -8728,7 +8783,7 @@ function nodeToHtml(el) {
     const toc = tocLineHtml(text);
     if (toc) return toc;
     const inner = inlineHtml(el);
-    return inner.trim() ? `<p${erAnchorAttr(el)}>${inner}</p>` : "";
+    return inner.trim() ? `<p${erAnchorAttr(el)}${erRoleAttr(el, text)}>${inner}</p>` : "";
   }
   if (["ul", "ol", "dl"].includes(tag)) {
     return Array.from(el.children).map((c) => nodeToHtml(c)).filter(Boolean).join("\n");
@@ -11293,6 +11348,118 @@ const InfoModal = class extends Modal {
     this.contentEl.empty();
   }
 };
+// Где взять ключ Elton AI: страница с тарифами и ботом.
+const erKeyUrl = () => "https://eltonlabs.org/" + (__erLang === "ru" ? "" : __erLang === "zh" ? "zh/" : "en/") + "elton-ai";
+// Ключ Elton AI одним окном: из приветствия, из окна ИИ и из кнопки 🔊.
+// Раньше ключ вводился только в настройках, и только после того как включишь
+// нужную функцию — поле просто не было видно. «Как ввести ключ?» стал самым
+// частым вопросом в боте (NocoDB #80, #90).
+//   kind "ai"  — ключ сервиса, выбранного для разбора (Elton AI, OpenAI…), включает разбор;
+//   kind "tts" — ключ для озвучки, включает озвучку;
+//   kind "any" — ключ Elton AI для всего сразу: разбор (если сервис Elton AI) и озвучка.
+const ErKeyModal = class extends Modal {
+  constructor(app, plugin, opts = {}) {
+    super(app);
+    this.plugin = plugin;
+    this.kind = opts.kind || "any";
+    this.why = opts.why || "";
+    this.onSaved = opts.onSaved || null;
+  }
+  onOpen() {
+    const s = this.plugin.settings;
+    const c = this.contentEl;
+    c.empty();
+    this.modalEl.addClass("er-key-modal");
+    const prov = s.aiProvider || "eltonlabs";
+    const elton = this.kind !== "ai" || prov === "eltonlabs";
+    const label = elton ? "Elton AI" : (AI_PROVIDERS[prov] || {}).label || prov;
+    c.createEl("h3", { text: __ertr("Ключ {0}", label) });
+    if (this.why) c.createEl("p", { cls: "er-key-why", text: this.why });
+    c.createEl("p", { cls: "er-key-desc", text: elton
+      ? __ertr("Ключ Elton AI включает разбор фрагментов ИИ и чтение вслух. Само чтение, выделения и заметки работают без ключа.")
+      : __ertr("Ключ выбранного сервиса для разбора фрагментов ИИ.") });
+    const inp = c.createEl("input", { cls: "er-key-input", attr: { type: "password", placeholder: "sk-…", autocomplete: "off", autocapitalize: "off", spellcheck: "false" } });
+    const cur = this.kind === "ai" ? s.aiKey : (this.kind === "tts" ? erTtsKey(s) : (prov === "eltonlabs" ? s.aiKey : s.ttsKey));
+    inp.value = String(cur || "");
+    c.createEl("p", { cls: "er-key-hint", text: __ertr("Хранится в настройках плагина и синхронизируется вместе с хранилищем. Поменять или удалить — Настройки → Функции → «ИИ, голос и перевод».") });
+    const foot = c.createDiv("er-key-foot");
+    if (elton) {
+      const get = foot.createEl("button", { cls: "er-key-get", text: __ertr("Где взять ключ") });
+      get.addEventListener("click", () => window.open(erKeyUrl(), "_blank"));
+    }
+    const ok = foot.createEl("button", { cls: "mod-cta er-key-save", text: __ertr("Сохранить") });
+    const save = async () => {
+      const v = inp.value.trim();
+      if (!v) { inp.focus(); return; }
+      if (this.kind === "ai") { s.aiKey = v; s.aiEnabled = true; }
+      else if (prov === "eltonlabs") {
+        s.aiKey = v;
+        s.ttsEnabled = true;
+        if (this.kind === "any") s.aiEnabled = true;
+      } else { s.ttsKey = v; s.ttsEnabled = true; }
+      await this.plugin.saveAll();
+      for (const r of this.plugin._readers ? this.plugin._readers() : []) { try { r._updateUI && r._updateUI(); } catch { /* reader closed */ } }
+      new Notice(__ertr("Ключ сохранён"));
+      this._saved = true;
+      this.close();
+      if (this.onSaved) this.onSaved();
+    };
+    ok.addEventListener("click", save);
+    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } });
+    // На телефоне клавиатура закрыла бы «Сохранить» и «Где взять ключ» —
+    // там поле ждёт касания, ключ обычно вставляют из буфера. Obsidian сам
+    // ставит фокус в первое поле окна, поэтому снимаем его сразу после открытия.
+    if (erIsMobile(this.app)) {
+      for (const ms of [0, 60, 250]) window.setTimeout(() => { if (document.activeElement === inp && !this._touched) inp.blur(); }, ms);
+      inp.addEventListener("pointerdown", () => { this._touched = true; });
+    } else erAutoFocus(inp, 30);
+  }
+  onClose() { this.contentEl.empty(); }
+};
+// Первое знакомство — четыре экрана, а не двадцать семь. Длинный разбор
+// настроек его пролистывали не читая, а потом спрашивали в боте «Как работать?»
+// и «Как ввести ключ?». Подробный разбор остался — кнопкой на последнем экране.
+const ONBOARD_QUICK = [
+  {
+    emoji: "\u{1F4D6}",
+    title: "Добро пожаловать в Book Reader",
+    body: [
+      "Читалка EPUB, FB2 и PDF прямо в Obsidian: читаете, выделяете важное, и цитаты сами собираются в заметку.",
+      "Чтобы открыть книгу, положите её файл в хранилище и нажмите на него. Все книги с обложками — в библиотеке, значок 📖 на левой панели."
+    ],
+    actions: [{ label: "Открыть библиотеку", run: (m) => { m.plugin && m.plugin.openLibrary(); } }]
+  },
+  {
+    emoji: "\u{1F58D}️",
+    title: "Выделения и заметка книги",
+    body: [
+      "Выделите текст мышью или пальцем и выберите цвет — выделение сохранится. Кнопка 💬 рядом добавит к нему вашу мысль.",
+      "Все выделения — в панели 🖍 наверху. Кнопка «Экспортировать в заметки» переносит их в одну заметку на книгу — с главой, цветом и ссылкой обратно на место. Сразу при выделении — включите «Цитаты сразу в заметку книги» в настройках, вкладка «Заметки»."
+    ]
+  },
+  {
+    emoji: "✨",
+    title: "ИИ и чтение вслух",
+    body: [
+      "Разбор фрагмента ИИ и озвучка книги живым голосом работают по ключу Elton AI. Всё остальное — бесплатно и без интернета.",
+      "Есть ключ — нажмите «Ввести ключ». Нет — это можно сделать в любой момент позже."
+    ],
+    actions: [
+      { label: "Ввести ключ", cta: true, run: (m) => new ErKeyModal(m.app, m.plugin, { kind: "any", onSaved: () => m._render() }).open() },
+      { label: "Где взять ключ", run: () => window.open(erKeyUrl(), "_blank") }
+    ],
+    done: (m) => m.plugin && !!erTtsKey(m.plugin.settings)
+  },
+  {
+    emoji: "✅",
+    title: "Готово — можно читать",
+    body: [
+      "Настройки: шестерёнка Obsidian → Book Reader. Это приветствие открывается снова там же, на вкладке «О плагине».",
+      "Ошибки и идеи — в телеграм-бота @book_in_obsidian_bot. Читаю всё."
+    ],
+    more: true
+  }
+];
 const ONBOARD_SLIDES = [
   {
     emoji: "\u{1F4D6}",
@@ -11313,6 +11480,7 @@ const ONBOARD_SLIDES = [
   },
   {
     emoji: "\u{1F423}",
+    stale: true,
     title: __ertr("Это самая первая версия"),
     tone: "warn",
     body: [
@@ -12238,7 +12406,119 @@ Object.assign(__erZH, {
 "Не напоминать": "不再提醒",
 "Когда выходит новая версия, читалка предлагает обновиться одной кнопкой. Выключается в «Настройки → О плагине»": "有新版本时，阅读器会提示你一键更新。可在“设置 → 关于插件”中关闭"
 });
+// 5.0.3: заголовки глав классом, короткое приветствие, окно ключа Elton AI, сборка меньше 5 МБ.
+Object.assign(__erEN, {
+ "Для чтения вслух нужен ключ Elton AI.": "Reading aloud needs an Elton AI key.",
+ "Нужен ключ. Нажмите «Ввести ключ» — и спросите ещё раз.": "A key is needed. Press “Enter key” and ask again.",
+ "Ввести ключ": "Enter key",
+ "Ключ {0}": "{0} key",
+ "Ключ Elton AI включает разбор фрагментов ИИ и чтение вслух. Само чтение, выделения и заметки работают без ключа.": "An Elton AI key turns on AI explanations of passages and reading aloud. Reading itself, highlights and notes work without a key.",
+ "Ключ выбранного сервиса для разбора фрагментов ИИ.": "The key of the service chosen for AI explanations.",
+ "Хранится в настройках плагина и синхронизируется вместе с хранилищем. Поменять или удалить — Настройки → Функции → «ИИ, голос и перевод».": "Kept in the plugin settings and synced with the vault. To change or remove it: Settings → Features → “AI, voice and translation”.",
+ "Где взять ключ": "Where to get a key",
+ "Ключ сохранён": "Key saved",
+ "Названия глав в книгах, собранных конвертером (часто из FB2), снова выглядят заголовками — крупно и отдельной строкой; эпиграфы — курсивом с отступом. Места чтения и выделения не сдвинулись": "Chapter titles in books made by a converter (often from FB2) look like titles again — large and on their own line; epigraphs are in italics with an indent. Reading places and highlights did not move",
+ "Новое приветствие: четыре экрана вместо двадцати семи, с кнопками «Открыть библиотеку» и «Ввести ключ». Подробный разбор настроек — по кнопке на последнем экране": "A new welcome: four screens instead of twenty-seven, with “Open library” and “Enter key” buttons. The detailed tour of the settings is a button on the last screen",
+ "Ключ Elton AI вводится в одном окне — из приветствия, из окна ИИ и по кнопке 🔊, без поиска по настройкам": "The Elton AI key is entered in one window — from the welcome, from the AI window and from the 🔊 button, no hunting through the settings",
+ "Плагин стал легче: 4,9 МБ вместо 6,2 — его снова синхронизирует Obsidian Sync на тарифе Standard": "The plugin is lighter: 4.9 MB instead of 6.2 — Obsidian Sync on the Standard plan syncs it again",
+ "Стили читалки переписаны по рекомендациям проверки каталога Obsidian: без !important и :has": "The reader’s styles were rewritten following the Obsidian directory review: no !important and no :has",
+ "✓ Ключ введён": "✓ Key entered",
+ "Подробный разбор настроек →": "Detailed tour of the settings →",
+ "Заголовки глав на месте": "Chapter titles are back",
+ "Глава — крупно и отдельной строкой.": "The chapter title is large and on its own line.",
+ "Откройте такую книгу заново — разбор обновится сам": "Open such a book again — it is re-read by itself",
+ "Книги, которые собраны конвертером (часто из FB2), отмечают главы не заголовком, а стилем абзаца — и название главы сливалось с текстом. Теперь читалка узнаёт такие названия: они крупные, по центру и с новой строки, а эпиграф под ними — курсивом с отступом.": "Books made by a converter (often from FB2) mark chapters with a paragraph style rather than a heading, so the chapter title ran into the text. The reader now recognises such titles: they are large, centred and on a new line, and the epigraph under them is in italics with an indent.",
+ "Места чтения, выделения и ссылки на абзацы не сдвинулись — абзацы книги те же.": "Reading places, highlights and links to paragraphs did not move — the book’s paragraphs are the same.",
+ "Название главы — крупно и отдельной строкой": "Chapter title — large and on its own line",
+ "Эпиграф — курсивом с отступом": "Epigraph — italics with an indent",
+ "Текст главы — с новой строки": "The chapter text starts on a new line",
+ "Ключ в одно касание": "The key in one tap",
+ "«Ввести ключ» — в приветствии, в окне ИИ и у 🔊.": "“Enter key” — in the welcome, in the AI window and at 🔊.",
+ "Настройки → О плагине → «Открыть инструкцию»": "Settings → About → “Open the guide”",
+ "Раньше ключ Elton AI вводился только в настройках и только после того, как включишь нужную функцию. Теперь окно ключа открывается само, если нажать 🔊 или спросить ИИ без ключа, а в приветствии есть кнопки «Ввести ключ» и «Где взять ключ».": "The Elton AI key used to go only into the settings, and only after you switched on the feature that needs it. Now the key window opens by itself when you press 🔊 or ask the AI without a key, and the welcome has “Enter key” and “Where to get a key” buttons.",
+ "Сохранили ключ — разбор и чтение вслух включаются сами. Само чтение, выделения и заметки работают без ключа.": "Once the key is saved, AI explanations and reading aloud switch on by themselves. Reading itself, highlights and notes work without a key.",
+ "«Ввести ключ» в приветствии. То же окно открывают 🔊 и чат ИИ, если ключа нет": "“Enter key” in the welcome. 🔊 and the AI chat open the same window when there is no key",
+ "Настройки → Функции → «ИИ, голос и перевод»": "Settings → Features → “AI, voice and translation”",
+ "Ключ Elton AI — сюда": "The Elton AI key goes here",
+ "Где взять ключ: страница Elton AI": "Where to get a key: the Elton AI page",
+ "Плагин легче": "A lighter plugin",
+ "4,9 МБ вместо 6,2 — синхронизируется Obsidian Sync.": "4.9 MB instead of 6.2 — Obsidian Sync carries it.",
+ "Obsidian Sync на тарифе Standard не переносит файлы больше 5 МБ — плагин мог не доехать до других устройств. Сборка теперь меньше этой границы: встроенный PDF-движок сжат, а русский и китайский текст хранится как есть, а не кодами.": "Obsidian Sync on the Standard plan does not carry files over 5 MB — the plugin might not reach your other devices. The build is now under that limit: the built-in PDF engine is compressed, and Russian and Chinese text is stored as is rather than as codes.",
+ "Стили читалки переписаны по рекомендациям проверки каталога Obsidian — темы и сниппеты ложатся на неё предсказуемее.": "The reader’s styles were rewritten following the Obsidian directory review — themes and snippets apply to it more predictably.",
+ "Добро пожаловать в Book Reader": "Welcome to Book Reader",
+ "Читалка EPUB, FB2 и PDF прямо в Obsidian: читаете, выделяете важное, и цитаты сами собираются в заметку.": "An EPUB, FB2 and PDF reader right inside Obsidian: read, highlight what matters, and your quotes gather in a note.",
+ "Чтобы открыть книгу, положите её файл в хранилище и нажмите на него. Все книги с обложками — в библиотеке, значок 📖 на левой панели.": "To open a book, put its file in your vault and click it. All your books with covers are in the library — the 📖 icon on the left panel.",
+ "Открыть библиотеку": "Open library",
+ "Выделения и заметка книги": "Highlights and the book note",
+ "Выделите текст мышью или пальцем и выберите цвет — выделение сохранится. Кнопка 💬 рядом добавит к нему вашу мысль.": "Select text with the mouse or a finger and pick a colour — the highlight is saved. The 💬 button next to it adds your thought.",
+ "Все выделения — в панели 🖍 наверху. Кнопка «Экспортировать в заметки» переносит их в одну заметку на книгу — с главой, цветом и ссылкой обратно на место. Сразу при выделении — включите «Цитаты сразу в заметку книги» в настройках, вкладка «Заметки».": "All highlights are in the 🖍 panel at the top. “Export to notes” moves them into one note per book — with the chapter, the colour and a link back to the place. To have it happen as you highlight, turn on “Quotes straight into the book note” in the settings, “Notes” tab.",
+ "ИИ и чтение вслух": "AI and reading aloud",
+ "Разбор фрагмента ИИ и озвучка книги живым голосом работают по ключу Elton AI. Всё остальное — бесплатно и без интернета.": "AI explanations of a passage and reading the book aloud in a live voice work with an Elton AI key. Everything else is free and works offline.",
+ "Есть ключ — нажмите «Ввести ключ». Нет — это можно сделать в любой момент позже.": "Have a key? Press “Enter key”. No key yet — you can do it any time later.",
+ "Готово — можно читать": "All set — time to read",
+ "Настройки: шестерёнка Obsidian → Book Reader. Это приветствие открывается снова там же, на вкладке «О плагине».": "Settings: Obsidian’s gear → Book Reader. This welcome opens again there, on the “About” tab.",
+ "Ошибки и идеи — в телеграм-бота @book_in_obsidian_bot. Читаю всё.": "Bugs and ideas — to the Telegram bot @book_in_obsidian_bot. I read every message."
+});
+Object.assign(__erZH, {
+ "Для чтения вслух нужен ключ Elton AI.": "朗读需要 Elton AI 密钥。",
+ "Нужен ключ. Нажмите «Ввести ключ» — и спросите ещё раз.": "需要密钥。请点击“输入密钥”，然后再问一次。",
+ "Ввести ключ": "输入密钥",
+ "Ключ {0}": "{0} 密钥",
+ "Ключ Elton AI включает разбор фрагментов ИИ и чтение вслух. Само чтение, выделения и заметки работают без ключа.": "Elton AI 密钥可开启 AI 片段解析和朗读。阅读本身、高亮和笔记无需密钥。",
+ "Ключ выбранного сервиса для разбора фрагментов ИИ.": "用于 AI 片段解析的所选服务的密钥。",
+ "Хранится в настройках плагина и синхронизируется вместе с хранилищем. Поменять или удалить — Настройки → Функции → «ИИ, голос и перевод».": "保存在插件设置中，并随仓库同步。更改或删除：设置 → 功能 → “AI、语音和翻译”。",
+ "Где взять ключ": "如何获取密钥",
+ "Ключ сохранён": "密钥已保存",
+ "Названия глав в книгах, собранных конвертером (часто из FB2), снова выглядят заголовками — крупно и отдельной строкой; эпиграфы — курсивом с отступом. Места чтения и выделения не сдвинулись": "由转换器生成的书籍（多为 FB2 转换）中的章节标题重新显示为标题——字号更大、单独成行；题记以斜体缩进显示。阅读位置和高亮均未移动",
+ "Новое приветствие: четыре экрана вместо двадцати семи, с кнопками «Открыть библиотеку» и «Ввести ключ». Подробный разбор настроек — по кнопке на последнем экране": "全新欢迎页：四屏代替二十七屏，带有“打开书库”和“输入密钥”按钮。设置的详细介绍在最后一屏的按钮中",
+ "Ключ Elton AI вводится в одном окне — из приветствия, из окна ИИ и по кнопке 🔊, без поиска по настройкам": "Elton AI 密钥在一个窗口中输入——可从欢迎页、AI 窗口和 🔊 按钮进入，无需在设置中查找",
+ "Плагин стал легче: 4,9 МБ вместо 6,2 — его снова синхронизирует Obsidian Sync на тарифе Standard": "插件更轻了：4.9 MB 代替 6.2 MB——Standard 套餐的 Obsidian Sync 又能同步它了",
+ "Стили читалки переписаны по рекомендациям проверки каталога Obsidian: без !important и :has": "阅读器样式已按 Obsidian 插件目录审核的建议重写：不再使用 !important 和 :has",
+ "✓ Ключ введён": "✓ 已输入密钥",
+ "Подробный разбор настроек →": "设置详细介绍 →",
+ "Заголовки глав на месте": "章节标题回来了",
+ "Глава — крупно и отдельной строкой.": "章节标题字号更大、单独成行。",
+ "Откройте такую книгу заново — разбор обновится сам": "重新打开这类书籍——会自动重新解析",
+ "Книги, которые собраны конвертером (часто из FB2), отмечают главы не заголовком, а стилем абзаца — и название главы сливалось с текстом. Теперь читалка узнаёт такие названия: они крупные, по центру и с новой строки, а эпиграф под ними — курсивом с отступом.": "由转换器生成的书籍（多为 FB2 转换）用段落样式而不是标题来标记章节，因此章节标题会与正文混在一起。现在阅读器能识别这类标题：它们字号更大、居中并另起一行，下方的题记以斜体缩进显示。",
+ "Места чтения, выделения и ссылки на абзацы не сдвинулись — абзацы книги те же.": "阅读位置、高亮和指向段落的链接都没有移动——书中的段落保持不变。",
+ "Название главы — крупно и отдельной строкой": "章节标题——字号更大、单独成行",
+ "Эпиграф — курсивом с отступом": "题记——斜体并缩进",
+ "Текст главы — с новой строки": "章节正文另起一行",
+ "Ключ в одно касание": "一键输入密钥",
+ "«Ввести ключ» — в приветствии, в окне ИИ и у 🔊.": "“输入密钥”——在欢迎页、AI 窗口和 🔊 旁。",
+ "Настройки → О плагине → «Открыть инструкцию»": "设置 → 关于插件 → “打开指南”",
+ "Раньше ключ Elton AI вводился только в настройках и только после того, как включишь нужную функцию. Теперь окно ключа открывается само, если нажать 🔊 или спросить ИИ без ключа, а в приветствии есть кнопки «Ввести ключ» и «Где взять ключ».": "以前 Elton AI 密钥只能在设置中输入，而且要先开启相应功能才能看到输入框。现在，如果没有密钥就点击 🔊 或向 AI 提问，密钥窗口会自动打开；欢迎页中也有“输入密钥”和“如何获取密钥”按钮。",
+ "Сохранили ключ — разбор и чтение вслух включаются сами. Само чтение, выделения и заметки работают без ключа.": "保存密钥后，AI 解析和朗读会自动开启。阅读本身、高亮和笔记无需密钥。",
+ "«Ввести ключ» в приветствии. То же окно открывают 🔊 и чат ИИ, если ключа нет": "欢迎页中的“输入密钥”。没有密钥时，🔊 和 AI 对话也会打开同一个窗口",
+ "Настройки → Функции → «ИИ, голос и перевод»": "设置 → 功能 → “AI、语音和翻译”",
+ "Ключ Elton AI — сюда": "在此输入 Elton AI 密钥",
+ "Где взять ключ: страница Elton AI": "如何获取密钥：Elton AI 页面",
+ "Плагин легче": "更轻的插件",
+ "4,9 МБ вместо 6,2 — синхронизируется Obsidian Sync.": "4.9 MB 代替 6.2 MB——Obsidian Sync 可以同步。",
+ "Obsidian Sync на тарифе Standard не переносит файлы больше 5 МБ — плагин мог не доехать до других устройств. Сборка теперь меньше этой границы: встроенный PDF-движок сжат, а русский и китайский текст хранится как есть, а не кодами.": "Standard 套餐的 Obsidian Sync 不同步超过 5 MB 的文件——插件可能无法到达你的其他设备。现在构建已低于该上限：内置 PDF 引擎经过压缩，俄文和中文文本按原样存储，而不是存为编码。",
+ "Стили читалки переписаны по рекомендациям проверки каталога Obsidian — темы и сниппеты ложатся на неё предсказуемее.": "阅读器样式已按 Obsidian 插件目录审核的建议重写——主题和代码片段的效果更可预期。",
+ "Добро пожаловать в Book Reader": "欢迎使用 Book Reader",
+ "Читалка EPUB, FB2 и PDF прямо в Obsidian: читаете, выделяете важное, и цитаты сами собираются в заметку.": "直接在 Obsidian 中阅读 EPUB、FB2 和 PDF：阅读、高亮重要内容，引文会汇集到笔记中。",
+ "Чтобы открыть книгу, положите её файл в хранилище и нажмите на него. Все книги с обложками — в библиотеке, значок 📖 на левой панели.": "要打开一本书，把文件放进仓库并点击它即可。所有带封面的书都在书库中——左侧面板上的 📖 图标。",
+ "Открыть библиотеку": "打开书库",
+ "Выделения и заметка книги": "高亮与书籍笔记",
+ "Выделите текст мышью или пальцем и выберите цвет — выделение сохранится. Кнопка 💬 рядом добавит к нему вашу мысль.": "用鼠标或手指选中文字并选择颜色——高亮即被保存。旁边的 💬 按钮可以添加你的想法。",
+ "Все выделения — в панели 🖍 наверху. Кнопка «Экспортировать в заметки» переносит их в одну заметку на книгу — с главой, цветом и ссылкой обратно на место. Сразу при выделении — включите «Цитаты сразу в заметку книги» в настройках, вкладка «Заметки».": "所有高亮都在顶部的 🖍 面板中。“导出到笔记”会把它们放进每本书一篇的笔记——附带章节、颜色和返回原处的链接。若想在高亮时自动添加，请在设置的“笔记”标签中开启“将引文直接添加到书籍笔记”。",
+ "ИИ и чтение вслух": "AI 与朗读",
+ "Разбор фрагмента ИИ и озвучка книги живым голосом работают по ключу Elton AI. Всё остальное — бесплатно и без интернета.": "AI 片段解析和用真人般的声音朗读书籍需要 Elton AI 密钥。其他功能全部免费且可离线使用。",
+ "Есть ключ — нажмите «Ввести ключ». Нет — это можно сделать в любой момент позже.": "有密钥？请点击“输入密钥”。还没有——之后随时都可以。",
+ "Готово — можно читать": "准备就绪——开始阅读吧",
+ "Настройки: шестерёнка Obsidian → Book Reader. Это приветствие открывается снова там же, на вкладке «О плагине».": "设置：Obsidian 的齿轮 → Book Reader。在“关于插件”标签中可以再次打开此欢迎页。",
+ "Ошибки и идеи — в телеграм-бота @book_in_obsidian_bot. Читаю всё.": "错误和建议——请发到 Telegram 机器人 @book_in_obsidian_bot。每条消息我都会看。"
+});
 const WHATS_NEW = [
+  { v: "5.0.3", items: [
+    __ertr("Названия глав в книгах, собранных конвертером (часто из FB2), снова выглядят заголовками — крупно и отдельной строкой; эпиграфы — курсивом с отступом. Места чтения и выделения не сдвинулись"),
+    __ertr("Новое приветствие: четыре экрана вместо двадцати семи, с кнопками «Открыть библиотеку» и «Ввести ключ». Подробный разбор настроек — по кнопке на последнем экране"),
+    __ertr("Ключ Elton AI вводится в одном окне — из приветствия, из окна ИИ и по кнопке 🔊, без поиска по настройкам"),
+    __ertr("Плагин стал легче: 4,9 МБ вместо 6,2 — его снова синхронизирует Obsidian Sync на тарифе Standard"),
+    __ertr("Стили читалки переписаны по рекомендациям проверки каталога Obsidian: без !important и :has"),
+  ] },
   { v: "5.0.2", items: [
     __ertr("Когда выходит новая версия, читалка предлагает обновиться одной кнопкой. Выключается в «Настройки → О плагине»"),
   ] },
@@ -12457,6 +12737,11 @@ ${body}
 // «Что нового» карточками: одна мысль — одна карточка.
 // Ordered by how much each one surprises a reader: the biggest wow first.
 const WHATS_NEW_SLIDES = {
+  "5.0.3": [
+    { icon: "heading", title: "Заголовки глав на месте", text: "Глава — крупно и отдельной строкой.", more: ["Книги, которые собраны конвертером (часто из FB2), отмечают главы не заголовком, а стилем абзаца — и название главы сливалось с текстом. Теперь читалка узнаёт такие названия: они крупные, по центру и с новой строки, а эпиграф под ними — курсивом с отступом.", "Места чтения, выделения и ссылки на абзацы не сдвинулись — абзацы книги те же."], where: "Откройте такую книгу заново — разбор обновится сам", shot: "titles.png", marks: ["Название главы — крупно и отдельной строкой", "Эпиграф — курсивом с отступом", "Текст главы — с новой строки"] },
+    { icon: "key-round", title: "Ключ в одно касание", text: "«Ввести ключ» — в приветствии, в окне ИИ и у 🔊.", more: ["Раньше ключ Elton AI вводился только в настройках и только после того, как включишь нужную функцию. Теперь окно ключа открывается само, если нажать 🔊 или спросить ИИ без ключа, а в приветствии есть кнопки «Ввести ключ» и «Где взять ключ».", "Сохранили ключ — разбор и чтение вслух включаются сами. Само чтение, выделения и заметки работают без ключа."], where: "Настройки → Функции → «ИИ, голос и перевод»", shot: "key.png", marks: ["«Ввести ключ» в приветствии. То же окно открывают 🔊 и чат ИИ, если ключа нет", "Ключ Elton AI — сюда", "Где взять ключ: страница Elton AI"] },
+    { icon: "feather", title: "Плагин легче", text: "4,9 МБ вместо 6,2 — синхронизируется Obsidian Sync.", more: ["Obsidian Sync на тарифе Standard не переносит файлы больше 5 МБ — плагин мог не доехать до других устройств. Сборка теперь меньше этой границы: встроенный PDF-движок сжат, а русский и китайский текст хранится как есть, а не кодами.", "Стили читалки переписаны по рекомендациям проверки каталога Obsidian — темы и сниппеты ложатся на неё предсказуемее."] },
+  ],
   "5.0.1": [
     { icon: "heading", title: "Цитаты под вашим заголовком", text: "Не в конец заметки, а в свой раздел.", more: ["Если в вашем шаблоне заметки книги раздел для цитат стоит посередине, цитаты теперь встают в его конец, а всё, что ниже, остаётся на месте. Заголовок раздела задаётся в настройках; нет его в заметке — он появится в конце, как раньше."], where: "Настройки → Заметки → Заголовок для цитат" },
   ],
@@ -12843,6 +13128,8 @@ const OnboardingModal = class extends Modal {
     this.plugin = plugin || null;
     this.idx = 0;
     this._finished = false;
+    // Короткий старт; подробный разбор настроек — по кнопке на последнем экране.
+    this.slides = ONBOARD_QUICK;
   }
   onOpen() {
     this.modalEl.addClass("er-onb-modal");
@@ -12858,7 +13145,7 @@ const OnboardingModal = class extends Modal {
   }
   _go(dir) {
     const n = this.idx + dir;
-    if (n < 0 || n >= ONBOARD_SLIDES.length) return;
+    if (n < 0 || n >= this.slides.length) return;
     this.idx = n;
     this._render();
   }
@@ -12873,16 +13160,35 @@ const OnboardingModal = class extends Modal {
   _render() {
     const { contentEl } = this;
     contentEl.empty();
-    const s = ONBOARD_SLIDES[this.idx];
-    const total = ONBOARD_SLIDES.length;
+    const s = this.slides[this.idx];
+    const total = this.slides.length;
     const last = this.idx === total - 1;
+    const quick = this.slides === ONBOARD_QUICK;
+    contentEl.toggleClass("er-onb-quick", quick);
     const card = contentEl.createDiv("er-onb-card" + (s.tone === "warn" ? " er-onb-warn" : ""));
     card.createDiv("er-onb-emoji").setText(s.emoji);
-    card.createDiv("er-onb-title").setText(s.title);
+    card.createDiv("er-onb-title").setText(quick ? __ertr(s.title) : s.title);
     const body = card.createDiv("er-onb-body");
-    (Array.isArray(s.body) ? s.body : [s.body]).forEach((p) => body.createEl("p").setText(p));
+    (Array.isArray(s.body) ? s.body : [s.body]).forEach((p) => body.createEl("p").setText(quick ? __ertr(p) : p));
+    if (s.actions) {
+      const acts = card.createDiv("er-onb-acts");
+      if (s.done && s.done(this)) acts.createDiv({ cls: "er-onb-done", text: __ertr("✓ Ключ введён") });
+      for (const a of s.actions) {
+        const b = acts.createEl("button", { text: __ertr(a.label) });
+        if (a.cta && !(s.done && s.done(this))) b.addClass("mod-cta");
+        b.addEventListener("click", () => a.run(this));
+      }
+    }
+    if (s.more) {
+      const more = card.createDiv({ cls: "er-onb-more", text: __ertr("Подробный разбор настроек →") });
+      more.addEventListener("click", () => {
+        this.slides = ONBOARD_SLIDES.filter((x) => !x.stale);
+        this.idx = 1;   // первый экран разбора повторяет приветствие
+        this._render();
+      });
+    }
     const dots = contentEl.createDiv("er-onb-dots");
-    ONBOARD_SLIDES.forEach((_, i) => {
+    this.slides.forEach((_, i) => {
       const d = dots.createDiv("er-onb-dot" + (i === this.idx ? " er-onb-dot-on" : ""));
       d.setAttribute("aria-label", __ertr("Экран {0}", i + 1));
       d.addEventListener("click", () => {
@@ -12912,7 +13218,7 @@ const OnboardingModal = class extends Modal {
     });
     // Said on the first screen, so nobody reads all of it now out of fear of
     // losing it: "I would put this off for later — if I knew I could".
-    if (this.idx === 0) {
+    if (this.idx === 0 && !quick) {
       contentEl.createDiv({ cls: "er-onb-later", text: __ertr("Это приветствие можно открыть снова в любой момент: Настройки → Book Reader → «О плагине» или команда «Показать приветствие».") });
     }
   }

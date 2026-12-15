@@ -92,7 +92,10 @@ const OLD = "/^(\\s)|(\\p{Mn})|(\\p{Cf})$/u";   // в файле: /^(\s)|(\p{Mn}
   // Воркер живёт в своём глобальном контексте — заглушка нужна и ему.
   return iteratorShim + code;
 }
-const workerCode = loadPatchedWorker();
+// Воркер pdf.js — чужой код, его никто не читает: сжимаем в нём только пробелы
+// и переносы (имена и логика те же). Вместе с charset: "utf8" ниже это держит
+// main.js меньше 5 МБ — больше Obsidian Sync на тарифе Standard не синхронизирует.
+const workerCode = esbuild.transformSync(loadPatchedWorker(), { minifyWhitespace: true, legalComments: "inline", charset: "utf8", target: "es2022" }).code;
 
 // Внутри pdf.js, epub.js и jszip есть ветки, которые создают <script> и
 // подгружают код по ссылке. В Obsidian они не выполняются никогда: воркер pdf.js
@@ -105,7 +108,7 @@ const workerCode = loadPatchedWorker();
 const neutralise = {
   name: "neutralise-dead-script-injection",
   setup(build) {
-    const targets = /node_modules[\\/](pdfjs-dist|jszip|epubjs)[\\/].*\.(js|mjs)$/;
+    const targets = /node_modules[\\/](pdfjs-dist|jszip|epubjs|@xmldom)[\\/].*\.(js|mjs)$/;
     build.onLoad({ filter: targets }, async (args) => {
       let code = await fs.promises.readFile(args.path, "utf8");
       // ветка-полифил в jszip: заставляем выбрать MessageChannel
@@ -120,6 +123,9 @@ const neutralise = {
       code = code.split("document.createElement('script')").join("document.createElement('template')");
       code = code.split('doc.createElement("script")').join('doc.createElement("template")');
       code = code.split("doc.createElement('script')").join("doc.createElement('template')");
+      // Чужие библиотеки — без пробелов и переносов (как и воркер выше): наш
+      // код в src/ остаётся читаемым, а сборка — меньше 5 МБ.
+      code = (await esbuild.transform(code, { loader: "js", minifyWhitespace: true, legalComments: "inline", charset: "utf8" })).code;
       return { contents: code, loader: "js" };
     });
   },
@@ -172,6 +178,9 @@ const ctx = await esbuild.context({
   sourcemap: prod ? false : "inline",
   treeShaking: true,
   outfile: "main.js",
+  // Русский и китайский текст — как есть, а не \uXXXX: шесть байт на букву
+  // вместо двух-трёх, это ~0,6 МБ сборки.
+  charset: "utf8",
   banner: { js: banner },
   plugins: [neutralise],
   minify: false,
