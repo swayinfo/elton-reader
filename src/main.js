@@ -6941,10 +6941,6 @@ function erRefreshHlPanel(view) {
   const fn = view.buildHlPanel || view._buildHlPanel;
   if (typeof fn === "function") fn.call(view);
 }
-function erOpenHlPanel(view) {
-  const fn = view.togglePanel || view._togglePanel;
-  if (view.panelOpen !== "highlights" && typeof fn === "function") fn.call(view, "highlights");
-}
 // Everything that does not fit one comfortable row.
 //
 // Thirteen round buttons wrapped on a phone and left the last one alone on a
@@ -6977,8 +6973,11 @@ function erCommentAction(view, cur, editId, pending) {
     if (!id) { new Notice(__ertr("Не удалось сохранить комментарий")); return; }
     await view.plugin.setHighlightComment(view.file.path, id, cur, text);
     view._renderFlowHighlights();
+    // The highlights panel used to slide open after every comment — it broke
+    // the reading each time (GitHub #23, «disrupts my workflow»). The comment
+    // shows as the small mark at the end of the highlight; an open panel is
+    // refreshed, a closed one stays closed.
     erRefreshHlPanel(view);
-    erOpenHlPanel(view);
   }).open();
 }
 // Панель у выделения. Цвета — всегда, и на телефоне тоже: выделить цветом —
