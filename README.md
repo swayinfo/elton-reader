@@ -118,6 +118,8 @@ analytics and no ads.
 
 ## What's new in 5.0
 
+**5.0.4.** The library’s “All” is split into sections by folder; a section folds away with a tap on its header and stays folded, and a book dropped on a header moves into that folder (off in the sort menu). Ready-made commands in the chat about a passage — **Translate**, **Explain simply**, **In short**, **Hard words** — plus your own in the settings, and a ⚡ button by the input. A comment on a highlight no longer opens the highlights panel. On a phone, full screen hides the Android status bar and shows the chapter, battery and clock above the page; the **Book** tab of the reading settings has the note folders and the “ask about a book note” switch (both by Daniil Pankov). PDF pictures on text pages: a frame no longer cuts lines of text and text is not repeated under a full-page picture; highlights made before are found by their text. Long multi-paragraph quotations and Chinese/Japanese TXT chapters are laid out in paragraphs. Big PDFs use less memory.
+
 **5.0.3.** Chapter titles in books made by a converter (often from FB2) — marked with a paragraph style instead of a heading — look like titles again: large and on their own line, with the epigraph in italics; reading places and highlights do not move. A new four-screen welcome with **Open library** and **Enter key** buttons (the detailed settings tour is one tap away). The Elton AI key is entered in one window — from the welcome, the AI window or the 🔊 button. The plugin is lighter, 4.9 MB instead of 6.2, so Obsidian Sync on the Standard plan carries it. Styles rewritten without `!important` and `:has`, following the directory review.
 
 **5.0.2.** When a new version is out, the reader says so once a day, with a button to the plugin's page in the catalog. Off in **Settings → About → Tell me about a new version**.
@@ -472,6 +474,8 @@ Obsidian.
 ---
 
 ## Что нового в 5.0
+
+**5.0.4.** «Все» в библиотеке разбито на разделы по папкам: раздел сворачивается нажатием на заголовок и остаётся свёрнутым, книга, брошенная на заголовок, переезжает в эту папку (выключается в меню сортировки). Готовые команды в разговоре о фрагменте — **Переведи**, **Объясни проще**, **Коротко**, **Трудные слова** — и свои в настройках, плюс кнопка ⚡ у строки ввода. Комментарий к выделению больше не открывает панель выделений. На телефоне полный экран прячет строку состояния Android, а глава, заряд и часы — над страницей; во вкладке **Книга** настроек чтения — папки заметок и переключатель «спрашивать про заметку» (обе правки — Daniil Pankov). Картинки на текстовых страницах PDF: рамка не режет строки, под картинкой во всю страницу текст не повторяется, а сделанные раньше выделения находятся по тексту. Длинные цитаты из нескольких абзацев и главы китайских и японских TXT разложены по абзацам. Большие PDF расходуют меньше памяти.
 
 **5.0.3.** Названия глав в книгах, собранных конвертером (часто из FB2), — где глава отмечена стилем абзаца, а не заголовком, — снова выглядят заголовками: крупно и отдельной строкой, эпиграф — курсивом; места чтения и выделения не сдвигаются. Новое приветствие на четыре экрана с кнопками **Открыть библиотеку** и **Ввести ключ** (подробный разбор настроек — по кнопке). Ключ Elton AI вводится в одном окне — из приветствия, окна ИИ или по кнопке 🔊. Плагин стал легче — 4,9 МБ вместо 6,2, и Obsidian Sync на тарифе Standard его синхронизирует. Стили переписаны без `!important` и `:has` по рекомендациям проверки каталога.
 
