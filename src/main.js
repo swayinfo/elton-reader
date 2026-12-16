@@ -7173,6 +7173,27 @@ function addMoreBtn(view, pop) {
     menu.showAtMouseEvent(e);
   });
 }
+// Ready-made questions for the chat about a passage (asked for 16.12.2026:
+// «готовые команды — переведи на русский, например»). A tap sends the question
+// as it is; the passage itself always goes along as the context. The reader's
+// own commands come from the settings, one per line: «Name | question», or just
+// the question, which then names its own button.
+const ER_AI_PRESETS = [
+  ["Разбери фрагмент", "Разбери фрагмент"],
+  ["Переведи на русский", "Переведи этот фрагмент на русский язык."],
+  ["Объясни проще", "Объясни этот фрагмент простыми словами."],
+  ["Коротко", "Перескажи фрагмент в двух-трёх предложениях."],
+  ["Трудные слова", "Объясни трудные и редкие слова из этого фрагмента."],
+];
+function erAiCommands(settings) {
+  const base = settings.aiPresets === false ? [] : ER_AI_PRESETS.map(([label, q]) => ({ label: __ertr(label), q: __ertr(q) }));
+  const own = String(settings.aiPrompts || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+    const i = l.indexOf("|");
+    const label = i > 0 ? l.slice(0, i).trim() : (l.length > 30 ? l.slice(0, 28).trim() + "…" : l);
+    return { label, q: i > 0 ? l.slice(i + 1).trim() : l, own: true };
+  }).filter((x) => x.label && x.q);
+  return [...base, ...own];
+}
 // The breakdown itself: the passage on top, the answer under it, and the two
 // things a reader wants to do with it — copy it, or keep it under the quote.
 const AiExplainModal = class extends Modal {
@@ -7203,6 +7224,21 @@ const AiExplainModal = class extends Modal {
     this.log = c.createDiv("er-ai-log");
     this._buildEmpty();
     const bar = c.createDiv("er-ai-bar");
+    // The same ready-made questions stay one tap away once the chat has begun,
+    // folded into a single quiet button instead of a row of chips.
+    if (erAiCommands(this.plugin.settings).length) {
+      bar.addClass("er-ai-bar-cmds");
+      const cmds = bar.createEl("button", { cls: "er-ai-cmds" });
+      setIcon(cmds, "zap");
+      cmds.setAttribute("aria-label", __ertr("Готовые команды"));
+      cmds.addEventListener("click", (e) => {
+        const m = new Menu();
+        for (const it of erAiCommands(this.plugin.settings)) {
+          m.addItem((mi) => mi.setTitle(it.label).onClick(() => this._send(it.q)));
+        }
+        m.showAtMouseEvent(e);
+      });
+    }
     const input = bar.createEl("input", { cls: "er-ai-input", type: "text" });
     input.placeholder = __ertr("Сообщение…");
     const send = bar.createEl("button", { cls: "er-ai-send" });
@@ -7210,7 +7246,7 @@ const AiExplainModal = class extends Modal {
     send.setAttribute("aria-label", __ertr("Отправить"));
     // Пустое поле — кнопка «Отправить» бледнее. Классом, а не :has() в CSS:
     // проверка каталога Obsidian просит не пользоваться :has.
-    const syncEmpty = () => bar.toggleClass("er-ai-empty", !input.value);
+    const syncEmpty = () => bar.toggleClass("er-ai-bar-empty", !input.value);
     input.addEventListener("input", syncEmpty);
     syncEmpty();
     const fire = async () => {
@@ -7285,10 +7321,16 @@ const AiExplainModal = class extends Modal {
     empty.createDiv({ cls: "er-ai-empty-title", text: __ertr("О чём спросить?") });
     empty.createDiv({
       cls: "er-ai-empty-sub",
-      text: __ertr("Спросите что угодно об этом фрагменте — или начните с разбора."),
+      text: __ertr("Спросите что угодно об этом фрагменте — или выберите готовую команду."),
     });
-    const chip = empty.createEl("button", { cls: "er-ai-chip", text: __ertr("Разбери фрагмент") });
-    chip.addEventListener("click", () => this._send(chip.textContent));
+    const cmds = erAiCommands(this.plugin.settings);
+    if (!cmds.length) cmds.push({ label: __ertr("Разбери фрагмент"), q: __ertr("Разбери фрагмент") });
+    const row = empty.createDiv("er-ai-chips");
+    cmds.forEach((it, i) => {
+      const chip = row.createEl("button", { cls: i ? "er-ai-chip er-ai-chip-quiet" : "er-ai-chip", text: it.label });
+      if (it.q !== it.label) chip.setAttribute("aria-label", it.q);
+      chip.addEventListener("click", () => this._send(it.q));
+    });
     this.empty = empty;
   }
   _scroll() { this.log.scrollTop = this.log.scrollHeight; }
@@ -7793,6 +7835,11 @@ async function extractPdf(file, app, settings = {}, onProgress, early) {
       }
     }
     if (html) parts.push(`<div class="er-pdf-page-break" data-pdf-page-no="${i}">${html}</div>`);
+    // Let pdf.js drop the page's fonts and drawing data now: a book of a
+    // thousand pages otherwise keeps all of them until the end (PR #19,
+    // T-Damer: 65 MB instead of 112–136 MB on a 1208-page PDF). Pictures are
+    // drawn later from the document itself, which loads the page again.
+    try { page.cleanup(); } catch { /* optional: memory only */ }
     if (earlyAt && i >= earlyAt && i < total) {
       earlyAt = 0;
       try { await early.onEarly(erMarkPdfFolios(parts.slice()).join("\n")); }
@@ -14845,6 +14892,11 @@ const LibraryModal = class extends Modal {
       }
       m.addSeparator();
       m.addItem((it) => it.setTitle(__ertr("Новая папка…")).setIcon("folder-plus").onClick(() => this._newFolder(this._openFolderRel())));
+      m.addItem((it) => it.setTitle(__ertr("Разделы по папкам")).setChecked(st.libGroups !== false).onClick(async () => {
+        st.libGroups = st.libGroups === false;
+        await this.plugin._saveLocalData();
+        this._refresh();
+      }));
       m.addItem((it) => it.setTitle(__ertr("Компактная шапка")).setChecked(!!st.libCompact).onClick(async () => {
         st.libCompact = !st.libCompact;
         await this.plugin._saveLocalData();
@@ -14957,7 +15009,79 @@ const LibraryModal = class extends Modal {
         grid.createDiv("er-lib-noresult").setText(__ertr("\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E"));
         return;
       }
-      for (const f of shown) this.renderCard(grid, f);
+      // «Все» on a shelf with several folders: the books come in sections, one
+      // per folder, and a section folds away with a tap on its heading — a long
+      // library no longer has to be scrolled past a folder you are not reading
+      // now. Which ones are folded is remembered. While searching everything
+      // stays open: a match must never hide inside a folded section.
+      const st = this.plugin.settings;
+      const groups = /* @__PURE__ */ new Map();
+      if (active === "all" && st.libGroups !== false) {
+        for (const f of shown) {
+          const cat = bookCategoryOf(f.path, folder);
+          if (!groups.has(cat)) groups.set(cat, []);
+          groups.get(cat).push(f);
+        }
+      }
+      if (groups.size < 2) {
+        for (const f of shown) this.renderCard(grid, f);
+      } else {
+        const searching = !!(q || "").trim();
+        const folded = new Set(Array.isArray(st.libCollapsed) ? st.libCollapsed : []);
+        const order = [...groups.keys()].filter(Boolean).sort((a, b) => a.localeCompare(b, "ru"));
+        if (groups.has("")) order.push("");
+        for (const cat of order) {
+          const books = groups.get(cat);
+          const head = grid.createDiv("er-lib-group");
+          head.setAttribute("role", "button");
+          head.setAttribute("tabindex", "0");
+          const chev = head.createSpan("er-lib-group-chev");
+          setIcon(chev, "chevron-down");
+          head.createSpan({ cls: "er-lib-group-name", text: cat || __ertr("Без папки") });
+          head.createSpan({ cls: "er-lib-group-n", text: String(books.length) });
+          head.createSpan("er-lib-group-line");
+          const before = grid.childElementCount;
+          for (const f of books) this.renderCard(grid, f);
+          const cards = Array.from(grid.children).slice(before);
+          const show = (open) => {
+            head.toggleClass("er-lib-group-folded", !open);
+            head.setAttribute("aria-expanded", open ? "true" : "false");
+            head.setAttribute("aria-label", open ? __ertr("Свернуть раздел") : __ertr("Развернуть раздел"));
+            for (const c of cards) c.toggleClass("er-hidden", !open);
+          };
+          show(searching || !folded.has(cat));
+          const flip = async () => {
+            const open = head.hasClass("er-lib-group-folded");
+            show(open);
+            if (searching) return;
+            if (open) folded.delete(cat);
+            else folded.add(cat);
+            st.libCollapsed = [...folded];
+            await this.plugin._saveLocalData();
+          };
+          head.addEventListener("click", flip);
+          head.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") { e.preventDefault(); flip(); }
+          });
+          // A heading is a shelf too: a book dragged onto it moves into that folder.
+          head.addEventListener("dragover", (e) => {
+            if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("text/x-er-book")) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            head.addClass("er-lib-group-drop");
+          });
+          head.addEventListener("dragleave", () => head.removeClass("er-lib-group-drop"));
+          head.addEventListener("drop", (e) => {
+            head.removeClass("er-lib-group-drop");
+            const path = e.dataTransfer && e.dataTransfer.getData("text/x-er-book");
+            if (!path) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const bf = this.app.vault.getAbstractFileByPath(path);
+            if (bf instanceof TFile) this._moveBook(bf, cat);
+          });
+        }
+      }
       // Re-check sizing across the modal's open animation (themes animate it, so an
       // early measurement is wrong) \u2014 the smart fallback only acts if needed.
       window.requestAnimationFrame(() => this._sizeCovers());
@@ -17649,6 +17773,17 @@ const SettingsTab = class extends PluginSettingTab {
     group(__ertr("ИИ, голос и перевод"));
     this._tabTranslate(c);
     if (s.aiEnabled) {
+      sw(__ertr("Готовые команды ИИ"), __ertr("Кнопки в разговоре о фрагменте: «Переведи на русский», «Объясни проще», «Коротко», «Трудные слова»."), "aiPresets", { def: true });
+      new Setting(c)
+        .setName(__ertr("Свои команды ИИ"))
+        .setDesc(__ertr("По одной в строке: «Название | вопрос». Без «|» кнопкой станет сам вопрос."))
+        .addTextArea((t) => {
+          t.inputEl.rows = 4;
+          t.inputEl.addClass("er-ai-prompts-input");
+          t.setPlaceholder(__ertr("Аргументы | Какие аргументы приводит автор?")).setValue(s.aiPrompts || "").onChange(async (v) => {
+            s.aiPrompts = v; await this.plugin.saveAll();
+          });
+        });
       sw(__ertr("Пересказ прочитанного"), __ertr("«Напомнить, что было» в меню книги: ИИ пересказывает последние страницы до текущей — без спойлеров."), "aiRecap", { def: true });
     }
     if (erSecretsAvailable(this.app)) {

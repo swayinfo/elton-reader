@@ -46685,7 +46685,10 @@ Object.assign(__erEN, {
   " — версия {0}. Автор: Elton Labs.": " — version {0}. By Elton Labs.",
   "компьютер": "computer",
   "планшет": "tablet",
-  "телефон": "phone"
+  "телефон": "phone",
+  "Папка заметок-книг": "Book notes folder",
+  "Нет": "No",
+  "Да": "Yes"
 });
 Object.assign(__erEN, {
   "Подпись этой ссылки": "Wording of that link",
@@ -46875,6 +46878,9 @@ var DEFAULT = {
   // after the book (in the book-notes folder, else the notes folder) and link it,
   // so every book gets its own note without manual picking. Requested by readers.
   autoBookNote: false,
+  // Ask once per new book to link/create a book note. Turn off to open books
+  // directly without a popup.
+  askBookNote: true,
   // Every new highlight is appended to the book's note as it is made.
   //
   // Deliberately SEPARATE from autoBookNote above. Readers asked for the two to
@@ -52895,10 +52901,6 @@ function erRefreshHlPanel(view) {
   const fn = view.buildHlPanel || view._buildHlPanel;
   if (typeof fn === "function") fn.call(view);
 }
-function erOpenHlPanel(view) {
-  const fn = view.togglePanel || view._togglePanel;
-  if (view.panelOpen !== "highlights" && typeof fn === "function") fn.call(view, "highlights");
-}
 function erCommentAction(view, cur, editId, pending) {
   if (!view.file) return;
   let id = editId;
@@ -52921,7 +52923,6 @@ function erCommentAction(view, cur, editId, pending) {
     await view.plugin.setHighlightComment(view.file.path, id, cur, text);
     view._renderFlowHighlights();
     erRefreshHlPanel(view);
-    erOpenHlPanel(view);
   }).open();
 }
 function addBarButtons(view, pop) {
@@ -53103,6 +53104,22 @@ function addMoreBtn(view, pop) {
     menu.showAtMouseEvent(e);
   });
 }
+var ER_AI_PRESETS = [
+  ["Разбери фрагмент", "Разбери фрагмент"],
+  ["Переведи на русский", "Переведи этот фрагмент на русский язык."],
+  ["Объясни проще", "Объясни этот фрагмент простыми словами."],
+  ["Коротко", "Перескажи фрагмент в двух-трёх предложениях."],
+  ["Трудные слова", "Объясни трудные и редкие слова из этого фрагмента."]
+];
+function erAiCommands(settings) {
+  const base = settings.aiPresets === false ? [] : ER_AI_PRESETS.map(([label, q]) => ({ label: __ertr(label), q: __ertr(q) }));
+  const own = String(settings.aiPrompts || "").split(/\r?\n/).map((l) => l.trim()).filter(Boolean).map((l) => {
+    const i = l.indexOf("|");
+    const label = i > 0 ? l.slice(0, i).trim() : l.length > 30 ? l.slice(0, 28).trim() + "…" : l;
+    return { label, q: i > 0 ? l.slice(i + 1).trim() : l, own: true };
+  }).filter((x) => x.label && x.q);
+  return [...base, ...own];
+}
 var AiExplainModal = class extends import_obsidian.Modal {
   constructor(app, plugin, text, bookFile) {
     super(app);
@@ -53124,12 +53141,25 @@ var AiExplainModal = class extends import_obsidian.Modal {
     this.log = c.createDiv("er-ai-log");
     this._buildEmpty();
     const bar = c.createDiv("er-ai-bar");
+    if (erAiCommands(this.plugin.settings).length) {
+      bar.addClass("er-ai-bar-cmds");
+      const cmds = bar.createEl("button", { cls: "er-ai-cmds" });
+      (0, import_obsidian.setIcon)(cmds, "zap");
+      cmds.setAttribute("aria-label", __ertr("Готовые команды"));
+      cmds.addEventListener("click", (e) => {
+        const m = new import_obsidian.Menu();
+        for (const it of erAiCommands(this.plugin.settings)) {
+          m.addItem((mi) => mi.setTitle(it.label).onClick(() => this._send(it.q)));
+        }
+        m.showAtMouseEvent(e);
+      });
+    }
     const input = bar.createEl("input", { cls: "er-ai-input", type: "text" });
     input.placeholder = __ertr("Сообщение…");
     const send = bar.createEl("button", { cls: "er-ai-send" });
     svgIcon(send, "send");
     send.setAttribute("aria-label", __ertr("Отправить"));
-    const syncEmpty = () => bar.toggleClass("er-ai-empty", !input.value);
+    const syncEmpty = () => bar.toggleClass("er-ai-bar-empty", !input.value);
     input.addEventListener("input", syncEmpty);
     syncEmpty();
     const fire = async () => {
@@ -53208,10 +53238,16 @@ var AiExplainModal = class extends import_obsidian.Modal {
     empty2.createDiv({ cls: "er-ai-empty-title", text: __ertr("О чём спросить?") });
     empty2.createDiv({
       cls: "er-ai-empty-sub",
-      text: __ertr("Спросите что угодно об этом фрагменте — или начните с разбора.")
+      text: __ertr("Спросите что угодно об этом фрагменте — или выберите готовую команду.")
     });
-    const chip = empty2.createEl("button", { cls: "er-ai-chip", text: __ertr("Разбери фрагмент") });
-    chip.addEventListener("click", () => this._send(chip.textContent));
+    const cmds = erAiCommands(this.plugin.settings);
+    if (!cmds.length) cmds.push({ label: __ertr("Разбери фрагмент"), q: __ertr("Разбери фрагмент") });
+    const row = empty2.createDiv("er-ai-chips");
+    cmds.forEach((it, i) => {
+      const chip = row.createEl("button", { cls: i ? "er-ai-chip er-ai-chip-quiet" : "er-ai-chip", text: it.label });
+      if (it.q !== it.label) chip.setAttribute("aria-label", it.q);
+      chip.addEventListener("click", () => this._send(it.q));
+    });
     this.empty = empty2;
   }
   _scroll() {
@@ -53678,6 +53714,10 @@ async function extractPdf(file, app, settings = {}, onProgress, early) {
       }
     }
     if (html2) parts.push(`<div class="er-pdf-page-break" data-pdf-page-no="${i}">${html2}</div>`);
+    try {
+      page.cleanup();
+    } catch (e) {
+    }
     if (earlyAt && i >= earlyAt && i < total) {
       earlyAt = 0;
       try {
@@ -55384,7 +55424,15 @@ function noteTemplatePath(app, bookFile) {
   return erPath(s.noteTemplate);
 }
 function notesFolderPath(app) {
-  return erPath(_readerSettings(app).notesFolder);
+  const f = erPath(_readerSettings(app).notesFolder);
+  if (f) return f;
+  try {
+    if (app && app.vault && typeof app.vault.getConfig === "function" && app.vault.getConfig("newFileLocation") === "folder") {
+      return erPath(app.vault.getConfig("newFileFolderPath"));
+    }
+  } catch (e) {
+  }
+  return "";
 }
 function bookNotesFolderPath(app) {
   return erPath(_readerSettings(app).bookNotesFolder);
@@ -55413,6 +55461,10 @@ function bookNoteFiles(app) {
 }
 function resolveBookNote(app, name) {
   if (!name) return null;
+  if (name.includes("/")) {
+    const exact = app.vault.getAbstractFileByPath(erPath(name.endsWith(".md") ? name : `${name}.md`));
+    if (exact instanceof import_obsidian.TFile) return exact;
+  }
   const byLink = app.metadataCache.getFirstLinkpathDest ? app.metadataCache.getFirstLinkpathDest(name, "") : null;
   if (byLink instanceof import_obsidian.TFile) return byLink;
   const base = bookNotesFolderPath(app);
@@ -55867,24 +55919,61 @@ var ReadSettingsModal = class extends import_obsidian.Modal {
       } else {
         pane.createDiv("er-pan-hint").setText(__ertr("Сначала откройте книгу…"));
       }
-      const act = pane.createDiv("er-act-row");
-      const help = act.createDiv("er-act-btn");
-      iconLabel(help, "info", __ertr("Справка"));
-      help.addEventListener("click", () => {
-        this.close();
-        new InfoModal(this.app, v.plugin, v.file).open();
-      });
-      const all = act.createDiv("er-act-btn");
-      iconLabel(all, "sliders", __ertr("Все настройки плагина"));
-      all.addEventListener("click", () => {
-        this.close();
-        try {
-          this.app.setting.open();
-          this.app.setting.openTabById(v.plugin.manifest.id);
-        } catch (e) {
+      const qGrid = pane.createDiv("er-rs-fields er-rs-quick-notes");
+      const nfCell = qGrid.createDiv("er-rs-field");
+      nfCell.createDiv("er-info-group").setText(__ertr("Папка для новых заметок"));
+      const nfInp = nfCell.createEl("input", { type: "text", cls: "er-panel-input", value: s.notesFolder || "", attr: { placeholder: "Inbox" } });
+      try {
+        if (FolderSuggest) new FolderSuggest(this.app, nfInp);
+      } catch (e) {
+      }
+      const saveNf = async () => {
+        s.notesFolder = erPath(nfInp.value);
+        await v.plugin.saveAll();
+      };
+      nfInp.addEventListener("change", saveNf);
+      nfInp.addEventListener("blur", saveNf);
+      const bfCell = qGrid.createDiv("er-rs-field");
+      bfCell.createDiv("er-info-group").setText(__ertr("Папка заметок-книг"));
+      const bfInp = bfCell.createEl("input", { type: "text", cls: "er-panel-input", value: s.bookNotesFolder || "", attr: { placeholder: "Books" } });
+      try {
+        if (FolderSuggest) new FolderSuggest(this.app, bfInp);
+      } catch (e) {
+      }
+      const saveBf = async () => {
+        s.bookNotesFolder = erPath(bfInp.value);
+        await v.plugin.saveAll();
+      };
+      bfInp.addEventListener("change", saveBf);
+      bfInp.addEventListener("blur", saveBf);
+      this._seg(
+        pane,
+        __ertr("Спрашивать про заметку при открытии книги"),
+        [["no", __ertr("Нет")], ["yes", __ertr("Да")]],
+        () => s.askBookNote === false ? "no" : "yes",
+        async (val) => {
+          s.askBookNote = val === "yes";
+          await v.plugin.saveAll();
         }
-      });
+      );
     }
+    const act = c.createDiv("er-act-row er-rs-footer");
+    const help = act.createDiv("er-act-btn");
+    iconLabel(help, "info", __ertr("Справка"));
+    help.addEventListener("click", () => {
+      this.close();
+      new InfoModal(this.app, v.plugin, v.file).open();
+    });
+    const all = act.createDiv("er-act-btn");
+    iconLabel(all, "sliders", __ertr("Все настройки плагина"));
+    all.addEventListener("click", () => {
+      this.close();
+      try {
+        this.app.setting.open();
+        this.app.setting.openTabById(v.plugin.manifest.id);
+      } catch (e) {
+      }
+    });
     const first = TABS.some(([k]) => k === s.readerSetTab) ? s.readerSetTab : "text";
     show(first);
     window.setTimeout(() => {
@@ -57488,7 +57577,65 @@ function bookNoteAction(settings, bookPath) {
   if (!bookPath) return "prompted";
   if (links[bookPath]) return "linked";
   if (s.autoBookNote) return asked[bookPath] ? "prompted" : "auto";
+  if (s.askBookNote === false) return "prompted";
   return asked[bookPath] ? "prompted" : "ask";
+}
+function erAutoMatchBookNote(app, plugin, file) {
+  if (!app || !plugin || !file || file.extension === "md") return false;
+  const s = plugin.settings;
+  if (!s.bookNoteLinks) s.bookNoteLinks = {};
+  if (s.bookNoteLinks[file.path]) return true;
+  if (s.bookNotePrompted && s.bookNotePrompted[file.path]) return false;
+  if (bookNoteFromFrontmatter(plugin, file)) return true;
+  const files = bookNoteFiles(app);
+  if (!files.length) return false;
+  const fmOf = (f) => {
+    var _a3;
+    return app.metadataCache && typeof app.metadataCache.getFileCache === "function" ? (_a3 = app.metadataCache.getFileCache(f)) == null ? void 0 : _a3.frontmatter : null;
+  };
+  const linkedPaths = /* @__PURE__ */ new Set();
+  for (const [bPath, noteRef] of Object.entries(s.bookNoteLinks)) {
+    if (bPath === file.path || !noteRef) continue;
+    const cleanRef = String(noteRef).trim().replace(/^\[\[|\]\]$/g, "").split("|")[0].trim();
+    if (!cleanRef) continue;
+    const resolved = resolveBookNote(app, cleanRef);
+    if (resolved) linkedPaths.add(resolved.path);
+    else linkedPaths.add(erPath(cleanRef.replace(/\.md$/i, "")).toLowerCase());
+  }
+  const boundElsewhere = (f, fm) => {
+    var _a3, _b;
+    if (linkedPaths.has(f.path) || linkedPaths.has(f.path.replace(/\.md$/i, "").toLowerCase())) return true;
+    return !!(fm && (String((_a3 = fm.book) != null ? _a3 : "").trim() || String((_b = fm["annotation-target"]) != null ? _b : "").trim()));
+  };
+  const m = file.basename.match(/\[([0-9a-f]{8,16})\]$/i);
+  const idPrefix = m ? m[1].toLowerCase() : "";
+  const cleanTitle = file.basename.replace(/\s*\[[0-9a-f]{8,16}\]$/i, "").trim().toLowerCase();
+  let match = null;
+  if (idPrefix) {
+    match = files.find((f) => {
+      const fm = fmOf(f);
+      if (boundElsewhere(f, fm)) return false;
+      const bid = fm == null ? void 0 : fm.bookId;
+      return typeof bid === "string" && bid.toLowerCase().startsWith(idPrefix);
+    }) || null;
+  }
+  if (!match && cleanTitle) {
+    match = files.find((f) => {
+      if (f.basename.trim().toLowerCase() !== cleanTitle) return false;
+      const fm = fmOf(f);
+      if (boundElsewhere(f, fm)) return false;
+      if (idPrefix && fm && typeof fm.bookId === "string" && fm.bookId.trim() && !fm.bookId.toLowerCase().startsWith(idPrefix)) {
+        return false;
+      }
+      return true;
+    }) || null;
+  }
+  if (!match) return false;
+  s.bookNoteLinks[file.path] = match.path.replace(/\.md$/i, "");
+  if (!s.bookNotePrompted) s.bookNotePrompted = {};
+  s.bookNotePrompted[file.path] = true;
+  plugin.saveAll();
+  return true;
 }
 Object.assign(__erEN, { "«Что нового» при любом обновлении внутри 4.x показывает всю историю с 4.0 — с карточками": "What’s new shows the whole story since 4.0, with its cards, on any 4.x update" });
 Object.assign(__erZH, { "«Что нового» при любом обновлении внутри 4.x показывает всю историю с 4.0 — с карточками": "在 4.x 内任何一次更新后，“新功能”都会展示自 4.0 以来的全部内容和卡片" });
@@ -58262,6 +58409,15 @@ Object.assign(__erZH, {
   "Настройки: шестерёнка Obsidian → Book Reader. Это приветствие открывается снова там же, на вкладке «О плагине».": "设置：Obsidian 的齿轮 → Book Reader。在“关于插件”标签中可以再次打开此欢迎页。",
   "Ошибки и идеи — в телеграм-бота @book_in_obsidian_bot. Читаю всё.": "错误和建议——请发到 Telegram 机器人 @book_in_obsidian_bot。每条消息我都会看。"
 });
+Object.assign(__erEN, {
+  "Спрашивать про заметку при открытии книги": "Ask about a book note when opening a book",
+  "При первом открытии новой книги — окно: выбрать заметку книги или создать новую.": "The first time a new book is opened, a window offers to pick its note or create one."
+});
+Object.assign(__erZH, {
+  "Спрашивать про заметку при открытии книги": "打开书籍时询问书籍笔记",
+  "При первом открытии новой книги — окно: выбрать заметку книги или создать новую.": "首次打开新书时弹出窗口：选择书籍笔记或新建一篇。",
+  "Папка заметок-книг": "书籍笔记文件夹"
+});
 var WHATS_NEW = [
   { v: "5.0.3", items: [
     __ertr("Названия глав в книгах, собранных конвертером (часто из FB2), снова выглядят заголовками — крупно и отдельной строкой; эпиграфы — курсивом с отступом. Места чтения и выделения не сдвинулись"),
@@ -58862,7 +59018,15 @@ var BookSetupModal = class extends import_obsidian.Modal {
   }
   onClose() {
     this.contentEl.empty();
-    if (!this._answered) this.onDone();
+    if (!this._answered) {
+      const s = this.plugin.settings;
+      if (!s.bookNotePrompted) s.bookNotePrompted = {};
+      if (!s.bookNotePrompted[this.file.path]) {
+        s.bookNotePrompted[this.file.path] = true;
+        this.plugin.saveAll();
+      }
+      this.onDone();
+    }
   }
 };
 var OnboardingModal = class extends import_obsidian.Modal {
@@ -59147,6 +59311,7 @@ var ReaderView = class extends import_obsidian.ItemView {
     if (!file) return;
     if (!s.bookNoteLinks) s.bookNoteLinks = {};
     if (!s.bookNotePrompted) s.bookNotePrompted = {};
+    if (erAutoMatchBookNote(this.app, this.plugin, file)) return;
     const action = bookNoteAction(s, file.path);
     if (action === "linked" || action === "prompted") return;
     if (action === "auto") {
@@ -60366,6 +60531,11 @@ var LibraryModal = class extends import_obsidian.Modal {
       }
       m.addSeparator();
       m.addItem((it) => it.setTitle(__ertr("Новая папка…")).setIcon("folder-plus").onClick(() => this._newFolder(this._openFolderRel())));
+      m.addItem((it) => it.setTitle(__ertr("Разделы по папкам")).setChecked(st.libGroups !== false).onClick(async () => {
+        st.libGroups = st.libGroups === false;
+        await this.plugin._saveLocalData();
+        this._refresh();
+      }));
       m.addItem((it) => it.setTitle(__ertr("Компактная шапка")).setChecked(!!st.libCompact).onClick(async () => {
         st.libCompact = !st.libCompact;
         await this.plugin._saveLocalData();
@@ -60479,7 +60649,76 @@ var LibraryModal = class extends import_obsidian.Modal {
         grid.createDiv("er-lib-noresult").setText(__ertr("Ничего не найдено"));
         return;
       }
-      for (const f of shown) this.renderCard(grid, f);
+      const st = this.plugin.settings;
+      const groups = /* @__PURE__ */ new Map();
+      if (active === "all" && st.libGroups !== false) {
+        for (const f of shown) {
+          const cat = bookCategoryOf(f.path, folder);
+          if (!groups.has(cat)) groups.set(cat, []);
+          groups.get(cat).push(f);
+        }
+      }
+      if (groups.size < 2) {
+        for (const f of shown) this.renderCard(grid, f);
+      } else {
+        const searching = !!(q || "").trim();
+        const folded = new Set(Array.isArray(st.libCollapsed) ? st.libCollapsed : []);
+        const order = [...groups.keys()].filter(Boolean).sort((a, b) => a.localeCompare(b, "ru"));
+        if (groups.has("")) order.push("");
+        for (const cat of order) {
+          const books = groups.get(cat);
+          const head = grid.createDiv("er-lib-group");
+          head.setAttribute("role", "button");
+          head.setAttribute("tabindex", "0");
+          const chev = head.createSpan("er-lib-group-chev");
+          (0, import_obsidian.setIcon)(chev, "chevron-down");
+          head.createSpan({ cls: "er-lib-group-name", text: cat || __ertr("Без папки") });
+          head.createSpan({ cls: "er-lib-group-n", text: String(books.length) });
+          head.createSpan("er-lib-group-line");
+          const before = grid.childElementCount;
+          for (const f of books) this.renderCard(grid, f);
+          const cards = Array.from(grid.children).slice(before);
+          const show = (open) => {
+            head.toggleClass("er-lib-group-folded", !open);
+            head.setAttribute("aria-expanded", open ? "true" : "false");
+            head.setAttribute("aria-label", open ? __ertr("Свернуть раздел") : __ertr("Развернуть раздел"));
+            for (const c of cards) c.toggleClass("er-hidden", !open);
+          };
+          show(searching || !folded.has(cat));
+          const flip = async () => {
+            const open = head.hasClass("er-lib-group-folded");
+            show(open);
+            if (searching) return;
+            if (open) folded.delete(cat);
+            else folded.add(cat);
+            st.libCollapsed = [...folded];
+            await this.plugin._saveLocalData();
+          };
+          head.addEventListener("click", flip);
+          head.addEventListener("keydown", (e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              flip();
+            }
+          });
+          head.addEventListener("dragover", (e) => {
+            if (!e.dataTransfer || !Array.from(e.dataTransfer.types || []).includes("text/x-er-book")) return;
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            head.addClass("er-lib-group-drop");
+          });
+          head.addEventListener("dragleave", () => head.removeClass("er-lib-group-drop"));
+          head.addEventListener("drop", (e) => {
+            head.removeClass("er-lib-group-drop");
+            const path5 = e.dataTransfer && e.dataTransfer.getData("text/x-er-book");
+            if (!path5) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const bf = this.app.vault.getAbstractFileByPath(path5);
+            if (bf instanceof import_obsidian.TFile) this._moveBook(bf, cat);
+          });
+        }
+      }
       window.requestAnimationFrame(() => this._sizeCovers());
       [120, 350, 650].forEach((t2) => window.setTimeout(() => this._sizeCovers(), t2));
     };
@@ -61320,7 +61559,55 @@ var ReaderModal = class extends import_obsidian.Modal {
     root.toggleClass("er-fs", on);
     if (!on) root.removeClass("er-chrome-off");
     else root.addClass("er-chrome-off");
+    this._systemBar(on);
     if (was !== on && this.bookHtml) this._repaginate();
+  }
+  // Hides the phone's status bar while full-screen reading is on and keeps the
+  // page's own clock and battery current instead. Capacitor is what Obsidian's
+  // mobile app runs on; without it (a desktop) only the clock is drawn.
+  _systemBar(hide) {
+    var _a3, _b;
+    const cap = window.Capacitor && window.Capacitor.Plugins;
+    window.clearInterval(this._fsClock);
+    this._fsClock = null;
+    if (!hide) {
+      if (this._sbHidden) (_b = (_a3 = cap == null ? void 0 : cap.StatusBar) == null ? void 0 : _a3.show) == null ? void 0 : _b.call(_a3).catch(() => {
+      });
+      this._sbHidden = false;
+      return;
+    }
+    if (!this._sbHidden && cap && cap.StatusBar && cap.StatusBar.hide) {
+      cap.StatusBar.hide().catch(() => {
+      });
+      this._sbHidden = true;
+    }
+    const tick = () => {
+      if (!this.fsClockEl) return;
+      this.fsClockEl.setText((/* @__PURE__ */ new Date()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }));
+      if (cap && cap.Device && cap.Device.getBatteryInfo) {
+        cap.Device.getBatteryInfo().then((b) => {
+          const lvl = b && typeof b.batteryLevel === "number" ? Math.round(b.batteryLevel * 100) : null;
+          if (this.fsBatEl) this.fsBatEl.setText(lvl == null ? "" : `${lvl}%${b.isCharging ? "⚡" : ""}`);
+        }).catch(() => {
+        });
+      }
+    };
+    tick();
+    this._fsClock = window.setInterval(tick, 2e4);
+  }
+  // The contents entry the current page belongs to.
+  _chapterAt() {
+    const items = this.tocItems || [];
+    if (!items.length || !this.pager || !this.pager.flow) return "";
+    let b = 0;
+    try {
+      b = this.pager.currentBlockIndex();
+    } catch (e) {
+      return "";
+    }
+    let best = null;
+    for (const it of items) if (typeof it.block === "number" && it.block <= b && (!best || it.block >= best.block)) best = it;
+    return best && /\p{L}{2}/u.test(best.label) && !/^[IVXLC]+$/i.test(best.label.trim()) ? best.label : "";
   }
   _applyTheme() {
     const t = erTheme(this.plugin.settings);
@@ -61417,6 +61704,11 @@ var ReaderModal = class extends import_obsidian.Modal {
     svgIcon(nx, "chevron-right");
     nx.addEventListener("click", () => this._nav("next"));
     this.fsLocEl = root.createDiv("er-fs-loc");
+    const fsTop = root.createDiv("er-fs-top");
+    this.fsChEl = fsTop.createSpan("er-fs-ch");
+    const fsRight = fsTop.createSpan("er-fs-right");
+    this.fsBatEl = fsRight.createSpan("er-fs-bat");
+    this.fsClockEl = fsRight.createSpan("er-fs-clock");
     this.overlayEl = root.createDiv("er-overlay");
     this.overlayEl.addEventListener("click", () => this._closePanel());
     this.settPan = root.createDiv("er-panel");
@@ -61612,6 +61904,7 @@ var ReaderModal = class extends import_obsidian.Modal {
     if (!file) return;
     if (!s.bookNoteLinks) s.bookNoteLinks = {};
     if (!s.bookNotePrompted) s.bookNotePrompted = {};
+    if (erAutoMatchBookNote(this.app, this.plugin, file)) return;
     const action = bookNoteAction(s, file.path);
     if (action === "linked" || action === "prompted") return;
     if (action === "auto") {
@@ -61723,6 +62016,7 @@ var ReaderModal = class extends import_obsidian.Modal {
     if (this.topLocEl) this.topLocEl.setText(`${cur + 1} / ${total} · ${pct}%`);
     erPaintTimeLeft(this);
     if (this.fsLocEl) this.fsLocEl.setText(`${cur + 1} / ${total} · ${pct}%`);
+    if (this.fsChEl && erIsFullscreen(this)) this.fsChEl.setText(this._chapterAt() || erBookTitle(this.file));
     renderVisibleFigures(this);
     window.setTimeout(() => erPdfLayoutHint(this), 700);
     this.plugin._tocSideMoved(this);
@@ -62117,6 +62411,7 @@ var ReaderModal = class extends import_obsidian.Modal {
     erTtsStop(this);
     erDailyLogFlush(this.plugin);
     stopReadingTimer(this);
+    this._systemBar(false);
     if (this.plugin._openReaderModal === this) this.plugin._openReaderModal = null;
     try {
       if (!this.plugin._unloading) this.app.saveLocalStorage(ER_OPEN_BOOK_KEY, null);
@@ -62730,6 +63025,10 @@ var SettingsTab = class extends import_obsidian.PluginSettingTab {
       await this.plugin.saveAll();
       if (v) new import_obsidian.Notice(__ertr("Это первая версия функции — проверьте результат на паре книг. Заметка создаётся один раз при первом открытии книги."), 6e3);
     }));
+    new import_obsidian.Setting(c).setName(__ertr("Спрашивать про заметку при открытии книги")).setDesc(__ertr("При первом открытии новой книги — окно: выбрать заметку книги или создать новую.")).addToggle((t) => t.setValue(s.askBookNote !== false).onChange(async (v) => {
+      s.askBookNote = v;
+      await this.plugin.saveAll();
+    }));
     new import_obsidian.Setting(c).setName(__ertr("Цитаты сразу в заметку книги")).setDesc(__ertr("Каждое выделение дописывается в заметку книги.")).addToggle((t) => t.setValue(s.quotesToBookNote === true).onChange(async (v) => {
       s.quotesToBookNote = v;
       await this.plugin.saveAll();
@@ -62908,6 +63207,15 @@ var SettingsTab = class extends import_obsidian.PluginSettingTab {
     group(__ertr("ИИ, голос и перевод"));
     this._tabTranslate(c);
     if (s.aiEnabled) {
+      sw(__ertr("Готовые команды ИИ"), __ertr("Кнопки в разговоре о фрагменте: «Переведи на русский», «Объясни проще», «Коротко», «Трудные слова»."), "aiPresets", { def: true });
+      new import_obsidian.Setting(c).setName(__ertr("Свои команды ИИ")).setDesc(__ertr("По одной в строке: «Название | вопрос». Без «|» кнопкой станет сам вопрос.")).addTextArea((t) => {
+        t.inputEl.rows = 4;
+        t.inputEl.addClass("er-ai-prompts-input");
+        t.setPlaceholder(__ertr("Аргументы | Какие аргументы приводит автор?")).setValue(s.aiPrompts || "").onChange(async (v) => {
+          s.aiPrompts = v;
+          await this.plugin.saveAll();
+        });
+      });
       sw(__ertr("Пересказ прочитанного"), __ertr("«Напомнить, что было» в меню книги: ИИ пересказывает последние страницы до текущей — без спойлеров."), "aiRecap", { def: true });
     }
     if (erSecretsAvailable(this.app)) {

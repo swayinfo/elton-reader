@@ -2464,7 +2464,7 @@ body .er-ai-modal.er-ai-modal.er-ai-modal input.er-ai-input { border: none; back
   border: none; box-shadow: none; transition: transform .16s ease-out, opacity .15s ease-out; }
 .er-ai-modal button.er-ai-send svg { width: 16px; height: 16px; }
 .er-ai-modal button.er-ai-send:active { transform: scale(.94); }
-.er-ai-modal .er-ai-bar.er-ai-empty button.er-ai-send { opacity: .4; }
+.er-ai-modal .er-ai-bar.er-ai-bar-empty button.er-ai-send { opacity: .4; }
 /* Phone: the window is a sheet; keep Obsidian's mobile padding, the home bar
    gap under the field, and finger-sized controls. */
 .is-mobile .modal.er-ai-modal { width: 100%; height: var(--er-sheet); }
@@ -2674,3 +2674,40 @@ body.is-mobile.is-mobile.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-deta
   gap: 8px;
   margin-top: 8px;
 }
+
+/* ── Library sections (5.0.4): «Все» split by folder, each folds away ──────── */
+.er-lib-group {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: -10px;
+  padding: 4px 2px;
+  cursor: pointer;
+  user-select: none;
+  color: var(--er-lib-text);
+  border-radius: 6px;
+}
+.er-lib-group:focus-visible { outline: 2px solid var(--er-lib-accent); outline-offset: 2px; }
+.er-lib-group-chev { display: inline-flex; color: var(--er-lib-muted); transition: transform .18s ease; }
+.er-lib-group-chev svg { width: 15px; height: 15px; }
+.er-lib-group-folded .er-lib-group-chev { transform: rotate(-90deg); }
+.er-lib-group-name { font-size: 13.5px; font-weight: 600; letter-spacing: .01em; }
+.er-lib-group-n { font-size: 11.5px; color: var(--er-lib-muted); font-variant-numeric: tabular-nums; }
+.er-lib-group-line { flex: 1; height: 1px; margin-left: 6px; background: var(--er-lib-border); opacity: .7; }
+.er-lib-group:hover .er-lib-group-name { color: var(--er-lib-accent); }
+.er-lib-group-drop .er-lib-group-line { height: 2px; background: var(--er-lib-accent); opacity: 1; }
+.er-lib-group-folded { margin-bottom: -18px; }
+.er-lib-card.er-hidden { display: none; }
+
+/* ── AI ready-made commands (5.0.4) ───────────────────────────────────────── */
+.er-ai-modal .er-ai-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 420px; margin-top: var(--size-4-2); }
+.er-ai-modal .er-ai-chips .er-ai-chip { margin-top: 0; }
+.er-ai-modal button.er-ai-chip-quiet { background: transparent; box-shadow: none; border: 1px solid var(--background-modifier-border); color: var(--text-muted); }
+.er-ai-modal button.er-ai-chip-quiet:hover { color: var(--text-normal); border-color: var(--interactive-accent); }
+.er-ai-modal .er-ai-bar.er-ai-bar-cmds { padding-left: 5px; }
+.er-ai-modal button.er-ai-cmds { flex: 0 0 auto; width: 32px; height: 32px; margin: 0; padding: 0; border-radius: 50%; display: grid; place-items: center;
+  background: transparent; box-shadow: none; border: none; color: var(--text-faint); transition: color .15s ease-out, background .15s ease-out; }
+.er-ai-modal button.er-ai-cmds:hover { color: var(--interactive-accent); background: var(--background-modifier-hover); }
+.er-ai-modal button.er-ai-cmds svg { width: 16px; height: 16px; }
+.er-ai-prompts-input { width: 100%; min-width: 240px; font-size: 13px; }
