@@ -2272,7 +2272,7 @@ function erPdfCacheDir() {
 // parser is ever read back (its paragraph count could differ, and positions
 // and highlights hang on that count). 2: test builds of 4.0.0 wrote caches
 // under the same version with a different parse.
-const ER_PDF_PARSE_REV = 2;
+const ER_PDF_PARSE_REV = 3; // 3: picture frames read the pdf.js 6 path box (5.0.4)
 function erPdfCacheKey(file, settings, flags) {
   if (!erPlugin || settings.pdfCache === false || !file || !file.stat) return null;
   return erHash([erPlugin.manifest.version, ER_PDF_PARSE_REV, file.path, file.stat.size, file.stat.mtime, flags.join(",")].join("|"));
@@ -7814,7 +7814,7 @@ async function extractPdf(file, app, settings = {}, onProgress, early) {
       }
     } else if (alsoFigOnText) {
       const fig = await pdfFigureScore(page);
-      const picked = fig ? pdfPickFigures(fig.rects, view) : [];
+      const picked = fig ? pdfTrimFigures(pdfPickFigures(fig.rects, view), tc.items) : [];
       if (picked.length) {
         figRects[i] = picked;
         const figsHtml = picked.map((r, k) => {
@@ -7822,16 +7822,25 @@ async function extractPdf(file, app, settings = {}, onProgress, early) {
           const rh = Math.max(1, Math.round(r.y1 - r.y0));
           return `<figure class="er-pdf-figure"><img class="er-pdf-page-img er-pdf-lazy" data-pdf-page="${i}" data-pdf-rect="${k}" width="${rw}" height="${rh}" alt=""></figure>`;
         }).join("");
+        // A piece of text belongs to the picture when its middle is inside it:
+        // the start of a line alone left a caption both in the picture and,
+        // once more, under it.
         const inside = (it) => {
-          const x = it.transform[4], y = it.transform[5];
+          const b = pdfItemBox(it);
+          const x = (b.x0 + b.x1) / 2, y = (b.y0 + b.y1) / 2;
           return picked.some((r) => x >= r.x0 - 1 && x <= r.x1 + 1 && y >= r.y0 - 1 && y <= r.y1 + 1);
         };
         const outside = tc.items.filter((it) => !inside(it));
         const keptEnough = outside.length >= tc.items.length * 0.25;
         const bodyHtml = outside.length < tc.items.length && keptEnough ? pdfItemsToHtml(outside, tc.styles) : textHtml;
         html = figsHtml + bodyHtml;
-      } else if (fig && fig.imgFrac >= 0.02) {
-        html = `<figure class="er-pdf-figure"><img class="er-pdf-page-img er-pdf-lazy" data-pdf-page="${i}" width="${pw}" height="${ph}" alt="">${pdfNoteBtn(i)}</figure>` + textHtml;
+      } else if (fig && fig.rects.some((r) => (r.x1 - r.x0) * (r.y1 - r.y0) >= pw * ph * 0.92)) {
+        // The whole page is one picture with the words laid over it (books made
+        // in Canva and the like). The page is shown as it is; its text stays
+        // in the book unseen — for search, contents and the saved place — and
+        // is not printed a second time under the picture.
+        html = `<figure class="er-pdf-figure"><img class="er-pdf-page-img er-pdf-lazy" data-pdf-page="${i}" width="${pw}" height="${ph}" alt="">${pdfNoteBtn(i)}</figure>`
+          + (textHtml && !brokenText ? `<div class="er-pdf-orig-text">${textHtml}</div>` : "");
       }
     }
     if (html) parts.push(`<div class="er-pdf-page-break" data-pdf-page-no="${i}">${html}</div>`);
@@ -8656,15 +8665,26 @@ async function pdfFigureScore(page) {
       const ys = [m[5], m[1] + m[5], m[3] + m[5], m[1] + m[3] + m[5]];
       rects.push({ x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
     } else if (f === 91) {
+      // pdf.js 6 hands a path over as [paintOp, data, [minX, minY, maxX, maxY]]:
+      // the fill or stroke is folded into the path, and the box is x,y,x,y.
+      // Read as the older x,x,y,y it gave every drawn figure a wrong frame —
+      // pictures were cut out together with pieces of the text beside them
+      // (NocoDB #79). A path that is only a clip (endPath) draws nothing.
+      const paint = args[i][0];
+      if (!(paint >= 20 && paint <= 27)) continue;
+      vectorOps++;
       const mm = args[i][2];
       if (mm && mm.length === 4) {
-        const cx = [mm[0], mm[1], mm[0], mm[1]], cy = [mm[2], mm[2], mm[3], mm[3]];
+        const cx = [mm[0], mm[2], mm[0], mm[2]], cy = [mm[1], mm[1], mm[3], mm[3]];
         const xs = [], ys = [];
         for (let k = 0; k < 4; k++) {
           xs.push(m[0] * cx[k] + m[2] * cy[k] + m[4]);
           ys.push(m[1] * cx[k] + m[3] * cy[k] + m[5]);
         }
-        paths.push({ x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) });
+        const box = { x0: Math.min(...xs), y0: Math.min(...ys), x1: Math.max(...xs), y1: Math.max(...ys) };
+        // A page-sized fill is the page's background, not a figure: merged with
+        // the rest it would swallow every real picture on the page.
+        if ((box.x1 - box.x0) * (box.y1 - box.y0) < pageArea * 0.9) paths.push(box);
       }
     } else if (f >= 20 && f <= 27) vectorOps++;
     else if (f === 62) shading++;
@@ -8699,6 +8719,38 @@ function mergeRects(rects, pad) {
       }
     }
     out.push(cur);
+  }
+  return out;
+}
+// The box a text item takes on the page, in the page's own units.
+function pdfItemBox(it) {
+  const t = it.transform || [1, 0, 0, 1, 0, 0];
+  const h = Math.abs(it.height || Math.hypot(t[2], t[3]) || 10);
+  const w = Math.abs(it.width || 0);
+  return { x0: t[4], y0: t[5] - h * 0.25, x1: t[4] + w, y1: t[5] + h };
+}
+// A picture's frame must not run through a line of text: what it cut came out
+// as half a line inside the picture and the whole line again under it. A line
+// that sticks out of the frame sideways pushes the nearer edge of the frame
+// past itself — a caption under the picture goes back to being text.
+function pdfTrimFigures(rects, items) {
+  const lines = (items || []).filter((it) => it && typeof it.str === "string" && it.str.trim() && it.transform).map(pdfItemBox);
+  const out = [];
+  for (const r0 of rects || []) {
+    const r = { ...r0 };
+    for (let pass = 0; pass < 3; pass++) {
+      let moved = false;
+      for (const b of lines) {
+        const across = b.y1 > r.y0 && b.y0 < r.y1 && b.x1 > r.x0 && b.x0 < r.x1;
+        const sticksOut = b.x0 < r.x0 - 2 || b.x1 > r.x1 + 2;
+        if (!across || !sticksOut) continue;
+        if ((b.y0 + b.y1) / 2 < (r.y0 + r.y1) / 2) r.y0 = b.y1 + 1;
+        else r.y1 = b.y0 - 1;
+        moved = true;
+      }
+      if (!moved) break;
+    }
+    if (r.x1 - r.x0 >= 56 && r.y1 - r.y0 >= 56) out.push(r);
   }
   return out;
 }
