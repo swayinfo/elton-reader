@@ -51535,13 +51535,16 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
     await new Promise((r) => window.requestAnimationFrame(r));
     await new Promise((r) => window.requestAnimationFrame(r));
     const figMaxH = Math.max(40, aHinner - 24);
+    const sizing = [];
     for (const img of this.flow.querySelectorAll("img.er-pdf-lazy")) {
       const aw = parseFloat(img.getAttribute("width")) || 0;
       const ah = parseFloat(img.getAttribute("height")) || 0;
       if (!aw || !ah) continue;
       const host = img.parentElement;
       const hostW = host ? host.getBoundingClientRect().width - pad * 2 : colW - pad * 2;
-      const maxW = Math.max(40, hostW);
+      sizing.push([img, aw, ah, Math.max(40, hostW)]);
+    }
+    for (const [img, aw, ah, maxW] of sizing) {
       const scale = Math.min(1, maxW / aw, figMaxH / ah);
       img.style.width = `${Math.round(aw * scale)}px`;
       img.style.height = `${Math.round(ah * scale)}px`;
@@ -58443,12 +58446,48 @@ Object.assign(__erZH, {
 });
 Object.assign(__erEN, {
   "Спрашивать про заметку при открытии книги": "Ask about a book note when opening a book",
-  "При первом открытии новой книги — окно: выбрать заметку книги или создать новую.": "The first time a new book is opened, a window offers to pick its note or create one."
+  "При первом открытии новой книги — окно: выбрать заметку книги или создать новую.": "The first time a new book is opened, a window offers to pick its note or create one.",
+  "Готовые команды": "Ready-made commands",
+  "Спросите что угодно об этом фрагменте — или выберите готовую команду.": "Ask anything about this passage — or pick a ready-made command.",
+  "Разделы по папкам": "Sections by folder",
+  "Свернуть раздел": "Collapse section",
+  "Развернуть раздел": "Expand section",
+  "Готовые команды ИИ": "Ready-made AI commands",
+  "Кнопки в разговоре о фрагменте: «Переведи на русский», «Объясни проще», «Коротко», «Трудные слова».": "Buttons in the chat about a passage: “Translate to English”, “Explain simply”, “In short”, “Hard words”.",
+  "Свои команды ИИ": "Your own AI commands",
+  "По одной в строке: «Название | вопрос». Без «|» кнопкой станет сам вопрос.": "One per line: “Name | question”. Without “|” the question itself becomes the button.",
+  "Аргументы | Какие аргументы приводит автор?": "Arguments | What arguments does the author make?",
+  "Переведи на русский": "Translate to English",
+  "Переведи этот фрагмент на русский язык.": "Translate this passage into English.",
+  "Объясни проще": "Explain simply",
+  "Объясни этот фрагмент простыми словами.": "Explain this passage in simple words.",
+  "Коротко": "In short",
+  "Перескажи фрагмент в двух-трёх предложениях.": "Retell the passage in two or three sentences.",
+  "Трудные слова": "Hard words",
+  "Объясни трудные и редкие слова из этого фрагмента.": "Explain the hard and rare words in this passage."
 });
 Object.assign(__erZH, {
   "Спрашивать про заметку при открытии книги": "打开书籍时询问书籍笔记",
   "При первом открытии новой книги — окно: выбрать заметку книги или создать новую.": "首次打开新书时弹出窗口：选择书籍笔记或新建一篇。",
-  "Папка заметок-книг": "书籍笔记文件夹"
+  "Папка заметок-книг": "书籍笔记文件夹",
+  "Готовые команды": "快捷指令",
+  "Спросите что угодно об этом фрагменте — или выберите готовую команду.": "可以就这段文字提任何问题，或选择一个快捷指令。",
+  "Разделы по папкам": "按文件夹分组",
+  "Свернуть раздел": "折叠分组",
+  "Развернуть раздел": "展开分组",
+  "Готовые команды ИИ": "AI 快捷指令",
+  "Кнопки в разговоре о фрагменте: «Переведи на русский», «Объясни проще», «Коротко», «Трудные слова».": "片段对话中的按钮：「翻译成中文」「简单解释」「概括」「难词」。",
+  "Свои команды ИИ": "自定义 AI 指令",
+  "По одной в строке: «Название | вопрос». Без «|» кнопкой станет сам вопрос.": "每行一条：「名称 | 问题」。没有「|」时，问题本身就是按钮。",
+  "Аргументы | Какие аргументы приводит автор?": "论点 | 作者提出了哪些论点？",
+  "Переведи на русский": "翻译成中文",
+  "Переведи этот фрагмент на русский язык.": "把这段文字翻译成中文。",
+  "Объясни проще": "简单解释",
+  "Объясни этот фрагмент простыми словами.": "用简单的话解释这段文字。",
+  "Коротко": "概括",
+  "Перескажи фрагмент в двух-трёх предложениях.": "用两三句话概括这段文字。",
+  "Трудные слова": "难词",
+  "Объясни трудные и редкие слова из этого фрагмента.": "解释这段文字中的难词和生僻词。"
 });
 var WHATS_NEW = [
   { v: "5.0.3", items: [

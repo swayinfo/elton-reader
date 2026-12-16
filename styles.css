@@ -931,6 +931,10 @@ body .er-onb-tg.er-onb-tg.er-onb-tg { color: var(--text-on-accent); }
 .er-rs .er-rs-tab-on { color: var(--text-normal); box-shadow: inset 0 -2px 0 var(--interactive-accent); }
 
 .er-rs-panes { display: grid; }
+/* Obsidian lays a modal's content out as a flex column; when a tab is taller
+   than the window, the tab row and the title shrank to a few pixels instead of
+   the window scrolling (the «Книга» tab on a phone, 5.0.4). Nothing in it shrinks. */
+.er-rs > * { flex-shrink: 0; }
 .er-rs-pane { grid-area: 1 / 1; min-width: 0; visibility: hidden; }
 .er-rs-pane-on { visibility: visible; }
 
@@ -2695,7 +2699,7 @@ body.is-mobile.is-mobile.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-deta
 .er-lib-group-name { font-size: 13.5px; font-weight: 600; letter-spacing: .01em; }
 .er-lib-group-n { font-size: 11.5px; color: var(--er-lib-muted); font-variant-numeric: tabular-nums; }
 .er-lib-group-line { flex: 1; height: 1px; margin-left: 6px; background: var(--er-lib-border); opacity: .7; }
-.er-lib-group:hover .er-lib-group-name { color: var(--er-lib-accent); }
+@media (hover: hover) and (pointer: fine) { .er-lib-group:hover .er-lib-group-name { color: var(--er-lib-accent); } }
 .er-lib-group-drop .er-lib-group-line { height: 2px; background: var(--er-lib-accent); opacity: 1; }
 .er-lib-group-folded { margin-bottom: -18px; }
 .er-lib-card.er-hidden { display: none; }
