@@ -5305,6 +5305,8 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
 .er-flow p,.er-flow h1,.er-flow h2,.er-flow h3,.er-flow h4{
   padding-left:${pad}px;padding-right:${pad}px;margin:0 0 ${Math.max(0, Math.min(2, Number(settings.paraSpacing) || 0.75))}em}
 .er-flow h1,.er-flow h2,.er-flow h3,.er-flow h4{margin-top:1.1em}
+/* Paragraphs of a quote split up (nodeToHtml, .er-quote) keep the gap after the last one. */
+.er-flow .er-quote p:last-child{margin-bottom:${Math.max(0, Math.min(2, Number(settings.paraSpacing) || 0.75))}em}
 /* Titles and quotes marked by class (see erRoleAttr). */
 .er-flow p.er-role-title,.er-flow p.er-role-subtitle{font-weight:700;line-height:1.25;text-align:center;text-indent:0;hyphens:manual;-webkit-hyphens:manual;margin-top:1.1em;break-after:avoid-column}
 .er-flow p.er-role-title{font-size:1.4em}
@@ -8779,6 +8781,28 @@ function nodeToHtml(el) {
     }
     return erAnchorAttr(el) ? `<span${erAnchorAttr(el)}></span>${childHtml}` : childHtml;
   }
+  // A long quote holding several paragraphs — letters and diary entries in «Дракула»
+  // (Standard Ebooks): it used to become ONE paragraph up to 32 000 letters
+  // long, and search and highlighting grabbed pages of text at once. Now its
+  // paragraphs stay paragraphs. A quote of a single paragraph is left exactly
+  // as before. The book is split differently → marked (erNodeRelaid): old
+  // places use the share of the book, highlights are found again by their text.
+  // Diaries there nest: <blockquote><header><p>…</p></header><blockquote><p>…</p>…</blockquote></blockquote>.
+  // Only a long one: a short poem or letter in one paragraph harms nobody, and
+  // splitting it would cost the readers of such a book their exact places.
+  if (tag === "blockquote" && text.length >= 2500 && el.querySelectorAll && el.querySelectorAll("p, li, dt, dd, h1, h2, h3, h4, h5, h6").length >= 2) {
+    const before = erNodeRelaid;
+    const inner = erLooseText(el) >= 40 ? erMixedBlock(el) : Array.from(el.children).map((c) => nodeToHtml(c)).filter(Boolean).join("\n");
+    if ((inner.match(/<(p|h[1-4])[\s>]/g) || []).length >= 2) {
+      erNodeRelaid++;
+      return `<div class="er-quote"${erAnchorAttr(el)}>${inner}</div>`;
+    }
+    erNodeRelaid = before;
+  }
+  if (tag === "p" && text.length >= 1500) {
+    const cjk = erSplitCjkPara(el);
+    if (cjk) return cjk;
+  }
   if (["p", "li", "dt", "dd", "blockquote"].includes(tag)) {
     const toc = tocLineHtml(text);
     if (toc) return toc;
@@ -8800,6 +8824,27 @@ function nodeToHtml(el) {
   // through the whole-book search in erRenderFlowHighlights.
   if (ER_INLINE_WRAP.test(tag) && el.children && Array.from(el.children).some((c) => erHasBlockInside(c))) return erOpenWrapper(el);
   return text ? `<p${erAnchorAttr(el)}>${escHtml(text)}</p>` : "";
+}
+// Chinese and Japanese books converted from plain text (Project Gutenberg:
+// 羅生門, 紅樓夢): one <p> holds a whole chapter, its paragraphs marked only by a
+// new line that starts with an ideographic space (\u3000), and every line of
+// the source wrapped by hand — which shows as stray spaces between characters.
+// Such a <p> is split at those starts and the hand wraps between CJK characters
+// are dropped. Only plain text (no markup inside), at least three starts. The
+// book is split differently → marked (erNodeRelaid).
+const ER_CJK = "\u2014\u2018-\u201f\u2026\u3000-\u303f\u3040-\u30ff\u3400-\u9fff\uff00-\uffef";
+function erSplitCjkPara(el) {
+  const raw = el.textContent || "";
+  const starts = raw.match(/\n[ \t]*\u3000/g);
+  if (!starts || starts.length < 3 || !new RegExp("[" + ER_CJK + "]").test(raw)) return null;
+  if (Array.from(el.children || []).some((c) => !/^br$/i.test(c.tagName || ""))) return null;
+  const wrap = new RegExp("([" + ER_CJK + "])[ \\t]*\\n[ \\t]*(?=[" + ER_CJK + "])", "g");
+  const parts = raw.replace(/\r/g, "").split(/\n[ \t]*(?=\u3000)/)
+    .map((t) => t.replace(wrap, "$1").replace(/^[ \t\n]+|[ \t\n]+$/g, ""))
+    .filter((t) => t.replace(/\u3000/g, "").trim());
+  if (parts.length < 2) return null;
+  erNodeRelaid++;
+  return parts.map((t, i) => `<p${i ? "" : erAnchorAttr(el)}>${escHtml(t.replace(/\n/g, " "))}</p>`).join("\n");
 }
 // Royallib-style EPUBs: no <p> at all — a whole book in a few huge <div>s,
 // paragraphs separated only by <br>, chapter titles as a bold line. Each <div>
