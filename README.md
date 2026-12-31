@@ -1,7 +1,8 @@
 # 📖 Book Reader
 
-Read EPUB, FB2 and PDF books inside Obsidian — with highlights, comments, notes
-and reading progress that syncs with your vault.
+Read EPUB, FB2, PDF and Kindle books, comics, Word documents and plain text
+inside Obsidian — with highlights, comments, notes and reading progress that
+syncs with your vault.
 
 **[Русский](#-book-reader-по-русски) · English**
 
@@ -28,8 +29,9 @@ Works on desktop and on mobile (Android / iOS).
 
 ## What it does
 
-**Reading.** EPUB, FB2 and PDF. Paged layout in one or two columns, like a real
-book. Dark, light and sepia themes, plus an e-ink mode for Android readers.
+**Reading.** EPUB, FB2, PDF, Kindle books without copy protection (MOBI, AZW3),
+CBZ comics, Word documents (DOCX) and plain text (TXT). Paged layout in one or two
+columns, like a real book. Dark, light and sepia themes, plus an e-ink mode for Android readers.
 Adjustable font, size, line spacing, alignment and line width. Table of contents
 built from PDF bookmarks, headings or the book's own printed contents page.
 Full-text search across the whole book.
@@ -38,6 +40,8 @@ Full-text search across the whole book.
 highlight and travels with it into your notes. Turn a highlight into a note, or
 export all of a book's highlights at once — grouped by chapter, with page
 numbers. Notes that link to a paragraph show as a mark right in the text.
+Highlights from KOReader and Kindle can be brought in, and a quote can be saved as
+a picture or dragged into a note, onto Canvas or into Excalidraw.
 
 **Read aloud and AI.** A natural Elton AI voice reads the selection or the book
 from the current page, lighting the word being spoken. The ✨ button asks about
@@ -51,8 +55,8 @@ whatever you already use to sync (Obsidian Sync, iCloud, Google Drive, Remotely
 Save…). The position is anchored by paragraph, so a phone and a desktop find the
 same spot at any screen size.
 
-**Library.** A visual grid of every book with covers, progress and categories.
-Add books by dragging them in.
+**Library.** A visual grid of every book with covers, progress, categories, shelves
+and ratings. Add books by dragging them in.
 
 ---
 
@@ -115,6 +119,36 @@ No account is required for the plugin itself, and there is no telemetry, no
 analytics and no ads.
 
 ---
+
+## What's new in 5.1
+
+**5.1.0.** New formats, shelves and ratings, highlights from KOReader and Kindle, footnotes in a small window, quotes as pictures, a yearly view, and a long list of fixes.
+
+**Kindle books, comics, Word and plain text.** MOBI and AZW3 without copy protection, CBZ, DOCX and TXT open like any other book: contents, search, highlights, reading aloud. A comic opens page by page.
+
+<img src="docs/whats-new/5.1.0/en/formats.jpg" alt="New formats in the library" width="720">
+
+**Highlights from your e-reader.** Highlights and notes from **KOReader** (the `.sdr` folder next to the book) and **Kindle** (`My Clippings.txt`) move into the same book and land on their places in the text: **⋯** on the book in the library **→ Highlights from KOReader, Kindle…** New ones from KOReader can come in by themselves.
+
+**Shelves and ratings.** “Next”, “Reading”, “Finished” and up to five stars: **⋯** on the book **→ Shelf and rating…** With **Settings → Notes → Progress in the book note's properties** on, the shelf, rating, progress and number of quotes go into the book note, ready for your own table in Bases.
+
+<img src="docs/whats-new/5.1.0/en/shelf.jpg" alt="Shelves and ratings" width="720">
+
+**Footnotes in a small window.** The page stays where it is. A long footnote can still be opened in the book itself.
+
+**Quote as a picture.** Square, portrait or story, with the cover and a caption: tap a highlight **→ ⋯ → Quote as a picture…**
+
+**Drag a quote out of the book** with the mouse into a note, onto Canvas or into Excalidraw. It keeps a link back to its place.
+
+**Back to 34%.** A button after every jump through the contents, search or links returns you to where you were reading.
+
+**Your year with books.** A map of days, finished books and a yearly goal, in **Settings → Home**.
+
+**Faster.** A thousand-page PDF shows its first pages at once. Scans, long novels and books with hundreds of pictures open two to three times faster.
+
+**Computer and phone together.** See where you stopped on the other device and go there. The screen of a phone stays on while you read, and a phone on its side shows a PDF or comic page at full width. Reading aloud lights exactly the word being spoken.
+
+**Fixed.** Scanned PDFs show their pages instead of blank sheets, and a PDF with some damaged pages opens. On an iPhone with the Cupertino theme and similar ones the top bar no longer hides under the clock, so **←** closes the book again. A note opened or closed beside the book no longer throws the page off, and a book behind another tab keeps its place. Changing the **books folder** keeps your highlights and reading place; if they went missing earlier, choose the previous folder and they come back. A deleted highlight stays deleted, a highlights file the cloud has not finished downloading is no longer taken for an empty one, and a place read later on one device is no longer overwritten by an older one from another. A book opens at the same page with another text size, another font or on another device; in scrolling mode, at the very same line. Notes read in Book Reader are readable on any paper, e-ink mode works in full on phones, tablets and in the library, and PDFs work again on phones with an older Android or iOS. SVG drawings in EPUBs are shown. The remaining English and Chinese strings are translated. The full list is in the plugin under *What's new → All changes*.
 
 ## What's new in 5.0
 
@@ -357,9 +391,9 @@ Built by **Elton** · [t.me/eltonlabs](https://t.me/eltonlabs) · feedback: [@bo
 
 # 📖 Book Reader (по-русски)
 
-Читалка **EPUB**, **FB2** и **PDF** прямо внутри Obsidian — с выделениями,
-комментариями, заметками и прогрессом чтения, который синхронизируется вместе с
-вашим хранилищем.
+Читалка **EPUB**, **FB2**, **PDF**, книг **Kindle**, комиксов, документов Word и
+простого текста прямо внутри Obsidian — с выделениями, комментариями, заметками и
+прогрессом чтения, который синхронизируется вместе с вашим хранилищем.
 
 Работает и на компьютере, и на телефоне (Android / iOS).
 
@@ -385,8 +419,9 @@ Built by **Elton** · [t.me/eltonlabs](https://t.me/eltonlabs) · feedback: [@bo
 
 ## Что умеет
 
-**Чтение.** EPUB, FB2 и PDF. Постраничный режим в одну или две колонки, как в
-настоящей книге. Тёмная, светлая и сепия темы, отдельный режим для e-ink
+**Чтение.** EPUB, FB2, PDF, книги Kindle без защиты (MOBI, AZW3), комиксы CBZ,
+документы Word (DOCX) и простой текст (TXT). Постраничный режим в одну или две
+колонки, как в настоящей книге. Тёмная, светлая и сепия темы, отдельный режим для e-ink
 читалок. Настраиваются шрифт, размер, интервал, выравнивание и ширина строки.
 Оглавление собирается из закладок PDF, заголовков или печатного содержания самой
 книги. Поиск по всему тексту.
@@ -395,6 +430,8 @@ Built by **Elton** · [t.me/eltonlabs](https://t.me/eltonlabs) · feedback: [@bo
 комментарий — он поедет вместе с цитатой в заметку. Выделение превращается в
 заметку одной кнопкой, а все выделения книги выгружаются разом: по главам, с
 номерами страниц. Заметки со ссылкой на абзац видны значком прямо в тексте.
+Выделения из KOReader и Kindle можно перенести в книгу, а цитату сохранить картинкой
+или перетащить в заметку, на Canvas и в Excalidraw.
 
 **Чтение вслух и ИИ.** Живой голос Elton AI читает выделенное или книгу с
 текущей страницы и подсвечивает звучащее слово. Кнопка ✨ отвечает на вопросы о
@@ -408,8 +445,8 @@ Built by **Elton** · [t.me/eltonlabs](https://t.me/eltonlabs) · feedback: [@bo
 Google Drive, Remotely Save…). Позиция привязана к номеру абзаца, так что телефон
 и компьютер находят одно и то же место при любом размере экрана.
 
-**Библиотека.** Все книги с обложками, прогрессом и категориями. Книги можно
-просто перетащить в окно.
+**Библиотека.** Все книги с обложками, прогрессом, категориями, полками и оценками.
+Книги можно просто перетащить в окно.
 
 ---
 
@@ -472,6 +509,36 @@ Obsidian.
 Аккаунт для самого плагина не нужен. Ни телеметрии, ни аналитики, ни рекламы.
 
 ---
+
+## Что нового в 5.1
+
+**5.1.0.** Новые форматы, полки и оценки, выделения из KOReader и Kindle, сноски в окошке, цитаты картинкой, год с книгой и много исправлений.
+
+**Книги Kindle, комиксы, Word и простой текст.** MOBI и AZW3 без защиты, CBZ, DOCX и TXT открываются как обычные книги: содержание, поиск, выделения, чтение вслух. Комикс открывается страницами.
+
+<img src="docs/whats-new/5.1.0/formats.jpg" alt="Новые форматы в библиотеке" width="720">
+
+**Выделения с электронной книги.** Выделения и заметки из **KOReader** (папка `.sdr` рядом с книгой) и **Kindle** (`My Clippings.txt`) переносятся в ту же книгу и встают на свои места: **⋯** у книги в библиотеке **→ Выделения из KOReader, Kindle…** Новое из KOReader может приходить само.
+
+**Полки и оценки.** «Дальше», «Читаю», «Прочитано» и до пяти звёзд: **⋯** у книги **→ Полка и оценка…** Если включить **Настройки → Заметки → Прогресс в свойствах заметки книги**, полка, оценка, прогресс и число цитат пишутся в заметку книги, и из них легко собрать свою таблицу в Bases.
+
+<img src="docs/whats-new/5.1.0/shelf.jpg" alt="Полки и оценки" width="720">
+
+**Сноска в окошке.** Страница остаётся на месте. Длинную сноску можно открыть и в самой книге.
+
+**Цитата картинкой.** Квадрат, портрет или сторис, с обложкой и подписью: нажать на выделение **→ ⋯ → Цитата картинкой…**
+
+**Цитату можно перетащить** мышью в заметку, на Canvas или в Excalidraw. Ссылка на место в книге остаётся при ней.
+
+**«Назад, 34%».** Кнопка после каждого прыжка по содержанию, поиску или ссылке возвращает туда, где вы читали.
+
+**Год с книгой.** Карта дней, дочитанные книги и цель на год: **Настройки → Главная**.
+
+**Быстрее.** PDF на тысячу страниц сразу показывает первые. Сканы, длинные романы и книги с сотнями картинок открываются в два-три раза быстрее.
+
+**Компьютер и телефон вместе.** Видно, где вы остановились на другом устройстве, и можно перейти туда. Экран телефона не гаснет, пока вы читаете, а на телефоне, лежащем на боку, страница PDF и комикса занимает всю ширину. При чтении вслух подсвечено именно то слово, которое звучит.
+
+**Исправлено.** PDF из отсканированных страниц показывает сами страницы, а не белые листы, и открывается PDF, в котором часть страниц повреждена. На iPhone с темой Cupertino и похожими верхняя полоса больше не прячется под часами, и стрелка **←** снова закрывает книгу. Заметка, открытая или закрытая рядом с книгой, больше не сбивает страницу, а книга за другой вкладкой держит место. После смены **папки с книгами** выделения и место чтения остаются с вами; если они пропали раньше, выберите прежнюю папку, и они вернутся. Удалённое выделение не возвращается, файл, который облако не успело докачать, больше не считается пустым, а дочитанное на одном устройстве не затирается старым местом с другого. Книга открывается на той же странице с другим размером букв, другим шрифтом и на другом устройстве, а в режиме прокрутки на той же строке. Заметки в читалке видны на любой бумаге, режим для e-ink работает целиком и на телефоне, и на планшете, и в библиотеке, а PDF снова открываются на телефонах со старым Android или iOS. Видны рисунки SVG в EPUB. Полный список в самом плагине: «Что нового» → «Все изменения».
 
 ## Что нового в 5.0
 

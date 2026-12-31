@@ -1,7 +1,7 @@
 /*
  * Book Reader for Obsidian — plugin source.
  *
- * Read EPUB, FB2 and PDF books inside Obsidian, highlight passages and turn them
+ * Read EPUB, FB2, PDF, Kindle, comic, Word and text books inside Obsidian, highlight passages and turn them
  * into notes. Everything below is the plugin's own code; the libraries it uses
  * (pdf.js, epub.js, JSZip, localForage) come from npm and are bundled at build
  * time by esbuild — see esbuild.config.mjs.
@@ -14,13 +14,17 @@ import { AbstractInputSuggest, Component, FuzzySuggestModal, ItemView, MarkdownR
 // first line with "Promise.withResolvers is not a function" — the "PDF does not
 // open on Android" reports. The legacy build carries core-js polyfills for all
 // of it; the worker was already the legacy one.
-import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
+import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.min.mjs";
 import ePub from "epubjs";
 // The same JSZip file epub.js imports. Plain "jszip" resolves to the minified
 // copy: a second JSZip in main.js, whose IE setImmediate polyfill builds a
 // <script> under a minified name the build-time neutraliser does not catch —
 // the catalog scan failed 5.0.0 on exactly that.
 import JSZip from "jszip/dist/jszip";
+import { svgCssRules, svgIsDrawing, svgIsHidden, svgIsMono, svgToPicture } from "./svg.js";
+import { drawCard } from "./card.js";
+import { clipIndex, letters, placeClips, readClips } from "./clips.js";
+import { FormatError, comicPages, decodeText, docxToHtml, dropOurMarks, imageSize, imageType, mobiChapters, mobiOpen, textToHtml } from "./formats.js";
 
 // ---- i18n (RU default / EN) ----
 const __erEN = {"Пункт «В словарь» в меню выделения: слово с переводом (или с предложением из книги) становится карточкой для повторения.":"An “Add to vocabulary” item in the selection menu: the word with its translation (or the sentence from the book) becomes a review card.","Куда класть карточки":"Where cards go","Авто — в FSRS, если он есть в хранилище, иначе в заметку-словарь для Spaced Repetition.":"Auto — into FSRS if it is in the vault, otherwise into a vocabulary note for Spaced Repetition.","Авто":"Auto","Заметка-словарь (Spaced Repetition)":"Vocabulary note (Spaced Repetition)","FSRS":"FSRS","Пусто — «Словарь» в корне хранилища.":"Empty — “Vocabulary” in the vault root.","файл FSRS не найден":"FSRS file not found","блок данных FSRS повреждён — откройте FSRS, он его починит":"the FSRS data block is damaged — open FSRS, it will repair it","Уже в FSRS: {0}":"Already in FSRS: {0}","В FSRS: {0}":"Added to FSRS: {0}","Уже в словаре: {0}":"Already in the vocabulary: {0}","Пожелания и ошибки — в телеграм-бота":"Feedback and bugs — in the Telegram bot","Всё, что хочется поменять или починить, теперь собирается в одном месте — в телеграм-боте @book_in_obsidian_bot.":"Everything you would like changed or fixed is now collected in one place — the Telegram bot @book_in_obsidian_bot.","Ни аккаунта на GitHub, ни формы не нужно: заметили ошибку, не хватает возможности, неудобно на телефоне — просто отправьте боту обычное сообщение.":"No GitHub account and no form needed: found a bug, missing a feature, something awkward on the phone — just send the bot an ordinary message.","Читаю всё подряд; из этих сообщений и складывается список того, что делать дальше.":"I read every one of them, and that is what the plan for the next versions is made of.","Пожелания и ошибки":"Feedback and bugs","Всё, что хочется поменять или починить, собирается в телеграм-боте @book_in_obsidian_bot. Напишите ему обычным сообщением — ни аккаунта на GitHub, ни формы не нужно.":"Everything you would like changed or fixed is collected in the Telegram bot @book_in_obsidian_bot. Send it an ordinary message — no GitHub account and no form needed.","Написать в бота":"Message the bot","Обратная связь: ":"Feedback: "," — версия {0}. Автор: Elton.":" — version {0}. Author: Elton.","Пожелания и ошибки теперь собираются в телеграм-боте @book_in_obsidian_bot — просто напишите ему сообщение":"Feedback and bugs are now collected in the Telegram bot @book_in_obsidian_bot — just send it a message","Разбор фрагмента стал диалогом: свой вопрос, свой системный промпт, название книги уходит фоном":"Explaining a passage is a conversation now: your own question, your own system prompt, and the book's title is sent as background context","Читалка подстраивается под устройство: у телефона, планшета и компьютера своя раскладка":"The reader adapts to the device: phone, tablet and desktop each get their own layout","Тема читалки и библиотеки меняется мгновенно, появилась подстройка под тему Obsidian":"Reader and library themes switch instantly, and can follow your Obsidian theme","Движок PDF обновлён — открытие книг стало надёжнее":"The PDF engine has been updated — opening books is more reliable","стр. {0}":"p. {0}","разв. {0}":"spr. {0}","Введите хотя бы два символа":"Type at least two characters","Что найти в книге…":"What to find in the book…","Фильтр по названию…":"Filter by title…","В этой книге не нашлось ни оглавления, ни заголовков.":"No contents and no headings were found in this book.","Каким цветом подсветить фрагмент, если вы написали к нему комментарий, не выбрав цвет вручную. Комментарий может храниться только при выделении, поэтому оно создаётся само.":"Which colour to use when you comment on a passage without picking a colour first. A comment can only be stored on a highlight, so one is created for you.","Цвет выделения по умолчанию":"Default highlight colour","Не удалось сохранить комментарий":"Could not save the comment","Найдено: {0}. Слово подсвечено в тексте.":"Found: {0}. The word is highlighted in the text.","Снять подсветку":"Clear highlight","Эта страница слишком тяжёлая, чтобы нарисовать её":"This page is too heavy to draw","Найденное слово подсвечивается прямо в тексте, чтобы не искать его глазами в абзаце":"The matched word is painted right in the text, so you don't have to hunt for it in the paragraph","Найденное слово подсвечивается жёлтым прямо в тексте книги, поэтому искать его глазами в абзаце не нужно. Через несколько секунд подсветка гаснет сама, чтобы не мешать чтению; убрать сразу — «Снять подсветку» в панели поиска.":"The matched word is painted yellow right in the book's text — and stays painted after you close the panel, so you don't have to hunt for it in the paragraph. Turn it off with \"Clear highlight\" in the search panel.","Поиск по всему тексту книги — список совпадений с фрагментом вокруг каждого, клик переходит к месту.":"Search across the whole book's text — a list of matches with context around each, click to jump to that spot.","Поиск":"Search","Экспорт цитат группирует их по главам и подписывает номер страницы":"Quote export now groups by chapter and labels the page number","Оглавление наконец работает — брало данные, но не показывало их; починил, добавил номер страницы, живой номер разворота и фильтр для длинных списков":"Contents finally works — it had the data but never showed it; fixed, plus page numbers, a live spread number and a filter for long lists","Комментарий к выделению — короткая мысль остаётся при цитате, а не улетает в отдельный файл":"Comment on a highlight — a short thought stays with the quote instead of flying into a separate file","Поиск по всей книге — значок лупы вверху читалки, со списком совпадений и переходом к месту":"Search the whole book — magnifier icon at the top, with a match list and jump-to-spot","Если пунктов много (в технических книгах бывает 300–400), сверху появляется поле фильтра — начните печатать название главы.":"When there are many entries (technical books can have 300–400), a filter field appears at the top — start typing a chapter name.","У каждого пункта — номер страницы книги и номер текущего разворота, который пересчитывается на лету: он меняется при изменении ширины окна или открытии боковых панелей, поэтому его нельзя один раз сохранить.":"Each entry shows the book's own page number and the current spread number, recomputed live — it changes with window width or a sidebar opening, so it can't be stored once and reused.","Плагин ищет оглавление в таком порядке: сначала настоящие закладки из PDF, потом заголовки в тексте, потом печатное содержание книги (та страница со списком глав и точками), и в последнюю очередь — жирные абзацы, если больше зацепиться не за что.":"The plugin looks for a contents source in this order: real PDF bookmarks first, then headings in the text, then the book's own printed contents page (the one with the dotted leaders), and as a last resort, bold paragraphs if nothing else is there to go on.","Оглавление: откуда оно берётся":"Contents: where it comes from","Ищет по части слова: запрос «систем» найдёт и «система», и «системы», и «системный».":"Matches partial words: searching \"system\" finds \"system\", \"systems\" and \"systemic\".","Клик по результату — переход прямо к этому месту, на любом устройстве и при любой ширине окна.":"Click a result to jump straight to that spot, on any device and at any window width.","Значок лупы вверху читалки (или команда «Поиск по книге») открывает поиск по всему тексту — со списком совпадений и фрагментом текста вокруг каждого.":"The magnifier icon at the top of the reader (or the \"Search the book\" command) opens full-text search, with a list of matches and surrounding context for each.","Поиск по книге":"Search the book","Сохраняется по кнопке или Ctrl+Enter. Если очистить поле — комментарий удаляется, сама цитата остаётся.":"Saved with the button or Ctrl+Enter. Clearing the field removes the comment; the quote itself stays.","Пример: подчеркнули спорный тезис и приписали «а вот тут он сам себе противоречит» — эта строка видна в панели «Выделения» под цитатой и попадает в заметку книги при экспорте.":"Example: you highlight a shaky claim and jot \"he contradicts himself right here\" — it shows under the quote in the Highlights panel and travels with it on export.","У выделенного текста, кроме «Создать заметку», есть значок комментария — короткая мысль, которая остаётся ПРИ выделении, а не улетает в отдельный файл.":"Highlighted text has a comment icon besides \"Create a note\" — a short thought that stays WITH the highlight instead of flying off into a separate file.","Комментарий к выделению":"Comment on a highlight","В заметке цитаты собраны по главам, у каждой — номер страницы книги, а комментарий (если вы его оставили) идёт прямо под цитатой.":"In the note, quotes are grouped by chapter, each carries the book's page number, and your comment (if you left one) sits right under the quote.","Инструкция выросла до 21 экрана — теперь разбирает каждую настройку с примерами":"The guide has grown — it now walks through every setting with examples","Режим для e-ink читалок: без анимаций и теней, чистый чёрный на белом, крупнее кнопки":"E-ink reader mode: no animations or shadows, pure black on white, bigger buttons","Выделения переносятся выборочно: галочки, «выделить все», «только новые» — уже перенесённое не задваивается":"Highlights are exported selectively: tick boxes, \"select all\", \"new only\" — nothing already copied gets duplicated","Заметку из выделения можно сразу положить в нужную папку и проставить теги":"A note made from a highlight can go straight into the folder you want, with tags","Картинки из книг теперь показываются сразу — раньше их приходилось искать в другой читалке":"Pictures now show up straight away — previously you had to open another reader to find them","Картинки в книгах":"Pictures in books","Заметка из выделения: название, папка, теги":"A note from a highlight: title, folder, tags","Папка и теги запомнятся для следующей заметки. Сам фрагмент попадёт в текст целиком — название на это не влияет.":"The folder and tags are remembered for the next note. The passage itself goes into the note in full — the title does not affect that.","Например: идеи, психология":"For example: ideas, psychology","Теги":"Tags","Название":"Title","Новая заметка из выделения":"New note from a highlight","Для Obsidian на Android-читалке с электронными чернилами. Убирает анимации, плавные переходы, тени и размытие — они оставляют на таком экране следы. Чистый чёрный на белом, жёсткие рамки, крупнее кнопки, листание без скольжения.":"For Obsidian on an Android e-ink reader. Removes animations, fades, shadows and blur — they leave ghosting on such a screen. Pure black on white, hard borders, bigger buttons, page turns that jump instead of sliding.","Режим для e-ink читалок":"E-ink reader mode","Перенести выделения в заметки":"Move highlights into notes","Инструкция по плагину":"Plugin guide","Инструкция: разбор всех настроек по шагам":"Guide: every setting, step by step","Команды и горячие клавиши":"Commands and hotkeys","Как перенести выделения в заметки":"Moving highlights into notes","Вкладка «Данные»: где что лежит":"The Data tab: where things live","Вкладка «Перевод»":"The Translate tab","Заметка книги и шаблон":"The book note and the template","Куда складывать заметки":"Where notes are filed","Вкладка «Заметки»: название заметки":"The Notes tab: note titles","«Погружение» и цель чтения":"Immersive mode and the reading goal","«Выравнивание» и «Положение текста»":"Alignment and text position","Настройка «Листание страниц»":"The \"Turning pages\" setting","Вкладка «Чтение»: статистика":"The Reading tab: statistics","Дальше — разбор настроек":"Next: a tour of the settings","Что перенести в заметку":"What to copy into the note","Заметка «{0}» — {1} уже перенесено, отмечено {2} новых":"Note \"{0}\" — {1} already there, {2} new ones ticked","Заметка «{0}» — все {1} ещё не перенесены":"Note \"{0}\" — none of the {1} are there yet","Заметка книги не привязана — доступны только отдельные заметки":"No book note linked — separate notes only","Выделить все":"Select all","Снять все":"Clear all","Только новые":"New only","уже в заметке":"already in the note","Отмечено: {0} из {1}":"Ticked: {0} of {1}","В заметку книги":"Into the book note","Отдельными заметками":"As separate notes","Эта цитата уже есть в «{0}»":"That quote is already in \"{0}\"","Все выбранные цитаты уже есть в «{0}»":"All the selected quotes are already in \"{0}\"","Добавлено в «{0}»: {1}, пропущено уже имевшихся: {2}":"Added to \"{0}\": {1}; skipped as already present: {2}","Название подбирается автоматически: первое предложение фрагмента или его начало по границе слова. Выключено — в имя файла идёт весь фрагмент, как раньше.":"The title is chosen automatically: the passage's first sentence, or its opening cut on a word boundary. Off — the whole passage goes into the filename, as before.","Короткие названия без вопросов":"Short titles, no questions","Перед созданием заметки из выделения появится окно с коротким названием — его можно исправить или одной кнопкой вставить фрагмент целиком. Без этого имя файла берётся из самого фрагмента и выходит очень длинным.":"Before a note is created from a highlight, a dialog offers a short title you can edit, or insert the whole passage with one click. Without it the filename is taken from the passage itself and comes out very long.","Спрашивать название заметки":"Ask for the note title","Отмена":"Cancel","Сам фрагмент попадёт в текст заметки целиком — название на это не влияет.":"The passage itself goes into the note in full — the title does not affect that.","Взять весь фрагмент как название":"Use the whole passage as the title","Какую книгу открыть?":"Which book do you want to open?","Книга не найдена: {0}":"Book not found: {0}","Открыть книгу: {0}":"Open book: {0}","Открыть книгу…":"Open a book…","Продолжить чтение (последняя книга)":"Continue reading (last book)","Перестроение при сворачивании панелей стало плавным, а не рывком":"Re-layout when sidebars open or close now fades instead of jumping","Строки заполняют страницу до конца — больше нет пустых мест внизу колонки":"Lines fill the page to the bottom — no more blank gaps at the foot of a column","Листание строго вправо, без съезжания в угол, и текст стал чётким":"Page turns go straight sideways instead of drifting into the corner, and text is sharp","Статистика чтения: сколько всего прочитано, серия дней и график за две недели":"Reading stats: all-time total, day streak and a two-week chart","Книгу можно открыть командой — своя команда и горячая клавиша на каждую книгу":"Open a book by command — each book gets its own command and hotkey","Сколько минут в день вы хотите читать. Прогресс за сегодня — в карточке вверху этой вкладки.":"How many minutes a day you want to read. Today's progress is in the card at the top of this tab.","Откройте книгу и включите таймер ▶ — здесь появится история чтения.":"Open a book and start the timer ▶ — your reading history will appear here.","14 дней назад":"14 days ago","лучший день":"best day","в среднем за день":"daily average","дней с книгой":"days with a book","сегодня":"today","{0} дн. подряд":"{0}-day streak","за всё время с книгами":"all-time with books","{0} д":"{0} d","{0} д {1} ч":"{0} d {1} h","{0} ч":"{0} h","меньше минуты":"less than a minute","Положение на странице":"Position on the page","Положение текста на странице":"Text position on the page","Сверху":"Top","Снизу":"Bottom","Куда прижимать текст, если страница заполнена не до конца — например, в конце главы.":"Where to place the text when a page isn't filled — at the end of a chapter, for instance.","Если страница заполнена не до конца (например, в конце главы), текст можно не оставлять прижатым к верху. Меняется и на лету — в панели настроек чтения.":"When a page isn't filled (at the end of a chapter, for instance), the text needn't stay pinned to the top. Can also be changed on the fly from the reading-settings panel.","Чтение":"Reading","Заметки":"Notes","Данные":"Data","О плагине":"About","Очистка":"Cleanup","Шаблон":"Template","Цель чтения":"Reading goal","Что нового":"What's new","Показать":"Show","Список изменений последних версий.":"Changes from recent versions.","<b>Book Reader</b> — версия {0}. Автор: Elton Labs.":"<b>Book Reader</b> — version {0}. By Elton Labs.","Шрифт, размер и межстрочный интервал настраиваются прямо в книге — иконка ползунков вверху читалки.":"Font, size and line spacing are set inside the book — the sliders icon at the top of the reader.","Доп. настройки":"More settings","Память о книгах":"What the reader remembers","Забыть все книги":"Forget all books","Точно забыть?":"Really forget?","Готово — читалка снова спросит про заметку при открытии книги":"Done — the reader will ask about a note again when you open a book","Забыть настройки этой книги":"Forget this book's settings","Настройки книги сброшены — окно появится при следующем открытии":"Book settings cleared — the setup screen will appear next time you open it","Книг: {0}. Привязанные заметки, категории, шаблоны отдельных книг и отметки «про заметку уже спрашивали». Сами заметки НЕ удаляются — читалка просто забывает связи и спросит про заметку заново при открытии каждой книги.":"Books: {0}. Linked notes, categories, per-book templates and the \"already asked about a note\" marks. The notes themselves are NOT deleted — the reader just forgets the links and will ask about a note again when you open each book.","Заметка книги для ссылок":"Book note for links","Шаблон для этой книги":"Template for this book","Book Reader обновлён до {0}":"Book Reader updated to {0}","Понятно":"Got it","Открыть инструкцию":"Open the guide","Расширенные":"Advanced","Категория":"Category","Например: Психология, Бизнес":"e.g. Psychology, Business","Жанр или тема — по ней книги группируются в библиотеке. Несколько — через запятую. Можно оставить пустым.":"Genre or topic — books are grouped by it in the library. Separate several with commas. Can be left empty.","Жанр или тема — по ней книги группируются в библиотеке. Несколько — через запятую. Пусто — без категории.":"Genre or topic — books are grouped by it in the library. Separate several with commas. Empty means no category.","Цитаты и мысли из книги будут ссылаться на эту заметку.":"Quotes and thoughts from this book will link to this note.","Поиск заметки…":"Search notes…","Создать заметку…":"Create a note…","Создать заметку":"Create note","← Назад":"← Back","В хранилище пока нет заметок — создайте новую ниже":"No notes in the vault yet — create one below","Ничего не найдено":"Nothing found","Все":"All","Читаю":"Reading","Не начатые":"Not started","Прочитано":"Finished","Без папки":"No folder","Заметка для книги":"A note for this book","Куда собирать цитаты и мысли из этой книги? Выделенные фрагменты будут ссылаться на эту заметку.":"Where should quotes and thoughts from this book go? Highlights will link back to this note.","Создать заметку для книги":"Create a note for this book","Название заметки":"Note name","Папка":"Folder","Корень хранилища":"Vault root","Создать и начать читать":"Create and start reading","или":"or","Выбрать существующую заметку":"Pick an existing note","Читать без заметки":"Read without a note","В хранилище пока нет заметок — создайте новую":"There are no notes in the vault yet — create one","Больше не спрашивать — создавать заметку для каждой книги автоматически":"Don't ask again — create a note for every book automatically","Это всегда можно поменять потом — кнопка (i) вверху читалки или настройки плагина.":"You can change this later — the (i) button at the top of the reader, or the plugin settings.","+ Создать новую":"+ Create new","Заметка с этой страницы":"Note from this page","{0} — стр. {1}":"{0} — p. {1}","— из [[{0}]], стр. {1}":"— from [[{0}]], p. {1}","> *(страница-скан — текста для цитаты нет, впишите своими словами)*":"> *(scanned page — no text to quote, write it in your own words)*","Заметка создана: {0}":"Note created: {0}","Показывать картинки из книги":"Show pictures from the book","По умолчанию ВЫКЛ: если из страницы извлекается текст — показывается только чистый текст. Включите, чтобы над текстом показывались иллюстрации, схемы и графики: вырезаются сами картинки, а не скриншот всей страницы. На сканах (где текст извлечь нельзя) страница по-прежнему показывается целиком. Откройте книгу заново, чтобы применить.":"Off by default: when a page yields text, only the clean text is shown. Turn this on to also show the book's illustrations, diagrams and charts above the text — the pictures themselves are cropped out, not a screenshot of the whole page. Scanned pages (where no text can be extracted) are still shown in full. Reopen the book to apply.","Перевод":"Translation","Перевод выделенного":"Translating a selection","Оригинал":"Original","Переводим…":"Translating…","Перевести":"Translate","Копировать перевод":"Copy translation","В заметку":"To a note","Пустой ответ переводчика":"The translator returned nothing","Не удалось перевести. Нужен интернет — перевод идёт через Google Translate, и у него есть лимиты на частые запросы.":"Could not translate. An internet connection is required — translation goes through Google Translate, which rate-limits frequent requests.","Кнопка перевода в выделении":"Translate button in the selection popup","Добавляет кнопку перевода в панельку, которая появляется при выделении текста. Перевод открывается рядом с оригиналом, его можно скопировать или сохранить в заметку под цитатой. Откройте книгу заново, чтобы кнопка появилась.":"Adds a translate button to the popup that appears when you select text. The translation is shown next to the original; you can copy it or save it into a note under the quote. Reopen the book for the button to appear.","Это первая версия функции. Перевод идёт через бесплатный Google Translate: нужен интернет, есть лимиты на частые запросы, а выделенный фрагмент уходит на серверы Google. Для больших объёмов пока не рассчитано.":"This is an early version of the feature. Translation uses the free Google Translate: it needs internet, is rate-limited, and the selected fragment is sent to Google's servers. Not intended for large volumes yet.","Переводить на язык":"Translate into","Язык, на который переводить выделенный фрагмент. Исходный язык определяется автоматически.":"The language to translate the selected fragment into. The source language is detected automatically.","Русский":"Russian","Перевод — это отдельный сетевой запрос к Google. Если вам важно, чтобы текст книги никуда не уходил, оставьте функцию выключенной: всё остальное в читалке работает полностью офлайн.":"Translation is a separate network request to Google. If you need the book's text to stay on your device, leave this off: everything else in the reader works fully offline.","\n\n**Перевод:**\n{0}":"\n\n**Translation:**\n{0}","Читалка открывает три формата: EPUB (.epub), FB2 (.fb2) и PDF (.pdf).":"The reader opens three formats: EPUB (.epub), FB2 (.fb2) and PDF (.pdf).","1. Кладёте файл книги (.epub, .fb2 или .pdf) в хранилище и открываете его кликом.":"1. Put the book file (.epub, .fb2 or .pdf) in your vault and open it with a click.","Этот FB2 упакован в ZIP. Распакуйте архив и положите в хранилище сам файл .fb2.":"This FB2 is packed in a ZIP. Unpack the archive and put the .fb2 file itself into your vault.","Выравнивание текста":"Text alignment","Слева":"Left","По ширине":"Justify","По центру":"Center","Справа":"Right","{0} ч {1} мин":"{0} h {1} min","{0} мин":"{0} min","Своя заметка на каждую книгу":"A separate note per book","При первом открытии книги автоматически создаётся отдельная заметка с названием книги (в «Папке заметок-книг», иначе в «Папке для новых заметок») и привязывается к ней. Дальше все выделения из этой книги идут в её заметку. Выключено по умолчанию.":"On a book's first open, a dedicated note titled after the book is created (in the \"Book notes folder\", otherwise the \"New notes folder\") and linked to it. From then on every highlight from this book goes into its note. Off by default.","Заметка книги создана: {0}":"Book note created: {0}","Это первая версия функции — проверьте результат на паре книг. Заметка создаётся один раз при первом открытии книги.":"This is an early version of the feature — check the result on a couple of books first. The note is created once, on a book's first open.","Как выравнивается текст в колонке чтения. Можно менять и на лету — в панели настроек чтения (иконка ползунков) в самой книге. Откройте книгу заново, чтобы применить.":"How text is aligned in the reading column. You can also change it on the fly from the reading-settings panel (sliders icon) inside a book. Reopen the book to apply.","Сегодня прочитано: {0} мин. Всего за всё время: {1}. Кнопка ▶ вверху запускает обратный отсчёт до цели (пауза — ⏸).":"Read today: {0} min. All-time total: {1}. The ▶ button at the top starts the countdown toward the goal (pause — ⏸).","Сегодня прочитано: {0} мин. Всего за всё время: {1} мин.":"Read today: {0} min. All-time total: {1} min.","Жёлтый":"Yellow","Зелёный":"Green","Голубой":"Blue","Розовый":"Pink","Цель чтения на сегодня достигнута 🎉":"Today's reading goal reached 🎉","Таймер выключен — включите его в настройках чтения":"Timer is off — enable it in reading settings","Таймер сброшен":"Timer reset","Листание":"Page turning","Кнопками":"Buttons","По клику":"By click","«По клику»: клик по левой части страницы — назад, по правой — вперёд. Центр свободен для выделения текста.":"\"By click\": clicking the left part of the page goes back, the right part goes forward. The center stays free for selecting text.","Вкл":"On","Выкл":"Off","Тап по картинке — увеличить · фон или ✕ — закрыть":"Tap the image to zoom · background or ✕ to close","Elton Reader: используем pdf.worker.js из CDN (нужен интернет). Причина:":"Elton Reader: using pdf.worker.js from the CDN (internet required). Reason:","Elton Reader: could not register .pdf, use right-click → Открыть в Elton Reader":"Elton Reader: could not register .pdf, use right-click → Open in Elton Reader","Book Reader — Библиотека":"Book Reader — Library","Открыть библиотеку":"Open library","Открыть PDF в Book Reader":"Open PDF in Book Reader","Сохранить позицию чтения":"Save reading position","Экспортировать выделения в заметки":"Export highlights to notes","📖 Открыть в Book Reader":"📖 Open in Book Reader","Показать приветствие (онбординг)":"Show welcome (onboarding)","Заметка книги для ссылок — начните вводить название…":"Book note for links — start typing a name…","Шаблон заметки — начните вводить путь…":"Note template — start typing a path…","## Заметки из выделений":"## Notes from highlights","Заметка":"Note","Пустое выделение":"Empty highlight","Заметка создана":"Note created","Не удалось создать заметку":"Could not create the note","Нет выделений для экспорта":"No highlights to export","Книга":"Book","Не удалось экспортировать выделения":"Could not export highlights","Нет":"No","Да":"Yes","Для книги не привязана заметка — задайте её в настройках":"No note is linked to this book — set it in settings","## Цитаты":"## Quotes","Цитаты добавлены":"Quotes added","Да, открыть":"Yes, open","Не удалось добавить цитаты в заметку книги":"Could not add quotes to the book note","Как пользоваться Book Reader":"How to use Book Reader","Что делает каждая кнопка и зачем":"What each button does and why","Верхняя панель":"Top bar","Сохранить позицию":"Save position","Запоминает, где вы остановились, и ставит точку возврата (помечена 💾 в «Настройки → Вернуться к месту»). Это как «сохранение» в игре — нажмите перед закрытием книги, если хотите быть точно уверены, что место не потеряется.":"Remembers where you left off and drops a restore point (marked 💾 in \"Settings → Jump back\"). It's like a \"save\" in a game — press it before closing the book if you want to be completely sure your spot won't be lost.","Обновить":"Refresh","Перестраивает страницу заново, если вёрстка «поехала» — например, после смены размера окна или открытия/закрытия боковой панели или вкладки (текст может отобразиться криво). Текущую позицию при этом сохраняет.":"Rebuilds the page if the layout breaks — for example, after resizing the window or opening/closing a sidebar panel or tab (the text may look misaligned). Your current position is preserved.","Выделения":"Highlights","Открывает список всех ваших выделений в этой книге. Клик по строке — переход к этому месту. Сверху списка — кнопка экспорта в заметки.":"Opens the list of all your highlights in this book. Click a row to jump to that spot. Above the list is the export-to-notes button.","Содержание":"Contents","Оглавление книги — быстрый переход по главам.":"The book's table of contents — quickly jump between chapters.","Настройки":"Settings","Тема, шрифт, размер текста, число колонок и блок «Вернуться к месту» — список точек, к которым можно откатиться.":"Theme, font, text size, column count and the \"Jump back\" block — a list of points you can roll back to.","Справка":"Help","Это окно.":"This window.","Чтение и навигация":"Reading and navigation","Листать страницы":"Turn pages","Стрелки внизу экрана, клавиши ← → ↑ ↓ и пробел, либо свайп пальцем на телефоне. Каждое перелистывание автоматически сохраняет позицию — отдельно жать «Сохранить» не обязательно.":"The arrows at the bottom of the screen, the ← → ↑ ↓ keys and space, or a finger swipe on mobile. Every page turn saves your position automatically — you don't need to press \"Save\" separately.","Выделения и заметки":"Highlights and notes","Выделить текст":"Highlight text","Выделите фрагмент мышью или пальцем — всплывёт палитра цветов. Клик по уже готовому выделению — сменить цвет или удалить его.":"Select a fragment with the mouse or a finger — a color palette pops up. Click an existing highlight to change its color or remove it.","Создать заметку из выделения":"Create a note from a highlight","Правый клик по выделенному тексту → «Создать новую заметку». Заметка создаётся по вашему шаблону в выбранной папке, с цитатой и ссылкой на книгу.":"Right-click the highlighted text → \"Create new note\". The note is created from your template in the chosen folder, with the quote and a link to the book.","Экспортировать все выделения":"Export all highlights","Кнопка вверху панели «Выделения». Собирает все выделения книги разом. Спросит формат: одна общая заметка со всеми цитатами, отдельный файл на каждое выделение, либо вставить все цитаты текстом прямо в привязанную заметку книги.":"The button at the top of the \"Highlights\" panel. Collects all of the book's highlights at once. It asks for a format: one shared note with all quotes, a separate file per highlight, or inserting all quotes as text straight into the linked book note.","Куда вести ссылку «— из [[…]]» в заметках из выделений. Пусто — имя файла книги.":"Where the \"— from [[…]]\" link in highlight notes points. Empty — the book's file name.","Сначала откройте книгу…":"Open a book first…","Выбрать из списка…":"Choose from the list…","В хранилище нет заметок":"No notes in the vault","Свой шаблон только для этой книги (например, под жанр). Пусто — используется общий шаблон из настроек плагина.":"A template just for this book (for example, per genre). Empty — the shared template from the plugin settings is used.","Templates/Шаблон.md":"Templates/Template.md","Про автосохранение":"About autosave","Позиция сохраняется сама при каждом перелистывании и хранится в общем файле, который синхронизируется между устройствами (Obsidian Sync). Перестроение страницы (смена размера окна, панелей, масштаба) больше НЕ двигает и не пересохраняет прогресс — поэтому он не «уезжает» сам по себе.":"Your position is saved automatically on every page turn and kept in a shared file that syncs across devices (Obsidian Sync). Rebuilding the page (resizing the window, panels, zoom) no longer moves or re-saves progress — so it won't \"drift\" on its own.","Добро пожаловать в Book Reader!":"Welcome to Book Reader!","Это уютная читалка книг прямо внутри Obsidian. Читаете, выделяете важное и превращаете выделения в заметки — не выходя из хранилища.":"It's a cozy book reader right inside Obsidian. Read, highlight what matters and turn highlights into notes — without leaving your vault.","Пролистайте несколько экранов стрелкой → (или кнопкой «Далее»). Это займёт минуту, зато потом всё будет понятно.":"Flip through a few screens with the → arrow (or the \"Next\" button). It takes a minute, but then everything will be clear.","Какие форматы и как открыть книгу":"Which formats, and how to open a book","Читалка открывает два формата: EPUB (файлы .epub) и PDF (файлы .pdf).":"The reader opens two formats: EPUB (.epub files) and PDF (.pdf files).","Чтобы читать книгу, положите её файл в своё хранилище Obsidian и просто кликните по нему — она откроется в читалке.":"To read a book, put its file into your Obsidian vault and just click it — it opens in the reader.","На левой панели есть значок 📖 «Библиотека» — там все ваши книги с обложками в одном месте.":"In the left sidebar there's a 📖 \"Library\" icon — all your books with covers in one place.","Это самая первая версия":"This is the very first version","Пожалуйста, не загружайте сразу много книг. Начните с двух-трёх и проверьте, что всё работает стабильно именно на вашем устройстве.":"Please don't load a lot of books at once. Start with two or three and check that everything works reliably on your device.","Особенно аккуратно с очень большими PDF (сотни страниц или сканы картинок) — они тяжёлые и могут подтормаживать.":"Be especially careful with very large PDFs (hundreds of pages or scanned images) — they're heavy and may lag.","Плагин будет становиться лучше. А пока — по чуть-чуть и бережно 🙂":"The plugin will keep getting better. For now — little by little and gently 🙂","Выделения: цвета и действия":"Highlights: colors and actions","Выделите текст пальцем или мышью — появится палитра. Выберите цвет, и выделение сохранится.":"Select text with a finger or the mouse — a palette appears. Pick a color and the highlight is saved.","Нажмите на уже готовое выделение — откроется то же меню: сменить цвет, скопировать, поставить закладку «остановился здесь», создать заметку, отправить в заметку книги или удалить.":"Tap an existing highlight — the same menu opens: change color, copy, set a \"stopped here\" bookmark, create a note, send it to the book note, or delete.","Все выделения книги собраны в панели 🖍️ наверху — оттуда можно перейти к любому или экспортировать все сразу.":"All of the book's highlights are gathered in the 🖍️ panel at the top — from there you can jump to any of them or export them all at once.","Что такое «заметка книги»":"What a \"book note\" is","У каждой книги можно завести одну обычную заметку Obsidian — её «главную страницу», например «Мастер и Маргарита.md».":"For each book you can keep one ordinary Obsidian note — its \"home page\", for example \"The Master and Margarita.md\".","Когда вы создаёте заметку из выделения, в ней ставится ссылка на эту заметку книги. А ещё цитаты можно отправлять прямо в неё — так все мысли по книге собираются в одном месте.":"When you create a note from a highlight, it links back to this book note. You can also send quotes straight into it — so all your thoughts on the book gather in one place.","Это не обязательно настраивать прямо сейчас — привязать заметку книги можно в любой момент позже. Откройте книгу, нажмите значок ⓘ (справка) вверху читалки и заполните поле «Заметка книги для ссылок». Пока ничего не привязано, ссылки просто ведут на имя файла книги.":"You don't have to set this up right now — you can link a book note at any time later. Open the book, press the ⓘ (help) icon at the top of the reader and fill in the \"Book note for links\" field. Until something is linked, links simply point to the book's file name.","Где всё хранится":"Where everything is stored","Ваш прогресс чтения и выделения хранятся файлами прямо в хранилище (рядом с книгами или в отдельной папке — это настраивается). Ничего не спрятано «внутри плагина» — всё лежит у вас.":"Your reading progress and highlights are stored as files right in the vault (next to the books or in a separate folder — it's configurable). Nothing is hidden \"inside the plugin\" — it's all yours.","Заметки из выделений и заметки книги — это самые обычные .md заметки в вашей папке. Открывайте, редактируйте и связывайте их, как любые другие.":"Highlight notes and book notes are ordinary .md notes in your folder. Open, edit and link them like any others.","Про синхронизацию":"About syncing","Раз прогресс и выделения — это файлы в хранилище, они синхронизируются вместе с ним (Obsidian Sync, iCloud и т.п.).":"Since progress and highlights are files in the vault, they sync along with it (Obsidian Sync, iCloud, etc.).","Дайте синхронизации закончиться, прежде чем открывать ту же книгу на другом устройстве, и не читайте одну книгу на двух устройствах сразу — иначе позиция может «поспорить сама с собой».":"Let syncing finish before opening the same book on another device, and don't read one book on two devices at once — otherwise the position may \"argue with itself\".","На разных устройствах путь к папке с книгами бывает разным — проверьте папки в настройках плагина.":"The path to the books folder can differ across devices — check the folders in the plugin settings.","Пример: как это всё работает":"Example: how it all works","1. Кладёте файл книги (.epub или .pdf) в хранилище и открываете его кликом.":"1. Put a book file (.epub or .pdf) into the vault and open it with a click.","2. Читаете. Позиция сохраняется сама при каждом перелистывании — ничего нажимать не нужно.":"2. Read. Your position saves itself on every page turn — nothing to press.","3. Понравилась мысль — выделяете её и выбираете цвет. Выделение сохранилось.":"3. Like a thought — highlight it and pick a color. The highlight is saved.","4. (по желанию) Нажимаете ⓘ вверху и привязываете «заметку книги» — свою страницу для этой книги. Это можно сделать и потом.":"4. (optional) Press ⓘ at the top and link a \"book note\" — your page for this book. You can do this later too.","5. Нажимаете на выделение → «в заметку книги» — цитата улетает в эту страницу, и плагин предложит открыть её. Готово: все ваши цитаты в одном месте.":"5. Tap a highlight → \"to book note\" — the quote flies into that page, and the plugin offers to open it. Done: all your quotes in one place.","Готово — приятного чтения!":"All set — enjoy your reading!","Что настроить по желанию (не обязательно сразу): папку для книг и папку для заметок — в настройках плагина. Заметку книги — под значком ⓘ прямо во время чтения.":"What to set up if you like (not required right away): the books folder and the notes folder — in the plugin settings. The book note — under the ⓘ icon while reading.","Что можно вообще не трогать: прогресс и выделения работают сразу и сохраняются сами.":"What you can leave alone entirely: progress and highlights work right away and save themselves.","Полная справка по каждой кнопке — значок ⓘ в читалке. Этот экран приветствия можно снова открыть в настройках плагина.":"Full help for every button — the ⓘ icon in the reader. You can reopen this welcome screen in the plugin settings.","Нажмите «Начать читать» и откройте свою первую книгу 📖":"Press \"Start reading\" and open your first book 📖","‹ Назад":"‹ Back","Начать читать":"Start reading","Далее ›":"Next ›","Пропустить":"Skip","Загружаем книгу…":"Loading the book…","Ошибка при открытии файла":"Error opening the file","Сбросить таймер":"Reset timer","Таймер: сколько осталось до цели — старт/пауза":"Timer: time left to the goal — start/pause","Обновить (перерисовать вид)":"Refresh (redraw the view)","Оглавление":"Table of contents","Настройки чтения":"Reading settings","Создать новую заметку":"Create new note","Текстом в заметку книги":"As text into the book note","Нечего сохранять":"Nothing to save","Книга не открыта":"No book is open","Тема":"Theme","Тёмная":"Dark","Светлая":"Light","Сепия":"Sepia","Размер шрифта":"Font size","Шрифт":"Font","Межстрочный":"Line spacing","Страниц рядом":"Pages side by side","1 страница":"1 page","2 страницы":"2 pages","Вернуться к месту":"Jump back","Действия":"Actions","Точек пока нет":"No points yet","Недоступно":"Unavailable","Нечего обновлять":"Nothing to refresh","Обновлено":"Refreshed","Копировать текст":"Copy text","Скопировано ✓":"Copied ✓","Не удалось скопировать":"Could not copy","Остановился здесь":"Stopped here","Экспортировать в заметку книги":"Export to the book note","Выделение не найдено":"Highlight not found","Пока нет выделений.\nВыделите текст и выберите цвет.":"No highlights yet.\nSelect text and pick a color.","Удалить":"Delete","Закрыть":"Close","Библиотека":"Library","Поиск книги…":"Search a book…","Меньше обложки":"Smaller covers","Больше обложки":"Larger covers","Нет книг":"No books","Все папки vault":"All vault folders","книг":"books","книги":"books","книга":"book","Вид обложки":"Cover fit","Не читалась":"Not started","Ещё":"More","Перейти к странице":"Go to page","Перейти":"Go","Приветствие и инструкция":"Welcome and guide","Показать вводный экран с объяснением форматов, заметки книги, хранения данных и синхронизации.":"Show the intro screen explaining formats, the book note, data storage and syncing.","Открыть приветствие":"Open welcome","Папка с книгами":"Books folder","Пусто = весь vault":"Empty = the whole vault","Папка данных чтения":"Reading-data folder","Где хранятся прогресс чтения, выделения и резервные копии (reading-progress.json, reading-highlights.json). Пусто — рядом с книгами (в «Папке с книгами»). Файлы синхронизируются вместе с хранилищем.":"Where reading progress, highlights and rescue backups are kept (reading-progress.json, reading-highlights.json). Empty — next to the books (in the \"Books folder\"). The files sync along with the vault.","Рядом с книгами":"Next to the books","Заметки из выделений":"Notes from highlights","Шаблон заметки":"Note template","Путь к вашему шаблону (Templater), который применяется к новой заметке из выделения. Пусто — заметка создаётся без шаблона, только с цитатой. Пример: 0. Files/4. Templates/Шаблон стандартный.md":"Path to your (Templater) template applied to each new highlight note. Empty — the note is created without a template, with just the quote. Example: 0. Files/4. Templates/Default template.md","Папка для новых заметок":"Folder for new notes","Куда сохранять заметки, создаваемые из выделений. Пусто — корень хранилища.":"Where to save notes created from highlights. Empty — the vault root.","Папка заметок-книг (для ссылок)":"Book-notes folder (for links)","Из этой папки берётся список при выборе заметки книги, куда ведёт ссылка «— из [[…]]». Пусто — можно выбрать любую заметку хранилища.":"The list for choosing a book note (where the \"— from [[…]]\" link points) is taken from this folder. Empty — you can pick any note in the vault.","3. Resources/База книг":"3. Resources/Book base","Совет: шаблон можно переопределить для отдельной книги — откройте книгу, нажмите (i) вверху и укажите свой шаблон в поле «Шаблон для этой книги» (удобно, если у разных жанров разное оформление).":"Tip: the template can be overridden per book — open the book, press (i) at the top and set your template in the \"Template for this book\" field (handy if different genres need different formatting).","Сохранять цвет выделений при экспорте":"Keep highlight color on export","Каждая цитата оборачивается в цветной <mark> — цвет выделения виден в готовой заметке (в режиме чтения и live preview, без плагинов). Выключите, если хотите обычные цитаты без HTML.":"Each quote is wrapped in a colored <mark> — the highlight color shows in the finished note (in reading mode and live preview, no plugins needed). Turn it off if you want plain quotes without HTML.","Дублировать страницу картинкой, если есть текст":"Duplicate the page as an image when text exists","По умолчанию ВЫКЛ: если из страницы извлекается текст — показывается только чистый текст, без скриншота. Картинка показывается лишь когда текст извлечь нельзя (сканы, схемы, обложки). Включите, если хотите ВИДЕТЬ оригинальный рисунок страницы над текстом (например, для книг-скетчноутов). Откройте книгу заново, чтобы применить.":"OFF by default: if text can be extracted from the page, only the clean text is shown, without a screenshot. The image is shown only when text can't be extracted (scans, diagrams, covers). Turn it on if you want to SEE the original page image above the text (for example, for sketchnote books). Reopen the book to apply.","Листание страниц":"Page turning","«Кнопками» — стрелки/клавиши/свайп. «По клику» — клик по левой/правой части страницы листает назад/вперёд (центр свободен для выделения текста).":"\"Buttons\" — arrows/keys/swipe. \"By click\" — clicking the left/right part of the page turns back/forward (the center stays free for selecting text).","По клику мышкой":"By mouse click","Таймер цели чтения":"Reading-goal timer","Обратный отсчёт до дневной цели (например, 15 минут) — сколько ещё осталось прочитать. Запускается ВРУЧНУЮ кнопкой ▶ вверху читалки, рядом с «Сохранить» (пауза — ⏸).":"A countdown to your daily goal (for example, 15 minutes) — how much is left to read. Started MANUALLY with the ▶ button at the top of the reader, next to \"Save\" (pause — ⏸).","Цель на день, минут":"Daily goal, minutes","Погружение (Immersive)":"Immersive","Панели сверху и снизу мягко притухают через пару секунд без движения мыши и мгновенно возвращаются при движении — чтобы ничто не отвлекало от текста.":"The top and bottom bars gently dim after a couple of seconds without mouse movement and instantly return when you move — so nothing distracts from the text.","Кэш обложек":"Cover cache","Очистить":"Clear","Кэш очищен":"Cache cleared","Прогресс":"Progress","Прогресс очищен":"Progress cleared","Очистить все":"Clear all","Выделения очищены":"Highlights cleared","Синхронизация между устройствами":"Syncing across devices","Способ синхронизации":"Sync method","Подсказывает плагину, насколько свежо перечитывать файлы прогресса при открытии книги.":"Tells the plugin how eagerly to re-read the progress files when opening a book.","Авто (рекомендуется)":"Auto (recommended)","iCloud / Google Drive / папка":"iCloud / Google Drive / folder","Без синхронизации":"No syncing","Облачные папки (iCloud/Drive) обновляются с задержкой. Если на одном устройстве вы только читаете — конфликтов не будет: плагин перечитывает прогресс при каждом открытии книги и аккуратно сливает выделения.":"Cloud folders (iCloud/Drive) update with a delay. If you only read on one device there will be no conflicts: the plugin re-reads progress every time a book is opened and carefully merges highlights.","✓ Цель достигнута — {0} мин сегодня":"✓ Goal reached — {0} min today","⏱ {0} из {1} мин · {2}%":"⏱ {0} of {1} min · {2}%","{0} мин/день":"{0} min/day","Сегодня прочитано: {0} мин. Кнопка ▶ вверху запускает обратный отсчёт до цели (пауза — ⏸).":"Read today: {0} min. The ▶ button at the top starts the countdown to the goal (pause — ⏸).","\n\n— из [[{0}]]":"\n\n— from [[{0}]]","Выделения — {0}":"Highlights — {0}","---\ncreated: {0}\nsource: \"[[{1}]]\"\ntags: [выделения]\n---\n\n# {2}\n\n{3}\n\n— из [[{4}]]\n":"---\ncreated: {0}\nsource: \"[[{1}]]\"\ntags: [highlights]\n---\n\n# {2}\n\n{3}\n\n— from [[{4}]]\n","Экспортировано выделений: {0}":"Highlights exported: {0}","Создаю заметки: {0}…":"Creating notes: {0}…","Создано заметок: {0}, ошибок: {1}":"Notes created: {0}, errors: {1}","Создано заметок: {0}":"Notes created: {0}","Заметка книги не найдена: {0}":"Book note not found: {0}","Добавлено цитат в «{0}»: {1}":"Quotes added to \"{0}\": {1}","Открыть заметку «{0}» в отдельной вкладке?":"Open the note \"{0}\" in a separate tab?","Отдельная заметка на каждое ({0})":"A separate note for each ({0})","Текстом в заметку книги ({0})":"As text into the book note ({0})","Нет заметок в «{0}»":"No notes in \"{0}\"","Заметка книги: {0}":"Book note: {0}","Шаблон книги: {0}":"Book template: {0}","Экран {0}":"Screen {0}","Готовим книгу… {0}%":"Preparing the book… {0}%","Выделить: {0}":"Highlight: {0}","Сохранено ✓ — {0}%":"Saved ✓ — {0}%","Разворот {0} из {1}":"Spread {0} of {1}","Вернулись к {0}%":"Jumped back to {0}%","Закладка «остановился здесь» — {0}%":"\"Stopped here\" bookmark — {0}%","{0}<span>Экспортировать в заметки ({1})</span>":"{0}<span>Export to notes ({1})</span>","<p style=\"padding:40px;color:var(--er-muted);margin:auto;\">Ошибка: {0}</p>":"<p style=\"padding:40px;color:var(--er-muted);margin:auto;\">Error: {0}</p>","{0}<span>Справка</span>":"{0}<span>Help</span>","Сегодня прочитано: {0} мин.":"Read today: {0} min.","Сохранено: {0}":"Saved: {0}","Книг: {0}":"Books: {0}","Всего: {0}":"Total: {0}","Прогресс чтения и выделения хранятся <b>файлами прямо в хранилище</b>, рядом с книгами:":"Reading progress and highlights are stored <b>as files right in the vault</b>, next to the books:","Поэтому они переезжают между ПК и телефоном <b>любым</b> способом, которым вы синхронизируете само хранилище ":"So they travel between PC and phone by <b>any</b> means you use to sync the vault itself ","(Obsidian Sync, iCloud, Google Drive, Remotely Save и т.п.). Привязка к месту — по номеру абзаца, ":"(Obsidian Sync, iCloud, Google Drive, Remotely Save, etc.). The position is anchored by paragraph number, ","так что ПК и телефон находят одну и ту же точку при любом размере экрана.<br>":"so PC and phone find the same spot at any screen size.<br>","Настройки оформления и кэш обложек — локальные (в <code>data.json</code> плагина) и намеренно не синхронизируются.":"Appearance settings and the cover cache are local (in the plugin's <code>data.json</code>) and are intentionally not synced.","Добавить книгу":"Add a book","Отпустите файлы, чтобы добавить их в библиотеку":"Drop the files to add them to your library","Поддерживаются только файлы PDF, EPUB и FB2":"Only PDF, EPUB and FB2 files are supported","Файлы не выбраны":"No files selected","Добавлено книг: {0}":"Books added: {0}","пропущено: {0}":"skipped: {0}","Не удалось добавить: {0}":"Could not add: {0}","Абзацы в PDF сохраняются как в оригинале — текст больше не склеивается в сплошную стену":"PDF paragraphs are kept as in the original — the text no longer glues into one solid wall","Библиотека: кнопка «Добавить книгу» и перетаскивание файлов (PDF, EPUB, FB2) прямо в окно":"Library: an \"Add a book\" button and drag-and-drop of files (PDF, EPUB, FB2) straight into the window","PDF-движок встроен в плагин — книги открываются офлайн, ничего не подгружается из интернета":"The PDF engine is now bundled in — books open offline, nothing is fetched from the internet","В списке выделений комментарий больше не ломает цитату — он аккуратно встаёт под ней":"In the highlights list a comment no longer breaks the quote — it sits neatly underneath it"};
@@ -492,7 +496,7 @@ Object.assign(__erEN, {
 // Simplified Chinese. The base of it comes from wisonic's fork (MIT,
 // github.com/wisonic/elton-reader); the rest was translated for 4.0. A string
 // not in it falls back to English, never to Russian.
-const __erZH = {"Пункт «В словарь» в меню выделения: слово с переводом (или с предложением из книги) становится карточкой для повторения.":"在选区菜单中加入“加入词汇”：单词连同译文（或书中的原句）成为复习卡片。","Куда класть карточки":"卡片保存位置","Авто — в FSRS, если он есть в хранилище, иначе в заметку-словарь для Spaced Repetition.":"自动：仓库中有 FSRS 时存入 FSRS，否则存入供 Spaced Repetition 使用的词汇笔记。","Заметка-словарь (Spaced Repetition)":"词汇笔记（Spaced Repetition）","FSRS":"FSRS","Пусто — «Словарь» в корне хранилища.":"留空则为仓库根目录中的“词汇”。","файл FSRS не найден":"未找到 FSRS 文件","блок данных FSRS повреждён — откройте FSRS, он его починит":"FSRS 数据块已损坏，请打开 FSRS 进行修复","Уже в FSRS: {0}":"已在 FSRS 中：{0}","В FSRS: {0}":"已加入 FSRS：{0}","Уже в словаре: {0}":"已在词汇中：{0}","Жёлтый":"黄色","Зелёный":"绿色","Голубой":"蓝色","Розовый":"粉色","Цель чтения на сегодня достигнута 🎉":"今日阅读目标已达成 🎉","Таймер выключен — включите его в настройках чтения":"计时器已关闭，请在阅读设置中启用","Таймер сброшен":"计时器已重置","Перейти к странице":"跳转到页面","Заметка книги для ссылок":"用于链接的书籍笔记","Куда вести ссылку «— из [[…]]» в заметках из выделений. Пусто — имя файла книги.":"设置从高亮笔记返回书籍的链接名称。留空则使用书籍文件名。","Сначала откройте книгу…":"请先打开一本书…","+ Создать новую":"+ 新建笔记","Заметка книги создана: {0}":"书籍笔记已创建：{0}","Выбрать из списка…":"从列表中选择…","В хранилище нет заметок":"仓库中没有笔记","Категория":"分类","Жанр или тема — по ней книги группируются в библиотеке. Несколько — через запятую. Пусто — без категории.":"设置书籍的类型或主题，书库会据此分类。多个类别请用逗号分隔；留空则不分类。","Например: Психология, Бизнес":"例如：心理学、商业","Шаблон для этой книги":"此书籍的模板","Свой шаблон только для этой книги (например, под жанр). Пусто — используется общий шаблон из настроек плагина.":"为这本书单独指定模板（例如按类型设置）。留空则使用插件设置中的通用模板。","Templates/Шаблон.md":"Templates/模板.md","Забыть настройки этой книги":"清除此书籍的设置","Настройки книги сброшены — окно появится при следующем открытии":"书籍设置已清除，下次打开时会重新显示设置窗口","Листание":"翻页","Кнопками":"按钮","По клику":"点击翻页","«По клику»: клик по левой части страницы — назад, по правой — вперёд. Центр свободен для выделения текста.":"点击页面左侧向前翻页、右侧向后翻页；页面中央可用于选择文字。","Выравнивание текста":"文本对齐","Слева":"左对齐","По ширине":"两端对齐","По центру":"居中","Справа":"右对齐","Положение на странице":"页面中的文字位置","Сверху":"顶部","Снизу":"底部","Цель чтения":"阅读目标","Вкл":"开","Выкл":"关","{0} мин/день":"每天 {0} 分钟","Сегодня прочитано: {0} мин. Всего за всё время: {1}. Кнопка ▶ вверху запускает обратный отсчёт до цели (пауза — ⏸).":"今日已阅读 {0} 分钟，累计阅读 {1}。点击顶部 ▶ 开始每日目标倒计时，点击 ⏸ 暂停。","Тап по картинке — увеличить · фон или ✕ — закрыть":"点击图片放大；点击背景或 ✕ 关闭","Book Reader — Библиотека":"Book Reader — 书库","Открыть библиотеку":"打开书库","Поиск по книге":"搜索本书","Сохранить позицию чтения":"添加书签","Экспортировать выделения в заметки":"将高亮导出到笔记","Показать приветствие (онбординг)":"显示欢迎引导","Продолжить чтение (последняя книга)":"继续阅读（上次打开的书）","Открыть книгу…":"打开书籍…","Книга не найдена: {0}":"找不到书籍：{0}","Открыть книгу: {0}":"打开书籍：{0}","Не удалось создать заметку":"创建笔记失败","Перевод":"翻译","Оригинал":"原文","Переводим…":"正在翻译…","Пустой ответ переводчика":"翻译服务未返回内容","Копировать перевод":"复制译文","Скопировано ✓":"已复制 ✓","Не удалось скопировать":"复制失败","В заметку":"添加到笔记","Заметка создана: {0}":"笔记已创建：{0}","Не удалось сохранить комментарий":"保存批注失败","Комментарий к выделению":"选区批注","Копировать текст":"复制文本","Создать заметку":"创建笔记","Ещё":"更多","Текстом в заметку книги":"添加到书籍笔记","Выделить: {0}":"高亮：{0}","Скопировать как цитату":"复制为引文","Остановился здесь":"在此处添加书签","Перевести":"翻译","Экспортировать в заметку книги":"导出到书籍笔记","Что найти в книге…":"在书中查找…","Снять подсветку":"取消标记","Введите хотя бы два символа":"请至少输入两个字符","Ничего не найдено":"没有找到匹配项","Найдено: {0}. Слово подсвечено в тексте.":"找到 {0} 处，已在正文中标出。","разв. {0}":"第 {0} 跨页","Содержание":"目录","В этой книге не нашлось ни оглавления, ни заголовков.":"这本书没有可用的目录或章节标题。","Фильтр по названию…":"按标题筛选…","стр. {0}":"第 {0} 页","Эта страница слишком тяжёлая, чтобы нарисовать её":"页面内容过于复杂，无法渲染","Заметка с этой страницы":"此页的笔记","Изменить комментарий":"编辑批注","Какую книгу открыть?":"要打开哪本书？","Заметка":"笔记","Настройки чтения":"阅读设置","Страница":"单页","Чтение":"阅读","Книга":"书籍","Так будет выглядеть текст книги":"书籍正文预览","Тема":"主题","Как в Obsidian":"跟随 Obsidian","Светлая":"浅色","Тёмная":"深色","Размер шрифта":"字体大小","Шрифт":"字体","Межстрочный":"行距","Страниц рядом":"并排页面","Одна":"单页","Две":"双页","Как листать":"翻页方式","Страницы":"分页","Прокрутка":"滚动","Ширина строки":"行宽","Авто":"自动","Вернуться к месту":"返回阅读位置","Справка":"说明","Ваша мысль об этом фрагменте…":"写下你对这段文字的想法…","Комментарий хранится вместе с выделением и попадает в заметку при переносе. Очистите поле, чтобы удалить его.":"批注会与高亮一起保存，导出时也会写入笔记。清空输入框即可删除批注。","Сохранить":"保存","Отмена":"取消","Новая заметка из выделения":"根据选区新建笔记","Название":"名称","Папка":"文件夹","Корень хранилища":"仓库根目录","Теги":"标签","Например: идеи, психология":"例如：灵感、心理学","Папка и теги запомнятся для следующей заметки. Сам фрагмент попадёт в текст целиком — название на это не влияет.":"文件夹和标签会记住并用于下一条笔记。选中的整段文字都会写入笔记，标题不会影响正文。","В заметку книги":"添加到书籍笔记","Пустое выделение":"选区为空","↪ к месту в книге":"↪ 返回书中位置","Нет выделений для экспорта":"没有可导出的高亮","Нет":"否","Да":"是","Перейти":"跳转","Цитаты добавлены":"引文已添加","Открыть заметку «{0}» в отдельной вкладке?":"要在新标签页中打开笔记“{0}”吗？","Да, открыть":"是，打开","Не удалось добавить цитаты в заметку книги":"无法将引文添加到书籍笔记","Выделить все":"全选","Снять все":"取消全选","Только новые":"仅新内容","уже в заметке":"已在笔记中","Отмечено: {0} из {1}":"已选 {0}/{1}","Отдельными заметками":"分别创建笔记","Как пользоваться Book Reader":"Book Reader 使用指南","Что делает каждая кнопка и зачем":"各个按钮的作用","Верхняя панель":"顶部工具栏","Сохранить позицию":"添加书签","Обновить":"刷新","Поиск":"搜索","Выделения":"高亮","Настройки":"设置","Это окно.":"此窗口。","Чтение и навигация":"阅读与导航","Листать страницы":"翻页","Выделения и заметки":"高亮与笔记","Выделить текст":"选中文本","Создать заметку из выделения":"根据选区创建笔记","Про автосохранение":"关于自动保存","Добро пожаловать в Book Reader!":"欢迎使用 Book Reader！","Режим для e-ink читалок":"电子墨水屏模式","Сохраняется по кнопке или Ctrl+Enter. Если очистить поле — комментарий удаляется, сама цитата остаётся.":"点击按钮或按 Ctrl+Enter 保存。清空输入框会删除批注，但保留引文。","Оглавление: откуда оно берётся":"目录来源","Что нового":"更新内容","Book Reader обновлён до {0}":"Book Reader 已更新至 {0}","Понятно":"知道了","Поиск заметки…":"搜索笔记…","Создать заметку…":"创建笔记…","Читать без заметки":"不创建笔记，直接阅读","← Назад":"← 返回","Название заметки":"笔记名称","Жанр или тема — по ней книги группируются в библиотеке. Несколько — через запятую. Можно оставить пустым.":"设置书籍的类型或主题，书库会据此分类。多个类别请用逗号分隔；也可以留空。","Создать и начать читать":"创建并开始阅读","‹ Назад":"‹ 上一步","Начать читать":"开始阅读","Далее ›":"下一步 ›","Пропустить":"跳过","Загружаем книгу…":"正在加载书籍…","Ошибка при открытии файла":"打开文件时出错","Сбросить таймер":"重置计时器","Обновить (перерисовать вид)":"刷新（重新绘制界面）","Оглавление":"目录","Создать новую заметку":"创建新笔记","Нечего сохранять":"没有可保存的内容","Книга не открыта":"未打开书籍","Сепия":"复古色","Доп. настройки":"更多设置","1 страница":"单页","2 страницы":"双页","Действия":"操作","Точек пока нет":"暂时没有书签","Нечего обновлять":"没有可刷新的内容","Обновлено":"已刷新","Выделение не найдено":"找不到选区","Экспортировать все выделения":"导出全部高亮","Все":"全部","Читаю":"在读","Не начатые":"未开始","Прочитано":"已读完","Без папки":"未分类","Библиотека":"书库","Добавить книгу":"添加书籍","Поиск книги…":"搜索书籍…","Нет книг":"暂无书籍","Все папки vault":"仓库中的所有文件夹","книг":"本书","книги":"本书","книга":"本书","Отпустите файлы, чтобы добавить их в библиотеку":"松开文件即可将其添加到书库","Файлы не выбраны":"未选择文件","Добавлено книг: {0}":"已添加书籍：{0}","пропущено: {0}":"已跳过：{0}","Не удалось добавить: {0}":"添加失败：{0}","Не читалась":"尚未阅读","Готово":"完成","Настроить":"设置","Вид":"显示","Заметки":"笔记","Данные":"数据","О плагине":"关于插件","Откройте книгу и включите таймер ▶ — здесь появится история чтения.":"打开书籍并启动 ▶ 计时器，阅读记录将显示在这里。","за всё время с книгами":"累计阅读","{0} дн. подряд":"连续 {0} 天","сегодня":"今天","дней с книгой":"阅读天数","в среднем за день":"日均阅读","лучший день":"最长阅读","14 дней назад":"14 天前","Как читать":"阅读方式","Страницами":"分页","Прокруткой":"滚动","Листание страниц":"翻页方式","По клику мышкой":"点击页面","Таймер цели чтения":"阅读目标计时器","Цель на день, минут":"每日阅读目标（分钟）","Во всю ширину":"占满整行","Анимация листания":"翻页动画","Погружение (Immersive)":"沉浸模式","Отступ сверху на телефоне":"手机顶部偏移","Положение текста на странице":"页面文字位置","Свой вид на каждом устройстве":"为每台设备单独设置外观","Папка для новых заметок":"新建笔记文件夹","Шаблон заметки":"笔记模板","Своя заметка на каждую книгу":"为每本书创建专属笔记","Это первая версия функции — проверьте результат на паре книг. Заметка создаётся один раз при первом открытии книги.":"此功能为首个版本，建议先在几本书上确认效果。每本书只会在首次打开时创建笔记。","Цитаты сразу в заметку книги":"将引文直接添加到书籍笔记","Папка заметок-книг (для ссылок)":"书籍笔记文件夹","3. Resources/База книг":"3. Resources/书籍库","Класть заметки рядом с книгой":"将笔记保存到书籍旁","Куда открывать новую заметку":"新笔记打开方式","Рядом с книгой":"书籍旁边","В новой вкладке":"新标签页","Не открывать":"不打开","Спрашивать название заметки":"询问笔记标题","Короткие названия без вопросов":"自动生成简短标题","Цвет выделения по умолчанию":"默认高亮颜色","Формат скопированной цитаты":"复制引文格式","Ссылка на место в книге под цитатой":"在引文下添加书中位置链接","Подпись этой ссылки":"链接文字","Заголовок главы над цитатами":"在引文上方显示章节标题","Сохранять цвет выделений при экспорте":"导出时保留高亮颜色","Прогресс в свойствах заметки книги":"将阅读进度写入书籍笔记属性","Сохранять «Что нового» заметкой":"将“更新内容”保存为笔记","Разбор фрагмента через ИИ":"使用 AI 分析选区","Сервис":"服务","Ключ":"密钥","Кнопка перевода в выделении":"选区翻译按钮","Это первая версия функции. Перевод идёт через бесплатный Google Translate: нужен интернет, есть лимиты на частые запросы, а выделенный фрагмент уходит на серверы Google. Для больших объёмов пока не рассчитано.":"此功能为首个版本，使用免费的 Google 翻译服务，需要联网且频繁请求会受限。选中的文本会发送到 Google 服务器，目前不适用于大量翻译。","Переводить на язык":"翻译目标语言","Русский":"俄语","Модель":"模型","Пусто — модель по умолчанию для этого сервиса: {0}":"留空则使用此服务的默认模型：{0}","Свой системный промпт":"自定义系统提示词","Например: объясни простыми словами и дай два примера из жизни.":"例如：用简单的语言解释，并举两个生活中的例子。","Отвечать на языке":"回复语言","Папка с книгами":"书籍文件夹","Папка данных чтения":"阅读数据文件夹","Рядом с книгами":"书籍旁边","Способ синхронизации":"同步方式","Авто (рекомендуется)":"自动（推荐）","iCloud / Google Drive / папка":"iCloud / Google Drive / 文件夹","Без синхронизации":"不同步","Очистить":"清除","Кэш обложек":"封面缓存","Сохранено: {0}":"已保存：{0}","Кэш очищен":"缓存已清除","Прогресс":"阅读进度","Книг: {0}":"{0} 本书","Прогресс очищен":"阅读进度已清除","Всего: {0}":"共 {0} 项","Очистить все":"全部清除","Выделения очищены":"高亮已清除","Память о книгах":"书籍关联记录","Забыть все книги":"清除所有书籍记录","Точно забыть?":"确定清除？","Готово — читалка снова спросит про заметку при открытии книги":"完成。下次打开书籍时，阅读器会再次询问是否创建笔记。","Пожелания и ошибки":"反馈与问题","Написать в бота":"联系机器人","Инструкция по плагину":"插件使用指南","Открыть инструкцию":"打开指南","Показать":"显示","Фиолетовый":"紫色","Оранжевый":"橙色","меньше минуты":"少于一分钟","{0} мин":"{0} 分钟","{0} ч {1} мин":"{0} 小时 {1} 分钟","{0} ч":"{0} 小时","{0} д {1} ч":"{0} 天 {1} 小时","{0} д":"{0} 天","✓ Цель достигнута — {0} мин сегодня":"✓ 已达成目标 — 今日 {0} 分钟","⏱ {0} из {1} мин · {2}%":"⏱ {0}/{1} 分钟 · {2}%","Ключ Elton AI не подошёл":"Elton AI 密钥无效","Озвучить: выделенное или с этой страницы":"朗读:选中内容或从当前页开始","Скорость озвучки":"朗读速度","Остановить озвучку":"停止朗读","Готовлю озвучку…":"正在准备朗读…","Загружаю продолжение…":"正在加载后续内容…","Ещё пара секунд…":"再等几秒…","Для озвучки нужен ключ Elton AI: Настройки → Функции → «ИИ, голос и перевод».":"朗读功能需要 Elton AI 密钥：设置 → 功能 → “AI、语音和翻译”。","{0} пикс/с":"{0} 像素/秒","стр. каждые {0} с":"每 {0} 秒翻页","PDF: показывать текст":"PDF: 显示为文本","PDF: страницы как в оригинале":"PDF: 原始页面","Книга снова показывается текстом":"书籍再次显示为文本","Не удалось подготовить чтение PDF. Переустановите плагин.":"无法准备 PDF 阅读。请重新安装插件。","Elton Reader: could not register .pdf, use right-click → Открыть в Elton Reader":"Elton Reader: 无法注册 .pdf,请使用右键 → Open in Elton Reader","Открыть библиотеку в правой панели":"在右侧边栏打开库","Открыть библиотеку в отдельном окне":"在单独窗口打开库","Открыть PDF в читалке":"在阅读器中打开 PDF","Строки заполняют страницу до конца — больше нет пустых мест внизу колонки":"文本行填充至页面底部——列底不再留空白","Перестроение при сворачивании панелей стало плавным, а не рывком":"侧边栏打开或关闭时重新布局现在平滑过渡而非跳动","Новый формат: FB2 (в том числе старые файлы в кодировке windows-1251)":"新格式:FB2,包括 windows-1251 编码的旧文件","Технические книги читаются нормально: код, таблицы и формулы больше не разваливаются":"技术书籍正常阅读:代码、表格和公式不再错乱","Листинги распознаются даже там, где в книге не указан шрифт кода":"即使书籍未声明等宽字体,代码清单也能被识别","Пояснения на полях больше не вклеиваются в строки кода":"边注不再粘贴到代码行中间","Страницы оглавления с точками отображаются как аккуратный список":"带引导点的目录页显示为整洁列表","Короткую страницу можно центрировать по вертикали, а не прижимать к верху":"短页面可垂直居中而非固定在顶部","Оглавление берётся из самого PDF, а на компьютере оно наконец работает":"目录取自 PDF 本身,且在桌面端终于可用","Из PDF показываются сами иллюстрации, а не скриншот всей страницы":"PDF 显示插图本身而非整个页面的截图","Вид обложки":"封面适配","Открепить":"取消置顶","Закрепить вверху":"置顶","Удалить книгу":"删除图书","Действия с книгой":"图书操作","Закрыть книгу":"关闭图书","Обычный режим (панели на месте)":"普通模式(保留工具栏)","Полноэкранное чтение":"全屏阅读","Перерисовать книгу":"重排图书","Книга перерисована":"图书已重排","Ошибка: {0}":"错误：{0}","Главная":"主页","Функции":"功能","Дополнительно":"高级","Доброй ночи":"晚安","Доброе утро":"早上好","Добрый день":"下午好","Добрый вечер":"晚上好","Вы остановились на «{0}» — {1}%.":"您在《{0}》停留在 {1}%。","Что почитаем сегодня?":"今天读什么？","Повторно открываются за секунды.":"几秒内重新打开。","Выделение на телефоне":"手机上的高亮","Больше не убегает до конца книги.":"不再跳到书的末尾。","Простые настройки":"简单设置","Вкладки вместо прокрутки, лишнее выключается.":"翻页而非滚动,多余功能可关闭。","По желанию":"可选","Markdown-заметки, стилус-маркер, пересказ через ИИ.":"Markdown 笔记、手写笔标记、AI 摘要。","Автопрокрутка: включить или остановить":"自动滚动:开始或停止","Читать в Book Reader":"在 Book Reader 中阅读","📖 Открыть в Book Reader":"📖 在 Book Reader 中打开","Читать текущую заметку в Book Reader":"在 Book Reader 中阅读当前笔记","Сначала выделите фрагмент цветом":"请先用颜色高亮一段文本","Комментарий сохранён":"评论已保存","Комментарий удалён":"评论已删除","Google ограничил частые переводы. Подождите минуту и попробуйте снова — это ограничение бесплатного Google Translate, а не вашего интернета.":"Google 限制了翻译频率。请等待一分钟后重试——这是免费 Google Translate 的限制,而非您的网络问题。","Переводчик ответил ошибкой {0}. Интернет при этом работает — попробуйте позже.":"翻译服务返回错误 {0}。您的网络连接正常——请稍后重试。","Не удалось связаться с переводчиком. Похоже, нет интернета.":"无法连接到翻译服务。似乎没有网络连接。","Озвучка остановлена: {0}":"朗读已停止：{0}","< 1 мин":"< 1 分钟","≈ {0} до конца главы":"距本章结束约 {0}","≈ {0} до конца книги":"距全书结束约 {0}","До конца главы ≈ {0}, до конца книги ≈ {1}":"距本章结束约 {0}，距全书结束约 {1}","Словарь":"词典","В словарь: {0}":"已添加到词典：{0}","Не удалось записать в словарь: {0}":"无法写入词典：{0}","📖 Чтение: {0} мин":"📖 阅读：{0} 分钟","📖 Чтение":"📖 阅读","Пока нечего пересказывать — это начало книги.":"暂无内容可总结——这是本书的开头。","Кратко перескажи, что произошло в этом отрывке: главное, кто есть кто, к чему пришли. Не додумывай то, чего в тексте нет, и ничего не говори о том, что будет дальше.":"简要概括这段内容发生了什么：主要情节、人物关系、得出的结论。不要添加文中没有的内容，也不要提及后续情节。","Медленнее":"减速","Быстрее":"加速","Остановить автопрокрутку":"停止自动滚动","Страницы показываются как в оригинале. Заметку со страницы — кнопкой в её углу.":"页面按原样显示。要从页面创建笔记,请使用其角落的按钮。","Куда прижимать текст, если страница заполнена не до конца — например, в конце главы.":"当页面未填满时(例如在章节末尾),文本的放置位置。","Заметка создана":"笔记已创建","Раскладываем страницы…":"正在排版页面…","> *(страница-скан — текста для цитаты нет, впишите своими словами)*":"> *(扫描页面 — 无可引用文本，请自行填写)*","— из [[{0}]], стр. {1}":"— 来自 [[{0}]]，第 {1} 页","Вернуться к тексту":"返回正文","Разобрать фрагмент":"分析此段落","Продолжить выделение на следующей странице":"在下一页继续选择","Озвучить":"朗读","В словарь (карточки)":"添加到词汇表（卡片）","Цитата скопирована ✓ — вставьте в любую заметку":"引用已复制 ✓ — 粘贴到任意笔记","Закладка «остановился здесь» — {0}%":"\"阅读至此\"书签 — {0}%","Убрать отметку «остановился здесь»":"移除\"阅读至此\"标记","«{0}» собирается в «{1}» — изменить":"\"{0}\"将保存到\"{1}\" — 更改","Собирать «{0}» в свою заметку…":"将\"{0}\"收集到独立笔记…","Удалить выделение":"删除高亮","Разговор о фрагменте":"讨论段落","Сообщение…":"消息…","Отправить":"发送","О чём спросить?":"想问什么？","Спросите что угодно об этом фрагменте — или начните с разбора.":"询问关于此段落的任何问题 — 或从分析开始。","Разбери фрагмент":"分析此段落","Копировать":"复制","Думаю…":"思考中…","Не задан ключ. Откройте настройки плагина → «Разбор ИИ» и вставьте ключ выбранного сервиса.":"未设置密钥。打开插件设置 → \"AI 分析\"并粘贴您服务的密钥。","Сервис не принял ключ. Проверьте его в настройках плагина.":"服务拒绝了该密钥。请在插件设置中检查。","Сервис ограничил частые запросы. Подождите минуту и попробуйте снова.":"服务限制了请求频率。请等待一分钟后重试。","Локальная модель не отвечает. Проверьте, запущен ли Ollama или LM Studio.":"本地模型未响应。请检查 Ollama 或 LM Studio 是否正在运行。","Пустой ответ от модели.":"模型未返回任何内容。","Сервис ответил ошибкой {0}.":"服务返回错误 {0}。","Не удалось связаться с сервисом. Похоже, нет интернета.":"无法连接到服务。似乎没有互联网连接。","Этот FB2 упакован в ZIP. Распакуйте архив и положите в хранилище сам файл .fb2.":"此 FB2 文件打包在 ZIP 中。请解压缩并将 .fb2 文件本身放入您的仓库。","Большая книга ещё загружается — оглавление и поиск дополнятся сами":"大型图书仍在加载中——目录和搜索将自动补充","Заметка книги для ссылок — начните вводить название…":"用于链接的图书笔记——开始输入名称…","Шаблон заметки — начните вводить путь…":"笔记模板——开始输入路径…","## Заметки из выделений":"## 高亮摘录的笔记","Текст":"文本","Две — только на широком экране.":"仅在宽屏上显示两列。","Знаков в строке. Короткая строка читается легче.":"每行字符数。短行更易阅读。","Поля страницы":"页面边距","Узкие":"窄","Обычные":"普通","Широкие":"宽","Между абзацами":"段落间距","Плотно":"紧凑","Обычно":"普通","Просторно":"宽松","Точки сохраняются сами по ходу чтения; 💾 — те, что вы отметили сами.":"Points are saved as you read; 💾 marks the ones you saved yourself.","Все настройки плагина":"All plugin settings","Взять весь фрагмент как название":"Use the whole passage as the title","\n\n— из [[{0}]]":"— 来自 [[{0}]]","Показать в списке файлов":"在文件管理器中显示","Удалить книгу?":"删除此书？","«{0}» будет удалена из хранилища вместе с прогрессом чтения и выделениями. Заметка книги останется на месте.":"\"{0}\"将从仓库中删除，包括阅读进度和标注。书籍笔记将保留在原位置。","Удалить":"删除","Книга удалена: {0}":"已删除书籍：{0}","Не удалось удалить книгу":"无法删除书籍",", стр. {0}":"，第 {0} 页","Создаю заметки: {0}…":"正在创建笔记：{0}…","Создано заметок: {0}, ошибок: {1}":"已创建笔记：{0}，错误：{1}","Создано заметок: {0}":"已创建笔记：{0}"," *(стр. {0})*":"*（第 {0} 页）*","Цитата добавлена в «{0}»":"引用已添加到\"{0}\"","Выберите заметку или введите название новой…":"选择笔记或输入新笔记名称…","➕ Новая заметка «{0}»":"➕ 新建笔记\"{0}\"","Цитаты цвета «{0}» из книги [[{1}]]":"来自 [[{1}]] 的\"{0}\"引用","«{0}» теперь собирается в «{1}»":"\"{0}\"现已收集到\"{1}\"","перенесено: {0}":"已移动：{0}","Для книги не привязана заметка — задайте её в настройках":"此书未关联笔记 — 请在设置中指定","Заметка книги не найдена: {0}":"未找到书籍笔记：{0}","Эта цитата уже есть в «{0}»":"该引用已存在于\"{0}\"","Все выбранные цитаты уже есть в «{0}»":"所有选中的引用已存在于\"{0}\"","## Цитаты":"## 引用","Добавлено в «{0}»: {1}, пропущено уже имевшихся: {2}":"已添加到\"{0}\"：{1}；已跳过重复项：{2}","Добавлено цитат в «{0}»: {1}":"已添加到\"{0}\"的引用：{1}","Что перенести в заметку":"复制到笔记的内容","Заметка «{0}» — {1} уже перенесено, отмечено {2} новых":"笔记\"{0}\"——已有 {1} 条，新勾选 {2} 条","Заметка «{0}» — все {1} ещё не перенесены":"笔记\"{0}\"——{1} 条均未转移","Заметка книги не привязана — доступны только отдельные заметки":"未关联图书笔记——仅可创建单独笔记","Запоминает, где вы остановились, и ставит точку возврата (помечена 💾 в «Настройки → Вернуться к месту»). Это как «сохранение» в игре — нажмите перед закрытием книги, если хотите быть точно уверены, что место не потеряется.":"记住您的阅读位置并设置还原点（在\"设置 → 跳回\"中标记为 💾）。这就像游戏中的\"存档\"——如果想完全确保位置不丢失，请在关闭图书前按下此按钮。","Перестраивает страницу заново, если вёрстка «поехала» — например, после смены размера окна или открытия/закрытия боковой панели или вкладки (текст может отобразиться криво). Текущую позицию при этом сохраняет.":"当布局错乱时重建页面——例如调整窗口大小或打开/关闭侧边栏面板或标签页后（文本可能显示错位）。会保留您当前的位置。","Поиск по всему тексту книги — список совпадений с фрагментом вокруг каждого, клик переходит к месту.":"搜索整本书的文本——显示匹配结果列表及其上下文，点击可跳转到该位置。","Открывает список всех ваших выделений в этой книге. Клик по строке — переход к этому месту. У каждого выделения есть значок комментария — короткая мысль, которая остаётся при цитате. Сверху списка — кнопка экспорта в заметки.":"打开您在本书中所做的所有高亮。点击某行可跳转到该位置。每条高亮都有评论图标——可添加与引用相关的简短想法。列表上方有导出到笔记的按钮。","Оглавление книги: закладки PDF, заголовки, печатное содержание или жирные абзацы — что нашлось первым. У каждого пункта — номер страницы и текущий разворот. Много пунктов — сверху появится фильтр.":"图书目录：PDF 书签、标题、图书自带的印刷目录页或粗体段落——以最先找到的为准。每个条目显示页码和当前跨页。条目较多时，顶部会出现筛选框。","Тема, шрифт, размер текста, число колонок и блок «Вернуться к месту» — список точек, к которым можно откатиться.":"主题、字体、文字大小、列数和\"跳回\"区块——可回退到的位置列表。","Стрелки внизу экрана, клавиши ← → ↑ ↓ и пробел, либо свайп пальцем на телефоне. Каждое перелистывание автоматически сохраняет позицию — отдельно жать «Сохранить» не обязательно.":"屏幕底部的箭头、← → ↑ ↓ 键和空格键，或在移动设备上用手指滑动。每次翻页都会自动保存位置——无需单独按\"保存\"。","Выделите фрагмент мышью или пальцем — всплывёт палитра цветов. Клик по уже готовому выделению — сменить цвет или удалить его.":"用鼠标或手指选择一段文字——会弹出调色板。点击已有的高亮可以更改颜色或删除它。","Правый клик по выделенному тексту → «Создать новую заметку». Заметка создаётся по вашему шаблону в выбранной папке, с цитатой и ссылкой на книгу.":"右键点击高亮文字 → \"创建新笔记\"。笔记会根据你的模板在所选文件夹中创建,包含引用和书籍链接。","Перенести выделения в заметки":"将高亮移动到笔记","Кнопка вверху панели «Выделения». Откроется список, где можно отметить нужные фрагменты — по одному, «Выделить все» или «Только новые». То, что уже перенесено в заметку книги, помечено и снято с отметки, поэтому повторный экспорт ничего не задваивает. Дальше на выбор: вставить текстом в заметку книги или создать отдельную заметку на каждый фрагмент.":"高亮面板顶部的按钮。它会打开一个列表,你可以勾选需要的内容——逐个选择、\"全选\"或\"仅新增\"。已复制到书籍笔记的内容会被标记并取消勾选,因此再次导出不会重复。然后选择:将它们作为文本粘贴到书籍笔记中,或为每段内容创建单独的笔记。","Позиция сохраняется сама при каждом перелистывании и хранится в общем файле, который синхронизируется между устройствами (Obsidian Sync). Перестроение страницы (смена размера окна, панелей, масштаба) больше НЕ двигает и не пересохраняет прогресс — поэтому он не «уезжает» сам по себе.":"你的阅读位置会在每次翻页时自动保存,并保存在跨设备同步的共享文件中(Obsidian Sync)。重建页面(调整窗口、面板、缩放)不再移动或重新保存进度——因此它不会自行\"漂移\"。","Это уютная читалка книг прямо внутри Obsidian. Читаете, выделяете важное и превращаете выделения в заметки — не выходя из хранилища.":"这是一个舒适的书籍阅读器,就在 Obsidian 内部。阅读、高亮重要内容并将高亮转换为笔记——无需离开你的仓库。","Пролистайте несколько экранов стрелкой → (или кнопкой «Далее»). Это займёт минуту, зато потом всё будет понятно.":"用 → 箭头(或\"下一步\"按钮)翻阅几个屏幕。只需一分钟,之后一切都会清楚。","Какие форматы и как открыть книгу":"支持哪些格式,以及如何打开书籍","Читалка открывает три формата: EPUB (.epub), FB2 (.fb2) и PDF (.pdf).":"阅读器支持三种格式:EPUB (.epub)、FB2 (.fb2) 和 PDF (.pdf)。","Чтобы читать книгу, положите её файл в своё хранилище Obsidian и просто кликните по нему — она откроется в читалке.":"要阅读书籍,将书籍文件放入你的 Obsidian 仓库,然后直接点击它——它会在阅读器中打开。","На левой панели есть значок 📖 «Библиотека» — там все ваши книги с обложками в одном месте.":"左侧边栏有一个 📖 \"书库\"图标——所有书籍及封面都在一个地方。","Это самая первая версия":"这是第一个版本","Пожалуйста, не загружайте сразу много книг. Начните с двух-трёх и проверьте, что всё работает стабильно именно на вашем устройстве.":"请不要一次加载大量书籍。先从两三本开始，检查在您的设备上一切运行稳定。","Особенно аккуратно с очень большими PDF (сотни страниц или сканы картинок) — они тяжёлые и могут подтормаживать.":"特别注意超大型 PDF（数百页或扫描图像）——它们很占资源，可能会卡顿。","Плагин будет становиться лучше. А пока — по чуть-чуть и бережно 🙂":"插件会不断改进。目前——慢慢来，温柔对待 🙂","Выделения: цвета и действия":"高亮：颜色和操作","Выделите текст пальцем или мышью — появится палитра. Выберите цвет, и выделение сохранится.":"用手指或鼠标选择文本——会出现调色板。选择颜色，高亮就会保存。","Нажмите на уже готовое выделение — откроется то же меню: сменить цвет, скопировать, поставить закладку «остановился здесь», создать заметку, отправить в заметку книги или удалить.":"点击已有的高亮——会打开相同菜单：更改颜色、复制、设置\"读到这里\"书签、创建笔记、发送到书籍笔记或删除。","Все выделения книги собраны в панели 🖍️ наверху — оттуда можно перейти к любому или экспортировать все сразу.":"书籍的所有高亮都汇总在顶部的 🖍️ 面板中——从那里可以跳转到任意高亮或一次性导出全部。","Что такое «заметка книги»":"什么是\"书籍笔记\"","У каждой книги можно завести одну обычную заметку Obsidian — её «главную страницу», например «Мастер и Маргарита.md».":"每本书可以关联一个普通的 Obsidian 笔记——作为它的\"主页\"，例如\"大师与玛格丽特.md\"。","Когда вы создаёте заметку из выделения, в ней ставится ссылка на эту заметку книги. А ещё цитаты можно отправлять прямо в неё — так все мысли по книге собираются в одном месте.":"当您从高亮创建笔记时，会自动链接回这个书籍笔记。您还可以直接将引文发送到其中——这样关于这本书的所有想法都汇集在一处。","Это не обязательно настраивать прямо сейчас — привязать заметку книги можно в любой момент позже. Откройте книгу, нажмите значок ⓘ (справка) вверху читалки и заполните поле «Заметка книги для ссылок». Пока ничего не привязано, ссылки просто ведут на имя файла книги.":"您不必现在就设置——可以随时关联书籍笔记。打开书籍，点击阅读器顶部的 ⓘ（帮助）图标，填写\"用于链接的书籍笔记\"字段。在关联之前，链接只是指向书籍的文件名。","Где всё хранится":"数据存储位置","Ваш прогресс чтения и выделения хранятся файлами прямо в хранилище (рядом с книгами или в отдельной папке — это настраивается). Ничего не спрятано «внутри плагина» — всё лежит у вас.":"您的阅读进度和标注以文件形式直接存储在库中(与书籍放在一起或单独的文件夹中——可配置)。没有任何内容隐藏在\"插件内部\"——一切都属于您。","Заметки из выделений и заметки книги — это самые обычные .md заметки в вашей папке. Открывайте, редактируйте и связывайте их, как любые другие.":"标注笔记和书籍笔记都是文件夹中的普通 .md 笔记。像其他笔记一样打开、编辑和链接它们。","Про синхронизацию":"关于同步","Раз прогресс и выделения — это файлы в хранилище, они синхронизируются вместе с ним (Obsidian Sync, iCloud и т.п.).":"由于进度和标注都是库中的文件,它们会随库一起同步(Obsidian Sync、iCloud 等)。","Дайте синхронизации закончиться, прежде чем открывать ту же книгу на другом устройстве, и не читайте одну книгу на двух устройствах сразу — иначе позиция может «поспорить сама с собой».":"在另一台设备上打开同一本书之前,请等待同步完成,并且不要在两台设备上同时阅读一本书——否则位置可能会\"自相矛盾\"。","На разных устройствах путь к папке с книгами бывает разным — проверьте папки в настройках плагина.":"不同设备上书籍文件夹的路径可能不同——请在插件设置中检查文件夹。","Пример: как это всё работает":"示例:工作原理","1. Кладёте файл книги (.epub, .fb2 или .pdf) в хранилище и открываете его кликом.":"1. 将书籍文件(.epub、.fb2 或 .pdf)放入库中,点击打开。","2. Читаете. Позиция сохраняется сама при каждом перелистывании — ничего нажимать не нужно.":"2. 阅读。每次翻页时位置会自动保存——无需按任何按钮。","3. Понравилась мысль — выделяете её и выбираете цвет. Выделение сохранилось.":"3. 喜欢某个想法——标注它并选择颜色。标注已保存。","4. (по желанию) Нажимаете ⓘ вверху и привязываете «заметку книги» — свою страницу для этой книги. Это можно сделать и потом.":"4.(可选)点击顶部的 ⓘ 并链接一个\"书籍笔记\"——您为这本书创建的页面。也可以稍后再做。","5. Нажимаете на выделение → «в заметку книги» — цитата улетает в эту страницу, и плагин предложит открыть её. Готово: все ваши цитаты в одном месте.":"5. 点击标注 → \"添加到书籍笔记\"——引用会飞入该页面,插件会提示打开它。完成:您的所有引用都在一个地方。","Дальше — разбор настроек":"下一步:设置导览","Следующие экраны проходят по настройкам плагина: что делает каждая, что выбрать и что будет, если ничего не менять.":"接下来几个屏幕将介绍插件的设置:每项设置的作用、如何选择,以及不更改时会发生什么。","Открыть настройки: шестерёнка Obsidian → «Плагины сообщества» → Book Reader. Вверху пять вкладок: Чтение, Заметки, Перевод, Данные, О плагине.":"打开设置:Obsidian 的齿轮图标 → 社区插件 → Book Reader。顶部有五个选项卡:阅读、笔记、翻译、数据和关于。","Ни одну из них не обязательно настраивать сразу — плагин работает и так. Этот разбор нужен, чтобы вы знали, что вообще можно поменять.":"这些都不需要立即设置——插件本身就能正常工作。此导览是为了让您了解可以更改哪些内容。","Вкладка «Чтение»: статистика":"\"阅读\"选项卡:统计","Вверху вкладки — карточка со статистикой: сколько прочитано за всё время, серия дней подряд, среднее за день, лучший день и график за две недели.":"选项卡顶部是统计卡片:您的总阅读时长、当前连续天数、每日平均值、最佳单日记录和两周图表。","Она заполняется сама, когда вы читаете с включённым таймером ▶ (кнопка вверху читалки). Настраивать нечего — просто смотрите.":"当您在计时器运行时阅读(阅读器顶部的 ▶ 按钮),它会自动填充。无需配置——只需查看即可。","Пример: «12 ч 30 мин за всё время · 🔥 5 дн. подряд». Если таймер не включать, время не считается.":"例如:\"总计 12 小时 30 分钟 · 🔥 连续 5 天\"。如果从不启动计时器,则不会计时。","Настройка «Листание страниц»":"\"翻页\"设置","«Кнопками» — листаете стрелками внизу, клавишами ← → ↑ ↓ и пробелом, на телефоне свайпом. Центр страницы свободен: выделять текст удобно.":"\"按钮\"——使用底部箭头、← → ↑ ↓ 键和空格键翻页,在手机上滑动。页面中间保持空白,便于选择文本。","«По клику мышкой» — клик по левой половине страницы листает назад, по правой вперёд. Быстрее, но случайный клик может перелистнуть, когда вы хотели выделить фразу.":"\"鼠标点击\"——点击页面左半部分向后翻,右半部分向前翻。更快,但误触可能会在您想选择文本时翻页。","Что выбрать: начните с «Кнопками». Переключите на «По клику», если читаете подряд и мало выделяете.":"如何选择:从\"按钮\"开始。如果您连续阅读且很少高亮,可切换到\"鼠标点击\"。","«Выравнивание» и «Положение текста»":"\"对齐方式\"和\"文本位置\"","Выравнивание — как текст прижат в колонке: слева (рваный правый край, как в браузере), по ширине (ровные оба края, как в бумажной книге), по центру или справа.":"对齐方式 — 文本在列中的排列方式:左对齐(右边缘不齐,如浏览器中)、两端对齐(两边对齐,如印刷书籍)、居中或右对齐。","Положение на странице — что делать, если страница заполнена не до конца, например в конце главы: оставить текст сверху, поставить по центру или прижать вниз.":"页面位置 — 当页面未满时(例如章节末尾)如何处理:将文本留在顶部、居中或推至底部。","Что выбрать: «По ширине» + «Сверху» — самый привычный книжный вид. «По центру» имеет смысл, только если вас раздражают полупустые страницы в конце глав.":"建议选择:两端对齐 + 顶部是最接近书籍的效果。只有当章节末尾的半空页面困扰你时,居中才有意义。","«Погружение» и цель чтения":"\"沉浸模式\"和阅读目标","Погружение: панели сверху и снизу мягко притухают через пару секунд без движения мыши и возвращаются при первом движении. Ничто не отвлекает от текста.":"沉浸模式:鼠标停止移动几秒后,顶部和底部栏会轻柔淡出,鼠标一动立即恢复。不会分散对文本的注意力。","Цель на день: ползунок от 5 до 120 минут. Таймер ▶ вверху читалки запускается ВРУЧНУЮ и считает обратный отсчёт до цели, ⏸ ставит на паузу.":"每日目标:5 到 120 分钟的滑块。阅读器顶部的 ▶ 计时器需手动启动,倒计时至目标;⏸ 暂停。","Важно: таймер не запускается сам. Если забыть нажать ▶, время чтения и статистика не наберутся.":"注意:计时器不会自动启动。如果忘记按 ▶,阅读时间和统计数据都不会累积。","Заметка из выделения: название, папка, теги":"从高亮创建笔记:标题、文件夹、标签","Выделили фрагмент → «Создать заметку». Откроется окно с тремя полями: название (подставляется короткое, можно поправить или одной кнопкой взять фрагмент целиком), папка и теги.":"高亮一段文字 → \"创建笔记\"。会打开一个对话框,包含三个字段:标题(会建议一个简短标题;可编辑,或一键使用整段文字)、文件夹和标签。","Папка выбирается из подсказки, теги — через запятую, с подсказкой из уже используемых в хранилище. И то и другое запоминается для следующей заметки, так что вводить каждый раз не нужно.":"文件夹从建议列表中选择;标签用逗号分隔,会从库中已使用的标签提供建议。两者都会为下一条笔记记住,无需每次重新输入。","Пример: выделили абзац про PEP 8 → название «Стиль кода PEP 8», папка «0. Files/5. Inbox», теги «python, стиль». Окно можно отключить в настройках → Заметки.":"例如:高亮一段关于 PEP 8 的段落 → 标题\"PEP 8 代码风格\",文件夹\"0. Files/5. Inbox\",标签\"python, style\"。可在设置 → 笔记中关闭此对话框。","Если Obsidian стоит на Android-читалке с электронными чернилами, включите «Режим для e-ink» в настройках → Чтение.":"如果 Obsidian 运行在 Android 电子墨水屏阅读器上，请在\"设置 → 阅读\"中开启\"电子墨水屏模式\"。","Он убирает всё, что на таком экране оставляет следы: анимации, плавные переходы, тени, размытие и полупрозрачность. Цвета — чистый чёрный на белом, рамки жёсткие, кнопки крупнее под палец.":"该模式会移除所有在此类屏幕上留下残影的元素：动画、淡入淡出、阴影、模糊和透明度。颜色变为纯黑白，边框变硬，按钮变大以便拇指操作。","Отдельно в списке тем появляется «E-ink» — максимальный контраст без оттенков.":"主题列表中还会出现一个额外的\"E-ink\"主题——最大对比度，无色调。","Куда складывать заметки":"笔记存放位置","«Папка для новых заметок» — куда попадают заметки, созданные из выделений. Пусто — в корень хранилища. Пример: 0. Files/5. Inbox":"\"新笔记文件夹\"——从高亮创建的笔记存放位置。留空表示仓库根目录。例如：0. Files/5. Inbox","«Папка заметок-книг» — откуда берётся список, когда вы выбираете заметку книги. Пусто — можно выбрать любую заметку хранилища. Пример: 3. Resources/База книг":"\"书籍笔记文件夹\"——选择书籍笔记时列表的来源。留空表示可以选择仓库中的任何笔记。例如：3. Resources/Book base","Путь пишется от корня хранилища, через косую черту. Папку можно выбрать из подсказки — начните печатать, и появится список.":"路径从仓库根目录开始书写，使用正斜杠。可以从建议中选择文件夹——开始输入，列表就会出现。","Заметка книги и шаблон":"书籍笔记和模板","У каждой книги может быть своя заметка — в неё складываются цитаты и на неё ведут ссылки «— из [[…]]» из всех заметок по этой книге.":"每本书都可以有自己的笔记——引用会收集在那里，该书所有笔记中的\"— 来自 [[…]]\"链接都会指向它。","«Своя заметка на каждую книгу» — создавать её автоматически при первом открытии, не спрашивая. Иначе плагин спросит один раз сам.":"\"每本书单独笔记\"——首次打开书籍时自动创建，无需询问。否则插件会询问一次。","«Шаблон заметки» — файл, по которому создаются заметки из выделений. Работает и с Templater, если он у вас стоит. Пусто — заметка будет просто с цитатой и ссылкой.":"\"笔记模板\"——创建高亮笔记所依据的文件。如果安装了 Templater 也可以配合使用。留空表示笔记仅包含引用和链接。","Вкладка «Перевод»":"\"翻译\"选项卡","Выключено по умолчанию. Если включить, у выделенного текста появится кнопка перевода — удобно для книг на английском.":"默认关闭。开启后，选中文本时会出现翻译按钮——方便阅读其他语言的书籍。","Это единственное место, где плагин выходит в интернет: выделенный фрагмент уходит в бесплатный переводчик Google. Больше никуда и ничего не отправляется.":"这是插件唯一访问互联网的地方：选中的段落会发送到免费的 Google 翻译。不会向其他地方发送任何内容。","Язык перевода выбирается там же. Перевод можно сохранить в заметку под оригиналом.":"目标语言在同一位置选择。翻译结果可以保存到原文下方的笔记中。","Вкладка «Данные»: где что лежит":"\"数据\"选项卡：文件存放位置","«Папка с книгами» — где плагин ищет книги для библиотеки. Пусто — ищет по всему хранилищу.":"\"书籍文件夹\"——插件在此查找书籍以填充书库。留空表示搜索整个仓库。","«Папка для данных» — где лежат файлы прогресса и выделений. Пусто — рядом с книгами. Эти файлы синхронизируются между устройствами, поэтому чтение продолжается с того же места на телефоне.":"\"数据文件夹\"——进度和高亮文件的存放位置。留空表示存放在书籍旁边。这些文件会在设备间同步，因此可以在手机上从同一位置继续阅读。","«Память о книгах» — кнопка «Забыть все книги» сбрасывает привязки заметок и категорий, но сами заметки не удаляет. Нужна, если хотите настроить всё заново.":"\"阅读器记忆\"——\"忘记所有书籍\"按钮会清除笔记链接和分类，但不会删除任何笔记。如果想从头重新设置，可以使用此功能。","Как перенести выделения в заметки":"将高亮导出到笔记","Кнопка экспорта вверху панели «Выделения» открывает список всех выделений книги с галочками.":"\"高亮\"面板顶部的导出按钮会打开书中所有高亮的勾选列表。","Можно отметить нужные по одному, нажать «Выделить все» или «Только новые». То, что уже перенесено в заметку книги, помечено и снято с отметки — повторный экспорт ничего не задваивает.":"可以逐个勾选，或使用\"全选\"或\"仅新增\"。已在书籍笔记中的内容会被标记并取消勾选——再次导出不会产生重复。","Дальше на выбор: вставить текстом в заметку книги (всё в одном месте) или создать отдельную заметку на каждый фрагмент (для связей между заметками).":"然后选择：将它们作为文本粘贴到书籍笔记中（集中在一处），或为每段内容创建单独的笔记（用于笔记间链接）。","В заметке цитаты собраны по главам, у каждой — номер страницы книги, а комментарий (если вы его оставили) идёт прямо под цитатой.":"在笔记中，引文按章节分组，每条都带有书籍页码，您的评论（如果留下了）会紧跟在引文下方。","У выделенного текста, кроме «Создать заметку», есть значок комментария — короткая мысль, которая остаётся ПРИ выделении, а не улетает в отдельный файл.":"高亮文本除了\"创建笔记\"外，还有一个评论图标——简短的想法会留在高亮处，而不是飞到单独的文件中。","Пример: подчеркнули спорный тезис и приписали «а вот тут он сам себе противоречит» — эта строка видна в панели «Выделения» под цитатой и попадает в заметку книги при экспорте.":"例如：你高亮了一个可疑的论点并写下\"他在这里自相矛盾\"——这会显示在\"高亮\"面板的引用下方，并在导出时一起保留。","Значок лупы вверху читалки (или команда «Поиск по книге») открывает поиск по всему тексту — со списком совпадений и фрагментом текста вокруг каждого.":"阅读器顶部的放大镜图标（或\"搜索图书\"命令）打开全文搜索，显示匹配列表及每个匹配项的上下文。","Клик по результату — переход прямо к этому месту, на любом устройстве и при любой ширине окна.":"点击结果可直接跳转到该位置，在任何设备和任何窗口宽度下都有效。","Найденное слово подсвечивается жёлтым прямо в тексте книги, поэтому искать его глазами в абзаце не нужно. Через несколько секунд подсветка гаснет сама, чтобы не мешать чтению; убрать сразу — «Снять подсветку» в панели поиска.":"匹配的词会在书中直接用黄色标出——关闭面板后标记仍会保留，无需在段落中寻找。几秒钟后高亮会自动消失以免干扰阅读；立即清除可使用搜索面板中的\"清除高亮\"。","Ищет по части слова: запрос «систем» найдёт и «система», и «системы», и «системный».":"匹配部分单词：搜索\"system\"会找到\"system\"、\"systems\"和\"systemic\"。","Плагин ищет оглавление в таком порядке: сначала настоящие закладки из PDF, потом заголовки в тексте, потом печатное содержание книги (та страница со списком глав и точками), и в последнюю очередь — жирные абзацы, если больше зацепиться не за что.":"插件按以下顺序查找目录来源：首先是真实的 PDF 书签，然后是文本中的标题，接着是书籍自带的印刷目录页（带点线的那页），最后如果实在没有其他依据，则使用粗体段落。","У каждого пункта — номер страницы книги и номер текущего разворота, который пересчитывается на лету: он меняется при изменении ширины окна или открытии боковых панелей, поэтому его нельзя один раз сохранить.":"每个条目显示书籍自身的页码和当前跨页编号，实时重新计算——它会随窗口宽度或侧边栏打开而变化，因此无法一次性存储并重用。","Если пунктов много (в технических книгах бывает 300–400), сверху появляется поле фильтра — начните печатать название главы.":"当条目很多时（技术书籍可能有 300–400 条），顶部会出现过滤字段——开始输入章节名称即可。","Картинки в книгах":"书中的图片","Иллюстрации из PDF показываются прямо в тексте. Страницы-сканы рисуются целиком, а на обычных страницах вырезается сама картинка, а не скриншот всей страницы.":"PDF 中的图片会直接显示在文本中。扫描页面会完整绘制，而普通页面则会裁剪出图片本身，而不是整个页面的截图。","Грузятся они по мере чтения и выгружаются, когда далеко — поэтому книга на 500 страниц с иллюстрациями не съедает память.":"它们会随着阅读加载，远离后会释放，因此一本 500 页的插图书不会占用大量内存。","Если картинки мешают и нужен только текст, их можно выключить: настройки → Чтение → «Показывать картинки из книги».":"如果图片妨碍阅读,只想看文字,可以关闭它们:设置 → 阅读 → \"显示书中的图片\"。","Команды и горячие клавиши":"命令和快捷键","В палитре команд (Ctrl+P) есть «Открыть книгу: …» на каждую вашу книгу — можно повесить горячую клавишу и открывать нужную книгу одним нажатием.":"命令面板(Ctrl+P)中为每本书都有\"打开书籍:…\"条目——分配快捷键后,只需一次按键即可打开特定书籍。","Ещё есть «Продолжить чтение» — открывает последнюю книгу с того места, где вы остановились, и «Открыть книгу…» — список с поиском.":"还有\"继续阅读\",可从上次停止的位置打开最后一本书,以及\"打开书籍…\",一个可搜索的列表。","Горячая клавиша назначается в настройках Obsidian → «Горячие клавиши», поиск по слову Reader.":"快捷键在 Obsidian 的设置 → 快捷键中分配;搜索 Reader。","Пожелания и ошибки — в телеграм-бота":"反馈和错误报告 — 通过 Telegram 机器人","Всё, что хочется поменять или починить, теперь собирается в одном месте — в телеграм-боте @book_in_obsidian_bot.":"所有您希望更改或修复的内容现在都集中在一个地方 — Telegram 机器人 @book_in_obsidian_bot。","Ни аккаунта на GitHub, ни формы не нужно: заметили ошибку, не хватает возможности, неудобно на телефоне — просто отправьте боту обычное сообщение.":"无需 GitHub 账户和表单:发现错误、缺少功能、手机上使用不便 — 只需向机器人发送普通消息即可。","Читаю всё подряд; из этих сообщений и складывается список того, что делать дальше.":"我会阅读每一条消息,这些消息构成了下一版本的计划。","Готово — приятного чтения!":"一切就绪 — 享受阅读吧!","Что настроить по желанию (не обязательно сразу): папку для книг и папку для заметок — в настройках плагина. Заметку книги — под значком ⓘ прямо во время чтения.":"可选设置(无需立即配置):书籍文件夹和笔记文件夹 — 在插件设置中。书籍笔记 — 在阅读时点击 ⓘ 图标。","Что можно вообще не трогать: прогресс и выделения работают сразу и сохраняются сами.":"完全无需操作的部分:进度和高亮会立即生效并自动保存。","Полная справка по каждой кнопке — значок ⓘ в читалке. Этот экран приветствия можно снова открыть в настройках плагина.":"每个按钮的完整帮助——阅读器中的 ⓘ 图标。您可以在插件设置中重新打开此欢迎屏幕。","Нажмите «Начать читать» и откройте свою первую книгу 📖":"点击\"开始阅读\"并打开您的第一本书 📖","Озвучка через Elton AI: кнопка 🔊 рядом с таймером читает выделенное или книгу с текущей страницы":"通过 Elton AI 朗读:计时器旁的 🔊 按钮可朗读选中内容或从当前页开始朗读全书","Настройки плагина стали короче: приветствие на первой вкладке, редкое — в «Дополнительно»":"插件设置变得更简洁:欢迎页在第一个标签页,不常用的在\"高级\"中","Настройки чтения разложены по вкладкам «Текст», «Страница», «Чтение», «Книга» — без прокрутки":"阅读设置分为多个标签页——\"文本\"\"页面\"\"阅读\"\"书籍\"——无需滚动","Вкладка «Функции»: каждую возможность можно выключить; кэш PDF, время до конца главы, заметки со ссылкой на книгу прямо в тексте, комментарии из заметки книги, слова в карточки, чтение в ежедневную заметку, пересказ без спойлеров, поля и отступы между абзацами":"\"功能\"标签页:每项功能都可以关闭;PDF 缓存、章节剩余时间、在文本中直接添加带书籍链接的笔记、来自书籍笔记的评论、单词制卡、记录阅读到每日笔记、无剧透摘要、页边距和段落间距","Опции по желанию в настройках (выключены): заметки Markdown в читалке, номер страницы вверху, стилус как маркер, быстрый старт больших PDF, жирные подзаголовки PDF":"设置中的可选项(默认关闭):阅读器中的 Markdown 笔记、顶部显示页码、触控笔作为标记工具、大型 PDF 快速启动、PDF 粗体子标题","Телефон: выделение больше не «убегает» до конца книги и не прыгает на последнюю страницу — оно держится в пределах страницы, а цитату через границу страницы продолжает кнопка «›»":"手机:选择不再延伸到书籍末尾或跳转到最后一页——它保持在当前页面内,而\"›\"按钮可将引用延续到下一页","Цитата из нескольких абзацев — одна цитата: в списке, при экспорте и в заметке абзацы сохраняются":"跨多个段落的引用是一条引用:在列表、导出和笔记中,段落格式保持不变","Android: PDF снова открываются на телефонах со старым движком WebView, строятся обложки PDF":"Android:在使用旧版 WebView 的手机上 PDF 可以再次打开,并生成 PDF 封面","Телефон: верхняя панель встаёт под часы на Samsung и других оболочках; ручной отступ сверху применяется сразу":"手机:顶部栏位于 Samsung 和其他系统界面的时钟下方;手动顶部边距立即生效","Телефон: книга из списка файлов открывается окном читалки, а после перезапуска Obsidian возвращается сама; поиск по книге и ссылки «к месту в книге» работают":"手机:从文件列表打开的书籍在阅读器窗口中打开,重启 Obsidian 后自动恢复;书内搜索和\"跳转到书中位置\"链接正常工作","Полноэкранное чтение на телефоне: панели прячутся, тап по центру страницы их показывает":"手机全屏阅读：工具栏自动隐藏，点击页面中央可重新显示","На телефоне в панели выделения снова есть цвета, а цветов теперь шесть; рядом кнопка комментария":"手机上的高亮工具栏重新显示颜色，现在有六种颜色；旁边还有评论按钮","Выделение с комментарием помечено в тексте; нажатие показывает комментарий и даёт его изменить":"带评论的高亮在文本中标记；点击可显示评论并进行编辑","Свой цвет — своя заметка: например, всё жёлтое собирается в «Размышления», зелёное — в «Применение»":"每种颜色可对应独立笔记：例如黄色归入\"思考\"，绿色归入\"待尝试\"","Новый цвет или комментарий у выделения обновляет цитату и в заметке книги":"高亮的颜色或评论更新后，图书笔记中的引用也会同步更新","«Остановился здесь» подсвечивает место в тексте; на компьютере панель и выделение не пропадают, пока открыто меню «⋯»":"\"停在这里\"会在文本中标记位置；在电脑上打开\"⋯\"菜单时，工具栏和选区保持显示","EPUB: картинки, обложки, сноски и ссылки внутри книги, оглавление из самой книги":"EPUB：支持图片、封面、脚注和书内链接，目录取自书籍本身","FB2 с «неидеальной» разметкой открываются, ссылки на вложенные разделы работают":"可打开标记不完善的 FB2 文件，嵌套章节链接正常工作","PDF: режим «страницы как в оригинале» для формул, схем и сложной вёрстки; колонтитулы и номера страниц больше не мешают тексту; нумерованные заголовки попадают в оглавление":"PDF：\"原始页面\"模式适用于公式、图表和复杂排版；页眉页脚和页码不再干扰阅读；编号标题会显示在目录中","Свои шрифты (по названию или файлом из хранилища), шрифт Obsidian, красная строка, фактура бумаги или своя картинка под текстом":"自定义字体（按名称或使用库中的文件）、Obsidian 字体、首行缩进、纸张纹理或自定义背景图片","Автопрокрутка, стрелки и j/k в режиме прокрутки":"自动滚动，滚动模式下支持方向键和 j/k 快捷键","Библиотека: закрепить книгу вверху, обложки строятся по мере прокрутки, подсказка выбрать папку с книгами, без мигания обложек на Mac":"书库：置顶图书，滚动时动态加载封面，提示选择图书文件夹，Mac 上封面不再闪烁","Переименованная или перенесённая книга сохраняет прогресс, выделения и ссылки":"重命名或移动的书籍会保留进度、高亮和链接","Резервные копии хранятся неделю и выключаются; заметка «Что нового» больше не создаётся сама":"备份保留一周且可关闭;\"新功能\"笔记不再自动创建","Безопасность: книга больше не может выполнить свой код через разметку":"安全性:书籍无法再通过其标记运行自己的代码","На iPhone и iPad снова открываются PDF — раньше вместо книги была ошибка про readableStream":"PDF 在 iPhone 和 iPad 上可再次打开,之前书籍会被 readableStream 错误替代","PDF, у которых шрифт не приносит таблицу букв, больше не показываются кашей: текст восстанавливается и его снова можно выделять и искать":"字体不包含字符表的 PDF 不再显示为乱码:文本已恢复,可再次选择和搜索","Если восстановить текст нельзя — страница показывается картинкой, как в самом Obsidian, а не набором значков":"当文本无法恢复时,页面会显示为图片(如 Obsidian 本身的显示方式),而非一串奇怪符号","На Android подсветка зон нажатия больше не залипает на экране после тапа":"在 Android 上,点击区域的着色不再在点击后残留在屏幕上","Ползунок прокрутки виден на светлых темах, а не только на тёмных":"滚动条在浅色主题下可见,而非仅在深色主题下可见","Переход по сноске в режиме «прокруткой» ведёт к сноске, а не в начало книги":"在滚动模式下,脚注链接现在会跳转到脚注,而非书籍开头","Обложки книг в библиотеке снова строятся: PDF рисовался в картинку через возможности браузера, которых в Obsidian ещё нет":"书籍封面可再次生成:将 PDF 绘制为图像使用了 Obsidian 尚不具备的浏览器功能","Это же чинит картинки и страницы-сканы внутри PDF — они рисуются тем же способом":"同样的修复涵盖 PDF 内的图片和扫描页面,它们以相同方式绘制","Плагин снова открывается там, где раньше писал «Не удалось загрузить»: на Obsidian постарше, на планшетах Huawei и на части Windows-сборок":"插件在之前显示\"加载失败\"的地方可再次加载:旧版 Obsidian、华为平板和部分 Windows 安装","Цитаты можно складывать в одну заметку книги: в окне названия появилась кнопка «В заметку книги», а в меню выделения — «Текстом в заметку книги»":"引用可以汇总到一本书的笔记中：标题对话框新增了\"添加到书籍笔记\"按钮，选择菜单中新增了\"以文本形式添加到书籍笔记\"","Подпись ссылки «↪ к месту в книге» теперь своя — задаётся в настройках":"\"↪ 到书中此处\"链接的文字现在可以自定义——在设置中配置","Клик по выделению в списке ведёт к месту в книге даже там, где страница ещё не отрисована":"点击列表中的高亮内容会跳转到书中对应位置，即使该页面尚未渲染","Панель выделения больше не убегает на пустое место в начале абзаца и на границе страниц":"选择栏不再跳到段落开头或跨页边界的空白处","Верхняя панель на Android больше не заезжает под часы; если оболочка телефона молчит о высоте шторки, отступ можно задать руками":"Android 上顶部栏不再滑到时钟下方；如果手机系统未提供状态栏高度，可以手动设置偏移量","Что нового теперь сохраняется заметкой в хранилище — не нужно запоминать окно":"更新内容现在保存为库中的笔记——无需记住窗口内容","Пожелания и ошибки теперь собираются в телеграм-боте @book_in_obsidian_bot — просто напишите ему сообщение":"反馈和错误报告现在通过 Telegram 机器人 @book_in_obsidian_bot 收集——直接发送消息即可","Разбор фрагмента стал диалогом: свой вопрос, свой системный промпт, название книги уходит фоном":"解释段落现在是对话形式：你自己的问题、你自己的系统提示词，书名作为背景上下文发送","Читалка подстраивается под устройство: у телефона, планшета и компьютера своя раскладка":"阅读器适配设备：手机、平板和桌面各有专属布局","Тема читалки и библиотеки меняется мгновенно, появилась подстройка под тему Obsidian":"阅读器和书库主题即时切换，可以跟随你的 Obsidian 主题","Движок PDF обновлён — открытие книг стало надёжнее":"PDF 引擎已更新——打开书籍更加可靠","Абзацы в PDF сохраняются как в оригинале — текст больше не склеивается в сплошную стену":"PDF 段落保持原样——文本不再粘连成一整块","Библиотека: кнопка «Добавить книгу» и перетаскивание файлов (PDF, EPUB, FB2) прямо в окно":"图书馆：一个\"添加图书\"按钮，可将文件（PDF、EPUB、FB2）直接拖放到窗口中","PDF-движок встроен в плагин — книги открываются офлайн, ничего не подгружается из интернета":"PDF 引擎现已内置——图书离线打开，无需从互联网获取任何内容","В списке выделений комментарий больше не ломает цитату — он аккуратно встаёт под ней":"在高亮列表中，评论不再打断引文——它整齐地位于引文下方","Поиск по всей книге — значок лупы вверху читалки, со списком совпадений и переходом к месту":"搜索整本书——顶部的放大镜图标，带有匹配列表和跳转功能","Найденное слово подсвечивается прямо в тексте, чтобы не искать его глазами в абзаце":"匹配的词直接在文本中高亮显示，无需在段落中寻找","Комментарий к выделению — короткая мысль остаётся при цитате, а не улетает в отдельный файл":"为高亮添加评论——简短的想法与引文保持在一起，而不是飞到单独的文件中","Оглавление наконец работает — брало данные, но не показывало их; починил, добавил номер страницы, живой номер разворота и фильтр для длинных списков":"目录终于可用了——之前有数据但从未显示；已修复，还添加了页码、实时跨页编号和长列表过滤器","Экспорт цитат группирует их по главам и подписывает номер страницы":"引文导出现在按章节分组并标注页码","Картинки из книг теперь показываются сразу — раньше их приходилось искать в другой читалке":"图片现在可以直接显示——以前必须打开其他阅读器才能找到它们","Заметку из выделения можно сразу положить в нужную папку и проставить теги":"从高亮创建的笔记可以直接放入所需文件夹，并添加标签","Выделения переносятся выборочно: галочки, «выделить все», «только новые» — уже перенесённое не задваивается":"高亮选择性导出：复选框、\"全选\"、\"仅新增\"——已复制的内容不会重复","Режим для e-ink читалок: без анимаций и теней, чистый чёрный на белом, крупнее кнопки":"电子墨水屏阅读模式：无动画或阴影，纯黑白显示，按钮更大","Инструкция выросла до 21 экрана — теперь разбирает каждую настройку с примерами":"指南已扩充——现在逐项讲解每个设置并附带示例","Книгу можно открыть командой — своя команда и горячая клавиша на каждую книгу":"通过命令打开书籍——每本书都有自己的命令和快捷键","Статистика чтения: сколько всего прочитано, серия дней и график за две недели":"阅读统计：总计阅读量、连续天数和两周图表","Листание строго вправо, без съезжания в угол, и текст стал чётким":"翻页严格横向移动不再偏移到角落，文字更清晰","Перевод выделенного фрагмента — включается в настройках":"翻译选中段落——在设置中启用","Библиотека: категории по жанрам и папкам, фильтр «читаю / прочитано»":"书库：按类型和文件夹分类，以及\"在读/已读\"筛选","При первом открытии книги можно СОЗДАТЬ для неё заметку, а не только выбрать":"首次打开书籍时可以创建笔记，而不仅是选择现有笔记","Настройки разложены по вкладкам, редкое убрано в «Доп. настройки»":"设置分布在多个标签页中，不常用的收入\"附加设置\"","Текст сам перевёрстывается при открытии панелей и не теряет место":"打开面板时文本自动重排且不丢失位置","Исправлено: ввод пути в настройках создавал папку на каждый символ":"已修复：在设置中输入路径时每输入一个字符就创建一个文件夹","Плагин стал легче почти на 4 МБ":"插件体积减小近 4 MB","Book Reader {0} — что нового":"Book Reader {0} - 更新内容","Книжная читалка обновилась до версии {0}. Что изменилось:":"Book Reader 已更新至 {0}。更新内容：","Что нового в Book Reader":"Book Reader 新功能","Версия {0}":"版本 {0}","Все изменения":"所有更改","Продолжить":"继续","Дальше":"下一步","Список сохранён заметкой «{0}» — открыть":"已保存为笔记\"{0}\" - 打开","Инструкция: разбор всех настроек по шагам":"指南：逐步了解每项设置","Заметка для книги":"此书的笔记","Цитаты и мысли из книги будут ссылаться на эту заметку.":"来自此书的引用和想法将链接到此笔记。","В хранилище пока нет заметок — создайте новую ниже":"仓库中尚无笔记 — 在下方创建一个","Экран {0}":"屏幕 {0}","Это приветствие можно открыть снова в любой момент: Настройки → Book Reader → «О плагине» или команда «Показать приветствие».":"您可以随时重新打开此欢迎页面：设置 → Book Reader → \"关于\"，或使用\"显示欢迎页面\"命令。","Автопрокрутка":"自动滚动","Напомнить, что было":"回顾之前内容","Готовим книгу… {0}%":"正在准备书籍… {0}%","Не удалось открыть книгу.":"无法打开书籍。","Таймер: сколько осталось до цели — старт/пауза":"计时器：距离目标剩余时间 — 开始/暂停","Сохранено ✓ — {0}%":"已保存 ✓ — {0}%","Разворот {0} из {1}":"第 {0}/{1} 页","Вернулись к {0}%":"已返回至 {0}%","Пока нет выделений.\nВыделите текст и выберите цвет.":"暂无高亮标注。\n选择文本并选择颜色。","Экспортировать в заметки ({0})":"导出到笔记 ({0})","Папка с книгами…":"书籍文件夹…","Меньше обложки":"缩小封面","Больше обложки":"放大封面","Показаны все PDF, EPUB и FB2 из хранилища ({0}). Выберите папку с книгами — библиотека станет быстрее, а лишние файлы пропадут.":"显示库中所有 PDF、EPUB 和 FB2 文件（{0}）。选择图书文件夹——库会更快，多余文件会消失。","Выбрать папку":"选择文件夹","Оставить все":"保留全部","Папки пропущены — перетащите сами файлы книг ({0})":"已跳过文件夹——请拖放图书文件本身（{0}）","Не подошли ({0}): {1}. Поддерживаются PDF, EPUB и FB2.":"不支持（{0}）：{1}。支持 PDF、EPUB 和 FB2。","Закреплена":"已置顶","Продолжить чтение":"继续阅读","Применится при следующем открытии книги.":"将在下次打开图书时应用。","Страницами, как книгу, или одной лентой, как сайт.":"分页显示如书籍，或单列滚动如网站。","«По клику»: левая часть страницы — назад, правая — вперёд.":"\"点击翻页\"：页面左侧——后退，右侧——前进。","Отсчёт до дневной цели, запускается кнопкой ▶ в книге.":"倒计时至每日目标,点击书中的 ▶ 按钮启动。","Шрифт, размер и тема меняются прямо в книге: кнопка ⚙ вверху.":"字体、大小和主题可直接在书中更改:点击顶部的 ⚙ 按钮。","Сколько знаков в строке на широком экране.":"宽屏幕上每行显示的字符数。","Страница плавно уезжает в сторону.":"页面平滑滑向一侧。","Панели притухают, пока мышь не двигается.":"鼠标不动时面板会变暗。","Главы с новой страницы":"Chapters start on a new page","Каждая глава EPUB начинается с чистой страницы.":"每个 EPUB 章节从新页面开始。","Картинки на страницах PDF с текстом":"PDF 文本页面上的图片","Иллюстрации и схемы над текстом. Применится при следующем открытии.":"插图和图表显示在文本上方。下次打开时生效。","Открывать книгу снова после перезапуска":"Reopen the book after a restart","Книга, открытая при закрытии приложения, вернётся на то же место.":"关闭应用时打开的书籍将在重启后返回相同位置。","Если панель заезжает под часы — 24–48. Ноль — как скажет система.":"如果面板遮挡时钟,设为 24–48。设为零则跟随系统。","Шрифт книги":"书籍字体","Отступ первой строки":"首行缩进","Красная строка, как в бумажной книге.":"首行缩进，如同纸质书籍。","Без отступа":"无缩进","Подложка страницы":"页面背景","Цвет темы":"主题颜色","Фактура бумаги":"纸张纹理","Своя картинка":"自定义图片","Картинка подложки":"背景图片","Как класть картинку":"图片铺设方式","Растянуть на страницу":"拉伸至页面","Плиткой":"平铺","Свой шрифт: название":"自定义字体：名称","Шрифт, установленный на устройстве, например PT Serif.":"设备上已安装的字体，例如 PT Serif。","Свой шрифт: файл в хранилище":"自定义字体：仓库中的文件",".ttf, .otf, .woff из хранилища — работает и на телефоне.":"仓库中的 .ttf、.otf、.woff 文件——在手机上也能使用。","Куда прижать текст на неполной странице.":"在未满页面上文本的对齐方式。","Без анимаций и теней, чёрный на белом.":"无动画和阴影，黑白显示。","Шрифт, тема и размер отдельно для компьютера, планшета и телефона. Это устройство: {0}.":"电脑、平板和手机分别设置字体、主题和大小。当前设备：{0}。","Сюда кладутся заметки из выделений. Пусто — корень хранилища.":"高亮摘录的笔记存放位置。留空则为仓库根目录。","Шаблон для заметки из выделения. Пусто — без шаблона.":"摘录笔记的模板。留空则不使用模板。","Создаётся сама при первом открытии книги.":"首次打开书籍时自动创建。","Каждое выделение дописывается в заметку книги.":"每条高亮摘录都会追加到书籍笔记中。","Где лежат заметки книг. Пусто — любая заметка хранилища.":"书籍笔记的存放位置。留空则为仓库中的任意笔记。","Заметку и шаблон для одной книги можно задать в самой книге: ⚙ → «Книга».":"可以在书籍本身中设置单本书的笔记和模板：⚙ → \"书籍\"。","В папку книги, а не в общую.":"保存到书籍文件夹，而非公共文件夹。","Перед созданием можно поправить короткое название.":"创建前可以修改短标题。","Название — первое предложение фрагмента.":"标题为摘录的第一句话。","Для выделения, созданного комментарием.":"用于通过评论创建的高亮。","Кнопка комментария у выделения":"高亮栏上的评论按钮","Значок комментария в панели над выделением.":"高亮上方面板中的评论图标。","Поля: {text}, {book}, {page}, {link}, {comment}. Пусто — по умолчанию.":"字段：{text}、{book}、{page}、{link}、{comment}。留空则使用默认值。","Открывает книгу на абзаце цитаты.":"在引用段落处打开书籍。","При экспорте цитаты группируются по главам.":"导出时引用按章节分组。","Цитата в цветном <mark>.":"彩色 <mark> 中的引用。","Свойства reading-progress и reading-updated — для Bases.":"reading-progress 和 reading-updated 属性用于 Bases。","Список изменений после обновления — отдельной заметкой.":"更新后的变更列表 — 作为单独笔记。","Всё, что читалка умеет сверх чтения. Выключите ненужное — она станет легче. ⚡ — заметно влияет на скорость.":"阅读器除阅读外的所有功能。关闭不需要的功能可以让它更轻快。⚡ — 对速度有明显影响。","Время до конца главы":"距离章节结束的时间","«≈ 6 мин до конца главы» рядом с процентом прочитанного.":"在阅读进度百分比旁显示\"≈ 距章节结束还有 6 分钟\"。","Скорость чтения, слов в минуту":"阅读速度,每分钟字数","Номер страницы вверху":"页码显示在顶部","Счётчик страниц — в верхней панели, нижняя панель убирается. Применится при следующем открытии книги.":"页码计数器显示在顶部栏,底部栏将被隐藏。将在下次打开书籍时生效。","Стилус как маркер":"触控笔作为标记工具","Провёл стилусом (Apple Pencil и др.) по тексту — он выделен цветом по умолчанию. Палец работает как обычно.":"用触控笔(Apple Pencil 等)划过文本 — 文本将以默认颜色高亮显示。手指操作保持正常。","Читать заметки в Book Reader":"在 Book Reader 中阅读笔记","Пункт «Читать в Book Reader» в меню заметки и команда: заметка открывается как книга, с закладкой и выделениями.":"笔记菜单中的\"在 Book Reader 中阅读\"选项和命令:笔记将作为书籍打开,包含书签和高亮。","Заметки и связи":"笔记与链接","Заметки со ссылкой на место в книге ⚡":"带书籍位置链接的笔记 ⚡","Значок у абзаца, на который ссылается ваша заметка: наведите — превью, нажмите — откроется. Один раз в фоне читает заметки хранилища.":"段落旁的图标表示有笔记引用此处：悬停可预览，点击可打开。首次会在后台读取库中的笔记。","Комментарии из заметки книги — в книгу":"书籍笔记中的评论同步到书中","Поправили комментарий под цитатой в заметке книги — он обновится и в читалке.":"在书籍笔记中修改引文下的评论后，阅读器中也会同步更新。","Удалять цитату из заметки книги вместе с выделением":"从书籍笔记中删除引文时一并删除高亮","Удалили выделение в книге — его цитата уйдёт и из заметки книги.":"在书中删除高亮后，其引文也会从书籍笔记中移除。","Слова в карточки":"单词制卡","Пункт «В словарь» в меню выделения: слово с переводом становится карточкой «слово::перевод» для плагинов интервального повторения.":"高亮菜单中的\"添加到词汇表\"：将单词及译文制作成\"单词::译文\"卡片，用于间隔重复插件。","Заметка-словарь":"词汇表笔记","Пусто — «Словарь» в корне хранилища. Перевод подставляется, если включён перевод.":"留空则为库根目录下的\"词汇表\"。启用翻译时会自动填入译文。","Чтение — в ежедневную заметку":"阅读记录到每日笔记","Что и сколько читали сегодня — одним блоком в сегодняшней ежедневной заметке, если она есть (Ежедневные заметки или Periodic Notes).":"今日阅读内容和时长会作为一个区块添加到今日的每日笔记中（如果存在每日笔记或 Periodic Notes）。","Кэш PDF":"PDF 缓存","Разобранный PDF запоминается на этом устройстве: повторно открывается за секунды.":"已解析的 PDF 会记住在此设备上：重新打开只需几秒钟。","Большие PDF — начинать читать сразу":"大型 PDF — 立即开始阅读","PDF больше 300 страниц открывается, как только готова часть до вашего места; остальное догружается само.":"超过 300 页的 PDF 会在您所在位置的部分准备好后立即打开；其余部分会自动加载。","PDF: жирные подзаголовки отдельно ⚡":"PDF：粗体小标题单独显示 ⚡","Жирный заголовок внутри абзаца становится отдельным подзаголовком. PDF открывается дольше; в уже читанных PDF место и выделения могут немного сдвинуться.":"段落内的粗体标题会成为单独的小标题。PDF 打开时间会更长；已阅读 PDF 中的位置和高亮可能会略有偏移。","ИИ, голос и перевод":"AI、语音和翻译","Пересказ прочитанного":"已读内容摘要","«Напомнить, что было» в меню книги: ИИ пересказывает последние страницы до текущей — без спойлеров.":"书籍菜单中的\"提醒我之前的内容\"：AI 会总结当前位置之前的最后几页 — 无剧透。","Ключи — в защищённом хранилище устройства":"密钥存储在设备的安全存储中","Ключи ИИ и озвучки не попадут в файлы настроек. Хранилище устройства не синхронизируется: ключ нужно ввести на каждом устройстве.":"AI 和语音密钥不会出现在设置文件中。设备存储不会同步：需要在每台设备上输入密钥。","Кнопка ✨ у выделения: разбор и вопросы о фрагменте.":"高亮处的 ✨ 按钮：分析和提问选中的片段。","Хранится в хранилище и синхронизируется вместе с ним.":"存储在仓库中并随之同步。","Перевод через Google Translate, нужен интернет.":"通过 Google Translate 翻译，需要联网。","Озвучка текста (Elton AI)":"文本朗读 (Elton AI)","Кнопка 🔊 рядом с таймером: читает выделенное или книгу с текущей страницы.":"计时器旁的 🔊 按钮：朗读选中内容或从当前页开始朗读全书。","Голос":"语音","Скорость":"速度","Ключ Elton AI":"Elton AI 密钥","Для озвучки. Хранится в хранилище и синхронизируется вместе с ним.":"用于朗读。存储在仓库中并随之同步。","Локальная модель: текст никуда не уходит.":"本地模型：文本不会外传。","Без этих функций читалка работает полностью офлайн.":"不使用这些功能时，阅读器完全离线运行。","Что делать с фрагментом. Пусто — встроенный разбор.":"如何处理片段。留空则使用内置解析。","Пусто — всё хранилище.":"空 — 整个存储库。","Прогресс и выделения. Пусто — рядом с книгами.":"进度和标注。空 — 书籍旁边。","Прогресс и выделения едут вместе с хранилищем.":"进度和标注随存储库一起移动。","Ежедневная резервная копия":"Daily backup","Копия прогресса и выделений за последние 7 дней.":"最近 7 天的进度和标注副本。","Файлы данных чтения:":"阅读数据文件：","Разобранные PDF на этом устройстве.":"此设备上已解析的 PDF。","Напишите в телеграм-бот @book_in_obsidian_bot.":"请在 Telegram 机器人 @book_in_obsidian_bot 中留言。","Как всё устроено и что делает каждая настройка.":"工作原理及各项设置的作用。","Чтение вслух":"朗读","Живой голос Elton AI, звучащее слово подсвечено.":"Elton AI 真人语音，朗读词语高亮显示。","Связь с заметками":"关联笔记","Заметки со ссылкой на абзац видны прямо в тексте.":"链接到段落的笔记直接显示在文本中。","Слова и дневник":"生词与日记","Карточки для повторения и чтение в ежедневной заметке.":"复习卡片和阅读记录在每日笔记中。","Сколько осталось":"剩余时间","Минуты до конца главы и книги, на виду.":"章节和全书剩余分钟数，一目了然。","Быстрые PDF":"快速 PDF","Нет заметок в «{0}»":"\"{0}\"中没有笔记","Заметка книги: {0}":"书籍笔记：{0}","Шаблон книги: {0}":"书籍模板：{0}","\n\n**Перевод:**\n{0}":"**翻译：**\n{0}","{0} — стр. {1}":"{0} — 第 {1} 页","Дописать цитату в «{0}» вместо отдельной заметки":"将引用追加到\"{0}\"而不是创建单独的笔记","Фрагмент уходит на {0} только по вашему сообщению. Остальное работает офлайн.":"片段仅在您发送消息时发送到 {0}。其余功能离线工作。","Кэш PDF очищен: {0}":"PDF 缓存已清除：{0}","Книг: {0}. Привязки заметок, категории, шаблоны. Сами заметки не удаляются.":"书籍数：{0}。笔记关联、分类、模板。笔记本身不会被删除。","ИИ о книге":"关于本书的 AI","Спросить о книге":"询问这本书","Разобрать выделенное":"解析所选内容","Показать панели":"显示工具栏","Без панелей":"隐藏工具栏","Без панелей / показать панели":"隐藏 / 显示工具栏","Без панелей на компьютере":"电脑上隐藏工具栏","Верхняя и нижняя панели убраны, книга на всё окно; подведите мышь к краю — панель появится. Ещё: ⋮ книги или команда.":"隐藏顶部和底部工具栏，书籍占满整个窗口；鼠标移到边缘时工具栏会出现。也可在书籍的 ⋮ 菜单或命令中切换。","У Elton AI сейчас закончились кредиты на озвучку — попробуйте позже.":"Elton AI 的朗读额度暂时用完了，请稍后再试。","Не удалось связаться с сервисом. Проверьте интернет и попробуйте ещё раз.":"无法连接服务，请检查网络后重试。","Повторить":"重试","Напомни, что было":"提醒我之前的内容"};
+const __erZH = {"Пункт «В словарь» в меню выделения: слово с переводом (или с предложением из книги) становится карточкой для повторения.":"在选区菜单中加入“加入词汇”：单词连同译文（或书中的原句）成为复习卡片。","Куда класть карточки":"卡片保存位置","Авто — в FSRS, если он есть в хранилище, иначе в заметку-словарь для Spaced Repetition.":"自动：仓库中有 FSRS 时存入 FSRS，否则存入供 Spaced Repetition 使用的词汇笔记。","Заметка-словарь (Spaced Repetition)":"词汇笔记（Spaced Repetition）","FSRS":"FSRS","Пусто — «Словарь» в корне хранилища.":"留空则为仓库根目录中的“词汇”。","файл FSRS не найден":"未找到 FSRS 文件","блок данных FSRS повреждён — откройте FSRS, он его починит":"FSRS 数据块已损坏，请打开 FSRS 进行修复","Уже в FSRS: {0}":"已在 FSRS 中：{0}","В FSRS: {0}":"已加入 FSRS：{0}","Уже в словаре: {0}":"已在词汇中：{0}","Жёлтый":"黄色","Зелёный":"绿色","Голубой":"蓝色","Розовый":"粉色","Цель чтения на сегодня достигнута 🎉":"今日阅读目标已达成 🎉","Таймер выключен — включите его в настройках чтения":"计时器已关闭，请在阅读设置中启用","Таймер сброшен":"计时器已重置","Перейти к странице":"跳转到页面","Заметка книги для ссылок":"用于链接的书籍笔记","Куда вести ссылку «— из [[…]]» в заметках из выделений. Пусто — имя файла книги.":"设置从高亮笔记返回书籍的链接名称。留空则使用书籍文件名。","Сначала откройте книгу…":"请先打开一本书…","+ Создать новую":"+ 新建笔记","Заметка книги создана: {0}":"书籍笔记已创建：{0}","Выбрать из списка…":"从列表中选择…","В хранилище нет заметок":"仓库中没有笔记","Категория":"分类","Жанр или тема — по ней книги группируются в библиотеке. Несколько — через запятую. Пусто — без категории.":"设置书籍的类型或主题，书库会据此分类。多个类别请用逗号分隔；留空则不分类。","Например: Психология, Бизнес":"例如：心理学、商业","Шаблон для этой книги":"此书籍的模板","Свой шаблон только для этой книги (например, под жанр). Пусто — используется общий шаблон из настроек плагина.":"为这本书单独指定模板（例如按类型设置）。留空则使用插件设置中的通用模板。","Templates/Шаблон.md":"Templates/模板.md","Забыть настройки этой книги":"清除此书籍的设置","Настройки книги сброшены — окно появится при следующем открытии":"书籍设置已清除，下次打开时会重新显示设置窗口","Листание":"翻页","Кнопками":"按钮","По клику":"点击翻页","«По клику»: клик по левой части страницы — назад, по правой — вперёд. Центр свободен для выделения текста.":"点击页面左侧向前翻页、右侧向后翻页；页面中央可用于选择文字。","Выравнивание текста":"文本对齐","Слева":"左对齐","По ширине":"两端对齐","По центру":"居中","Справа":"右对齐","Положение на странице":"页面中的文字位置","Сверху":"顶部","Снизу":"底部","Цель чтения":"阅读目标","Вкл":"开","Выкл":"关","{0} мин/день":"每天 {0} 分钟","Сегодня прочитано: {0} мин. Всего за всё время: {1}. Кнопка ▶ вверху запускает обратный отсчёт до цели (пауза — ⏸).":"今日已阅读 {0} 分钟，累计阅读 {1}。点击顶部 ▶ 开始每日目标倒计时，点击 ⏸ 暂停。","Тап по картинке — увеличить · фон или ✕ — закрыть":"点击图片放大；点击背景或 ✕ 关闭","Book Reader — Библиотека":"Book Reader — 书库","Открыть библиотеку":"打开书库","Поиск по книге":"搜索本书","Сохранить позицию чтения":"添加书签","Экспортировать выделения в заметки":"将高亮导出到笔记","Показать приветствие (онбординг)":"显示欢迎引导","Продолжить чтение (последняя книга)":"继续阅读（上次打开的书）","Открыть книгу…":"打开书籍…","Книга не найдена: {0}":"找不到书籍：{0}","Открыть книгу: {0}":"打开书籍：{0}","Не удалось создать заметку":"创建笔记失败","Перевод":"翻译","Оригинал":"原文","Переводим…":"正在翻译…","Пустой ответ переводчика":"翻译服务未返回内容","Копировать перевод":"复制译文","Скопировано ✓":"已复制 ✓","Не удалось скопировать":"复制失败","В заметку":"添加到笔记","Заметка создана: {0}":"笔记已创建：{0}","Не удалось сохранить комментарий":"保存批注失败","Комментарий к выделению":"选区批注","Копировать текст":"复制文本","Создать заметку":"创建笔记","Ещё":"更多","Текстом в заметку книги":"添加到书籍笔记","Выделить: {0}":"高亮：{0}","Скопировать как цитату":"复制为引文","Остановился здесь":"在此处添加书签","Перевести":"翻译","Экспортировать в заметку книги":"导出到书籍笔记","Что найти в книге…":"在书中查找…","Снять подсветку":"取消标记","Введите хотя бы два символа":"请至少输入两个字符","Ничего не найдено":"没有找到匹配项","Найдено: {0}. Слово подсвечено в тексте.":"找到 {0} 处，已在正文中标出。","разв. {0}":"第 {0} 跨页","Содержание":"目录","В этой книге не нашлось ни оглавления, ни заголовков.":"这本书没有可用的目录或章节标题。","Фильтр по названию…":"按标题筛选…","стр. {0}":"第 {0} 页","Эта страница слишком тяжёлая, чтобы нарисовать её":"页面内容过于复杂，无法渲染","Заметка с этой страницы":"此页的笔记","Изменить комментарий":"编辑批注","Какую книгу открыть?":"要打开哪本书？","Заметка":"笔记","Настройки чтения":"阅读设置","Страница":"单页","Чтение":"阅读","Книга":"书籍","Так будет выглядеть текст книги":"书籍正文预览","Тема":"主题","Как в Obsidian":"跟随 Obsidian","Светлая":"浅色","Тёмная":"深色","Размер шрифта":"字体大小","Шрифт":"字体","Межстрочный":"行距","Страниц рядом":"并排页面","Одна":"单页","Две":"双页","Как листать":"翻页方式","Страницы":"分页","Прокрутка":"滚动","Ширина строки":"行宽","Авто":"自动","Вернуться к месту":"返回阅读位置","Справка":"说明","Ваша мысль об этом фрагменте…":"写下你对这段文字的想法…","Комментарий хранится вместе с выделением и попадает в заметку при переносе. Очистите поле, чтобы удалить его.":"批注会与高亮一起保存，导出时也会写入笔记。清空输入框即可删除批注。","Сохранить":"保存","Отмена":"取消","Новая заметка из выделения":"根据选区新建笔记","Название":"名称","Папка":"文件夹","Корень хранилища":"仓库根目录","Теги":"标签","Например: идеи, психология":"例如：灵感、心理学","Папка и теги запомнятся для следующей заметки. Сам фрагмент попадёт в текст целиком — название на это не влияет.":"文件夹和标签会记住并用于下一条笔记。选中的整段文字都会写入笔记，标题不会影响正文。","В заметку книги":"添加到书籍笔记","Пустое выделение":"选区为空","↪ к месту в книге":"↪ 返回书中位置","Нет выделений для экспорта":"没有可导出的高亮","Нет":"否","Да":"是","Перейти":"跳转","Цитаты добавлены":"引文已添加","Открыть заметку «{0}» в отдельной вкладке?":"要在新标签页中打开笔记“{0}”吗？","Да, открыть":"是，打开","Не удалось добавить цитаты в заметку книги":"无法将引文添加到书籍笔记","Выделить все":"全选","Снять все":"取消全选","Только новые":"仅新内容","уже в заметке":"已在笔记中","Отмечено: {0} из {1}":"已选 {0}/{1}","Отдельными заметками":"分别创建笔记","Как пользоваться Book Reader":"Book Reader 使用指南","Что делает каждая кнопка и зачем":"各个按钮的作用","Верхняя панель":"顶部工具栏","Сохранить позицию":"添加书签","Обновить":"刷新","Поиск":"搜索","Выделения":"高亮","Настройки":"设置","Это окно.":"此窗口。","Чтение и навигация":"阅读与导航","Листать страницы":"翻页","Выделения и заметки":"高亮与笔记","Выделить текст":"选中文本","Создать заметку из выделения":"根据选区创建笔记","Про автосохранение":"关于自动保存","Добро пожаловать в Book Reader!":"欢迎使用 Book Reader！","Режим для e-ink читалок":"电子墨水屏模式","Сохраняется по кнопке или Ctrl+Enter. Если очистить поле — комментарий удаляется, сама цитата остаётся.":"点击按钮或按 Ctrl+Enter 保存。清空输入框会删除批注，但保留引文。","Оглавление: откуда оно берётся":"目录来源","Что нового":"更新内容","Book Reader обновлён до {0}":"Book Reader 已更新至 {0}","Понятно":"知道了","Поиск заметки…":"搜索笔记…","Создать заметку…":"创建笔记…","Читать без заметки":"不创建笔记，直接阅读","← Назад":"← 返回","Название заметки":"笔记名称","Жанр или тема — по ней книги группируются в библиотеке. Несколько — через запятую. Можно оставить пустым.":"设置书籍的类型或主题，书库会据此分类。多个类别请用逗号分隔；也可以留空。","Создать и начать читать":"创建并开始阅读","‹ Назад":"‹ 上一步","Начать читать":"开始阅读","Далее ›":"下一步 ›","Пропустить":"跳过","Загружаем книгу…":"正在加载书籍…","Ошибка при открытии файла":"打开文件时出错","Сбросить таймер":"重置计时器","Обновить (перерисовать вид)":"刷新（重新绘制界面）","Оглавление":"目录","Создать новую заметку":"创建新笔记","Нечего сохранять":"没有可保存的内容","Книга не открыта":"未打开书籍","Сепия":"复古色","Доп. настройки":"更多设置","1 страница":"单页","2 страницы":"双页","Действия":"操作","Точек пока нет":"暂时没有书签","Нечего обновлять":"没有可刷新的内容","Обновлено":"已刷新","Выделение не найдено":"找不到选区","Экспортировать все выделения":"导出全部高亮","Все":"全部","Читаю":"在读","Не начатые":"未开始","Прочитано":"已读完","Без папки":"未分类","Библиотека":"书库","Добавить книгу":"添加书籍","Поиск книги…":"搜索书籍…","Нет книг":"暂无书籍","Все папки vault":"仓库中的所有文件夹","книг":"本书","книги":"本书","книга":"本书","Отпустите файлы, чтобы добавить их в библиотеку":"松开文件即可将其添加到书库","Файлы не выбраны":"未选择文件","Добавлено книг: {0}":"已添加书籍：{0}","пропущено: {0}":"已跳过：{0}","Не удалось добавить: {0}":"添加失败：{0}","Не читалась":"尚未阅读","Готово":"完成","Настроить":"设置","Вид":"显示","Заметки":"笔记","Данные":"数据","О плагине":"关于插件","Откройте книгу и включите таймер ▶ — здесь появится история чтения.":"打开书籍并启动 ▶ 计时器，阅读记录将显示在这里。","за всё время с книгами":"累计阅读","{0} дн. подряд":"连续 {0} 天","сегодня":"今天","дней с книгой":"阅读天数","в среднем за день":"日均阅读","лучший день":"最长阅读","14 дней назад":"14 天前","Как читать":"阅读方式","Страницами":"分页","Прокруткой":"滚动","Листание страниц":"翻页方式","По клику мышкой":"点击页面","Таймер цели чтения":"阅读目标计时器","Цель на день, минут":"每日阅读目标（分钟）","Во всю ширину":"占满整行","Анимация листания":"翻页动画","Погружение (Immersive)":"沉浸模式","Отступ сверху на телефоне":"手机顶部偏移","Положение текста на странице":"页面文字位置","Свой вид на каждом устройстве":"为每台设备单独设置外观","Папка для новых заметок":"新建笔记文件夹","Шаблон заметки":"笔记模板","Своя заметка на каждую книгу":"为每本书创建专属笔记","Это первая версия функции — проверьте результат на паре книг. Заметка создаётся один раз при первом открытии книги.":"此功能为首个版本，建议先在几本书上确认效果。每本书只会在首次打开时创建笔记。","Цитаты сразу в заметку книги":"将引文直接添加到书籍笔记","Папка заметок-книг (для ссылок)":"书籍笔记文件夹","3. Resources/База книг":"3. Resources/书籍库","Класть заметки рядом с книгой":"将笔记保存到书籍旁","Куда открывать новую заметку":"新笔记打开方式","Рядом с книгой":"书籍旁边","В новой вкладке":"新标签页","Не открывать":"不打开","Спрашивать название заметки":"询问笔记标题","Короткие названия без вопросов":"自动生成简短标题","Цвет выделения по умолчанию":"默认高亮颜色","Формат скопированной цитаты":"复制引文格式","Ссылка на место в книге под цитатой":"在引文下添加书中位置链接","Подпись этой ссылки":"链接文字","Заголовок главы над цитатами":"在引文上方显示章节标题","Сохранять цвет выделений при экспорте":"导出时保留高亮颜色","Прогресс в свойствах заметки книги":"将阅读进度写入书籍笔记属性","Сохранять «Что нового» заметкой":"将“更新内容”保存为笔记","Разбор фрагмента через ИИ":"使用 AI 分析选区","Сервис":"服务","Ключ":"密钥","Кнопка перевода в выделении":"选区翻译按钮","Это первая версия функции. Перевод идёт через бесплатный Google Translate: нужен интернет, есть лимиты на частые запросы, а выделенный фрагмент уходит на серверы Google. Для больших объёмов пока не рассчитано.":"此功能为首个版本，使用免费的 Google 翻译服务，需要联网且频繁请求会受限。选中的文本会发送到 Google 服务器，目前不适用于大量翻译。","Переводить на язык":"翻译目标语言","Русский":"俄语","Модель":"模型","Пусто — модель по умолчанию для этого сервиса: {0}":"留空则使用此服务的默认模型：{0}","Свой системный промпт":"自定义系统提示词","Например: объясни простыми словами и дай два примера из жизни.":"例如：用简单的语言解释，并举两个生活中的例子。","Отвечать на языке":"回复语言","Папка с книгами":"书籍文件夹","Папка данных чтения":"阅读数据文件夹","Рядом с книгами":"书籍旁边","Способ синхронизации":"同步方式","Авто (рекомендуется)":"自动（推荐）","iCloud / Google Drive / папка":"iCloud / Google Drive / 文件夹","Без синхронизации":"不同步","Очистить":"清除","Кэш обложек":"封面缓存","Сохранено: {0}":"已保存：{0}","Кэш очищен":"缓存已清除","Прогресс":"阅读进度","Книг: {0}":"{0} 本书","Прогресс очищен":"阅读进度已清除","Всего: {0}":"共 {0} 项","Очистить все":"全部清除","Выделения очищены":"高亮已清除","Память о книгах":"书籍关联记录","Забыть все книги":"清除所有书籍记录","Точно забыть?":"确定清除？","Готово — читалка снова спросит про заметку при открытии книги":"完成。下次打开书籍时，阅读器会再次询问是否创建笔记。","Пожелания и ошибки":"反馈与问题","Написать в бота":"联系机器人","Инструкция по плагину":"插件使用指南","Открыть инструкцию":"打开指南","Показать":"显示","Фиолетовый":"紫色","Оранжевый":"橙色","меньше минуты":"少于一分钟","{0} мин":"{0} 分钟","{0} ч {1} мин":"{0} 小时 {1} 分钟","{0} ч":"{0} 小时","{0} д {1} ч":"{0} 天 {1} 小时","{0} д":"{0} 天","✓ Цель достигнута — {0} мин сегодня":"✓ 已达成目标 — 今日 {0} 分钟","⏱ {0} из {1} мин · {2}%":"⏱ {0}/{1} 分钟 · {2}%","Ключ Elton AI не подошёл":"Elton AI 密钥无效","Озвучить: выделенное или с этой страницы":"朗读:选中内容或从当前页开始","Скорость озвучки":"朗读速度","Остановить озвучку":"停止朗读","Готовлю озвучку…":"正在准备朗读…","Загружаю продолжение…":"正在加载后续内容…","Ещё пара секунд…":"再等几秒…","Для озвучки нужен ключ Elton AI: Настройки → Функции → «ИИ, голос и перевод».":"朗读功能需要 Elton AI 密钥：设置 → 功能 → “AI、语音和翻译”。","{0} пикс/с":"{0} 像素/秒","стр. каждые {0} с":"每 {0} 秒翻页","PDF: показывать текст":"PDF: 显示为文本","PDF: страницы как в оригинале":"PDF: 原始页面","Книга снова показывается текстом":"书籍再次显示为文本","Не удалось подготовить чтение PDF. Переустановите плагин.":"无法准备 PDF 阅读。请重新安装插件。","Elton Reader: could not register .pdf, use right-click → Открыть в Elton Reader":"Elton Reader: 无法注册 .pdf,请使用右键 → Open in Elton Reader","Открыть библиотеку в правой панели":"在右侧边栏打开库","Открыть библиотеку в отдельном окне":"在单独窗口打开库","Открыть PDF в читалке":"在阅读器中打开 PDF","Строки заполняют страницу до конца — больше нет пустых мест внизу колонки":"文本行填充至页面底部——列底不再留空白","Перестроение при сворачивании панелей стало плавным, а не рывком":"侧边栏打开或关闭时重新布局现在平滑过渡而非跳动","Новый формат: FB2 (в том числе старые файлы в кодировке windows-1251)":"新格式:FB2,包括 windows-1251 编码的旧文件","Технические книги читаются нормально: код, таблицы и формулы больше не разваливаются":"技术书籍正常阅读:代码、表格和公式不再错乱","Листинги распознаются даже там, где в книге не указан шрифт кода":"即使书籍未声明等宽字体,代码清单也能被识别","Пояснения на полях больше не вклеиваются в строки кода":"边注不再粘贴到代码行中间","Страницы оглавления с точками отображаются как аккуратный список":"带引导点的目录页显示为整洁列表","Короткую страницу можно центрировать по вертикали, а не прижимать к верху":"短页面可垂直居中而非固定在顶部","Оглавление берётся из самого PDF, а на компьютере оно наконец работает":"目录取自 PDF 本身,且在桌面端终于可用","Из PDF показываются сами иллюстрации, а не скриншот всей страницы":"PDF 显示插图本身而非整个页面的截图","Вид обложки":"封面适配","Открепить":"取消置顶","Закрепить вверху":"置顶","Удалить книгу":"删除图书","Действия с книгой":"图书操作","Закрыть книгу":"关闭图书","Обычный режим (панели на месте)":"普通模式(保留工具栏)","Полноэкранное чтение":"全屏阅读","Перерисовать книгу":"重排图书","Книга перерисована":"图书已重排","Ошибка: {0}":"错误：{0}","Главная":"主页","Функции":"功能","Дополнительно":"高级","Доброй ночи":"晚安","Доброе утро":"早上好","Добрый день":"下午好","Добрый вечер":"晚上好","Вы остановились на «{0}» — {1}%.":"您在《{0}》停留在 {1}%。","Что почитаем сегодня?":"今天读什么？","Повторно открываются за секунды.":"几秒内重新打开。","Выделение на телефоне":"手机上的高亮","Больше не убегает до конца книги.":"不再跳到书的末尾。","Простые настройки":"简单设置","Вкладки вместо прокрутки, лишнее выключается.":"翻页而非滚动,多余功能可关闭。","По желанию":"可选","Markdown-заметки, стилус-маркер, пересказ через ИИ.":"Markdown 笔记、手写笔标记、AI 摘要。","Автопрокрутка: включить или остановить":"自动滚动:开始或停止","Читать в Book Reader":"在 Book Reader 中阅读","📖 Открыть в Book Reader":"📖 在 Book Reader 中打开","Читать текущую заметку в Book Reader":"在 Book Reader 中阅读当前笔记","Сначала выделите фрагмент цветом":"请先用颜色高亮一段文本","Комментарий сохранён":"评论已保存","Комментарий удалён":"评论已删除","Google ограничил частые переводы. Подождите минуту и попробуйте снова — это ограничение бесплатного Google Translate, а не вашего интернета.":"Google 限制了翻译频率。请等待一分钟后重试——这是免费 Google Translate 的限制,而非您的网络问题。","Переводчик ответил ошибкой {0}. Интернет при этом работает — попробуйте позже.":"翻译服务返回错误 {0}。您的网络连接正常——请稍后重试。","Не удалось связаться с переводчиком. Похоже, нет интернета.":"无法连接到翻译服务。似乎没有网络连接。","Озвучка остановлена: {0}":"朗读已停止：{0}","< 1 мин":"< 1 分钟","≈ {0} до конца главы":"距本章结束约 {0}","≈ {0} до конца книги":"距全书结束约 {0}","До конца главы ≈ {0}, до конца книги ≈ {1}":"距本章结束约 {0}，距全书结束约 {1}","Словарь":"词典","В словарь: {0}":"已添加到词典：{0}","Не удалось записать в словарь: {0}":"无法写入词典：{0}","📖 Чтение: {0} мин":"📖 阅读：{0} 分钟","📖 Чтение":"📖 阅读","Пока нечего пересказывать — это начало книги.":"暂无内容可总结——这是本书的开头。","Кратко перескажи, что произошло в этом отрывке: главное, кто есть кто, к чему пришли. Не додумывай то, чего в тексте нет, и ничего не говори о том, что будет дальше.":"简要概括这段内容发生了什么：主要情节、人物关系、得出的结论。不要添加文中没有的内容，也不要提及后续情节。","Медленнее":"减速","Быстрее":"加速","Остановить автопрокрутку":"停止自动滚动","Страницы показываются как в оригинале. Заметку со страницы — кнопкой в её углу.":"页面按原样显示。要从页面创建笔记,请使用其角落的按钮。","Куда прижимать текст, если страница заполнена не до конца — например, в конце главы.":"当页面未填满时(例如在章节末尾),文本的放置位置。","Заметка создана":"笔记已创建","Раскладываем страницы…":"正在排版页面…","> *(страница-скан — текста для цитаты нет, впишите своими словами)*":"> *(扫描页面 — 无可引用文本，请自行填写)*","— из [[{0}]], стр. {1}":"— 来自 [[{0}]]，第 {1} 页","Вернуться к тексту":"返回正文","Разобрать фрагмент":"分析此段落","Продолжить выделение на следующей странице":"在下一页继续选择","Озвучить":"朗读","В словарь (карточки)":"添加到词汇表（卡片）","Цитата скопирована ✓ — вставьте в любую заметку":"引用已复制 ✓ — 粘贴到任意笔记","Закладка «остановился здесь» — {0}%":"\"阅读至此\"书签 — {0}%","Убрать отметку «остановился здесь»":"移除\"阅读至此\"标记","«{0}» собирается в «{1}» — изменить":"\"{0}\"将保存到\"{1}\" — 更改","Собирать «{0}» в свою заметку…":"将\"{0}\"收集到独立笔记…","Удалить выделение":"删除高亮","Разговор о фрагменте":"讨论段落","Сообщение…":"消息…","Отправить":"发送","О чём спросить?":"想问什么？","Спросите что угодно об этом фрагменте — или начните с разбора.":"询问关于此段落的任何问题 — 或从分析开始。","Разбери фрагмент":"分析此段落","Копировать":"复制","Думаю…":"思考中…","Не задан ключ. Откройте настройки плагина → «Разбор ИИ» и вставьте ключ выбранного сервиса.":"未设置密钥。打开插件设置 → \"AI 分析\"并粘贴您服务的密钥。","Сервис не принял ключ. Проверьте его в настройках плагина.":"服务拒绝了该密钥。请在插件设置中检查。","Сервис ограничил частые запросы. Подождите минуту и попробуйте снова.":"服务限制了请求频率。请等待一分钟后重试。","Локальная модель не отвечает. Проверьте, запущен ли Ollama или LM Studio.":"本地模型未响应。请检查 Ollama 或 LM Studio 是否正在运行。","Пустой ответ от модели.":"模型未返回任何内容。","Сервис ответил ошибкой {0}.":"服务返回错误 {0}。","Не удалось связаться с сервисом. Похоже, нет интернета.":"无法连接到服务。似乎没有互联网连接。","Этот FB2 упакован в ZIP. Распакуйте архив и положите в хранилище сам файл .fb2.":"此 FB2 文件打包在 ZIP 中。请解压缩并将 .fb2 文件本身放入您的仓库。","Большая книга ещё загружается — оглавление и поиск дополнятся сами":"大型图书仍在加载中——目录和搜索将自动补充","Заметка книги для ссылок — начните вводить название…":"用于链接的图书笔记——开始输入名称…","Шаблон заметки — начните вводить путь…":"笔记模板——开始输入路径…","## Заметки из выделений":"## 高亮摘录的笔记","Текст":"文本","Две — только на широком экране.":"仅在宽屏上显示两列。","Знаков в строке. Короткая строка читается легче.":"每行字符数。短行更易阅读。","Поля страницы":"页面边距","Узкие":"窄","Обычные":"普通","Широкие":"宽","Между абзацами":"段落间距","Плотно":"紧凑","Обычно":"普通","Просторно":"宽松","Точки сохраняются сами по ходу чтения; 💾 — те, что вы отметили сами.":"阅读时会自动保存这些位置；💾 表示您自己保存的位置。","Все настройки плагина":"插件的全部设置","Взять весь фрагмент как название":"用整段文字作为标题","\n\n— из [[{0}]]":"\n\n— 来自 [[{0}]]","Показать в списке файлов":"在文件管理器中显示","Удалить книгу?":"删除此书？","«{0}» будет удалена из хранилища вместе с прогрессом чтения и выделениями. Заметка книги останется на месте.":"\"{0}\"将从仓库中删除，包括阅读进度和标注。书籍笔记将保留在原位置。","Удалить":"删除","Книга удалена: {0}":"已删除书籍：{0}","Не удалось удалить книгу":"无法删除书籍",", стр. {0}":"，第 {0} 页","Создаю заметки: {0}…":"正在创建笔记：{0}…","Создано заметок: {0}, ошибок: {1}":"已创建笔记：{0}，错误：{1}","Создано заметок: {0}":"已创建笔记：{0}"," *(стр. {0})*":" *（第 {0} 页）*","Цитата добавлена в «{0}»":"引用已添加到\"{0}\"","Выберите заметку или введите название новой…":"选择笔记或输入新笔记名称…","➕ Новая заметка «{0}»":"➕ 新建笔记\"{0}\"","Цитаты цвета «{0}» из книги [[{1}]]":"来自 [[{1}]] 的\"{0}\"引用","«{0}» теперь собирается в «{1}»":"\"{0}\"现已收集到\"{1}\"","перенесено: {0}":"已移动：{0}","Для книги не привязана заметка — задайте её в настройках":"此书未关联笔记 — 请在设置中指定","Заметка книги не найдена: {0}":"未找到书籍笔记：{0}","Эта цитата уже есть в «{0}»":"该引用已存在于\"{0}\"","Все выбранные цитаты уже есть в «{0}»":"所有选中的引用已存在于\"{0}\"","## Цитаты":"## 引用","Добавлено в «{0}»: {1}, пропущено уже имевшихся: {2}":"已添加到\"{0}\"：{1}；已跳过重复项：{2}","Добавлено цитат в «{0}»: {1}":"已添加到\"{0}\"的引用：{1}","Что перенести в заметку":"复制到笔记的内容","Заметка «{0}» — {1} уже перенесено, отмечено {2} новых":"笔记\"{0}\"——已有 {1} 条，新勾选 {2} 条","Заметка «{0}» — все {1} ещё не перенесены":"笔记\"{0}\"——{1} 条均未转移","Заметка книги не привязана — доступны только отдельные заметки":"未关联图书笔记——仅可创建单独笔记","Запоминает, где вы остановились, и ставит точку возврата (помечена 💾 в «Настройки → Вернуться к месту»). Это как «сохранение» в игре — нажмите перед закрытием книги, если хотите быть точно уверены, что место не потеряется.":"记住您的阅读位置并设置还原点（在\"设置 → 跳回\"中标记为 💾）。这就像游戏中的\"存档\"——如果想完全确保位置不丢失，请在关闭图书前按下此按钮。","Перестраивает страницу заново, если вёрстка «поехала» — например, после смены размера окна или открытия/закрытия боковой панели или вкладки (текст может отобразиться криво). Текущую позицию при этом сохраняет.":"当布局错乱时重建页面——例如调整窗口大小或打开/关闭侧边栏面板或标签页后（文本可能显示错位）。会保留您当前的位置。","Поиск по всему тексту книги — список совпадений с фрагментом вокруг каждого, клик переходит к месту.":"搜索整本书的文本——显示匹配结果列表及其上下文，点击可跳转到该位置。","Открывает список всех ваших выделений в этой книге. Клик по строке — переход к этому месту. У каждого выделения есть значок комментария — короткая мысль, которая остаётся при цитате. Сверху списка — кнопка экспорта в заметки.":"打开您在本书中所做的所有高亮。点击某行可跳转到该位置。每条高亮都有评论图标——可添加与引用相关的简短想法。列表上方有导出到笔记的按钮。","Оглавление книги: закладки PDF, заголовки, печатное содержание или жирные абзацы — что нашлось первым. У каждого пункта — номер страницы и текущий разворот. Много пунктов — сверху появится фильтр.":"图书目录：PDF 书签、标题、图书自带的印刷目录页或粗体段落——以最先找到的为准。每个条目显示页码和当前跨页。条目较多时，顶部会出现筛选框。","Тема, шрифт, размер текста, число колонок и блок «Вернуться к месту» — список точек, к которым можно откатиться.":"主题、字体、文字大小、列数和\"跳回\"区块——可回退到的位置列表。","Стрелки внизу экрана, клавиши ← → ↑ ↓ и пробел, либо свайп пальцем на телефоне. Каждое перелистывание автоматически сохраняет позицию — отдельно жать «Сохранить» не обязательно.":"屏幕底部的箭头、← → ↑ ↓ 键和空格键，或在移动设备上用手指滑动。每次翻页都会自动保存位置——无需单独按\"保存\"。","Выделите фрагмент мышью или пальцем — всплывёт палитра цветов. Клик по уже готовому выделению — сменить цвет или удалить его.":"用鼠标或手指选择一段文字——会弹出调色板。点击已有的高亮可以更改颜色或删除它。","Правый клик по выделенному тексту → «Создать новую заметку». Заметка создаётся по вашему шаблону в выбранной папке, с цитатой и ссылкой на книгу.":"右键点击高亮文字 → \"创建新笔记\"。笔记会根据你的模板在所选文件夹中创建,包含引用和书籍链接。","Перенести выделения в заметки":"将高亮移动到笔记","Кнопка вверху панели «Выделения». Откроется список, где можно отметить нужные фрагменты — по одному, «Выделить все» или «Только новые». То, что уже перенесено в заметку книги, помечено и снято с отметки, поэтому повторный экспорт ничего не задваивает. Дальше на выбор: вставить текстом в заметку книги или создать отдельную заметку на каждый фрагмент.":"高亮面板顶部的按钮。它会打开一个列表,你可以勾选需要的内容——逐个选择、\"全选\"或\"仅新增\"。已复制到书籍笔记的内容会被标记并取消勾选,因此再次导出不会重复。然后选择:将它们作为文本粘贴到书籍笔记中,或为每段内容创建单独的笔记。","Позиция сохраняется сама при каждом перелистывании и хранится в общем файле, который синхронизируется между устройствами (Obsidian Sync). Перестроение страницы (смена размера окна, панелей, масштаба) больше НЕ двигает и не пересохраняет прогресс — поэтому он не «уезжает» сам по себе.":"你的阅读位置会在每次翻页时自动保存,并保存在跨设备同步的共享文件中(Obsidian Sync)。重建页面(调整窗口、面板、缩放)不再移动或重新保存进度——因此它不会自行\"漂移\"。","Это уютная читалка книг прямо внутри Obsidian. Читаете, выделяете важное и превращаете выделения в заметки — не выходя из хранилища.":"这是一个舒适的书籍阅读器,就在 Obsidian 内部。阅读、高亮重要内容并将高亮转换为笔记——无需离开你的仓库。","Пролистайте несколько экранов стрелкой → (или кнопкой «Далее»). Это займёт минуту, зато потом всё будет понятно.":"用 → 箭头(或\"下一步\"按钮)翻阅几个屏幕。只需一分钟,之后一切都会清楚。","Какие форматы и как открыть книгу":"支持哪些格式,以及如何打开书籍","Читалка открывает три формата: EPUB (.epub), FB2 (.fb2) и PDF (.pdf).":"阅读器支持三种格式:EPUB (.epub)、FB2 (.fb2) 和 PDF (.pdf)。","Чтобы читать книгу, положите её файл в своё хранилище Obsidian и просто кликните по нему — она откроется в читалке.":"要阅读书籍,将书籍文件放入你的 Obsidian 仓库,然后直接点击它——它会在阅读器中打开。","На левой панели есть значок 📖 «Библиотека» — там все ваши книги с обложками в одном месте.":"左侧边栏有一个 📖 \"书库\"图标——所有书籍及封面都在一个地方。","Это самая первая версия":"这是第一个版本","Пожалуйста, не загружайте сразу много книг. Начните с двух-трёх и проверьте, что всё работает стабильно именно на вашем устройстве.":"请不要一次加载大量书籍。先从两三本开始，检查在您的设备上一切运行稳定。","Особенно аккуратно с очень большими PDF (сотни страниц или сканы картинок) — они тяжёлые и могут подтормаживать.":"特别注意超大型 PDF（数百页或扫描图像）——它们很占资源，可能会卡顿。","Плагин будет становиться лучше. А пока — по чуть-чуть и бережно 🙂":"插件会不断改进。目前——慢慢来，温柔对待 🙂","Выделения: цвета и действия":"高亮：颜色和操作","Выделите текст пальцем или мышью — появится палитра. Выберите цвет, и выделение сохранится.":"用手指或鼠标选择文本——会出现调色板。选择颜色，高亮就会保存。","Нажмите на уже готовое выделение — откроется то же меню: сменить цвет, скопировать, поставить закладку «остановился здесь», создать заметку, отправить в заметку книги или удалить.":"点击已有的高亮——会打开相同菜单：更改颜色、复制、设置\"读到这里\"书签、创建笔记、发送到书籍笔记或删除。","Все выделения книги собраны в панели 🖍️ наверху — оттуда можно перейти к любому или экспортировать все сразу.":"书籍的所有高亮都汇总在顶部的 🖍️ 面板中——从那里可以跳转到任意高亮或一次性导出全部。","Что такое «заметка книги»":"什么是\"书籍笔记\"","У каждой книги можно завести одну обычную заметку Obsidian — её «главную страницу», например «Мастер и Маргарита.md».":"每本书可以关联一个普通的 Obsidian 笔记——作为它的\"主页\"，例如\"大师与玛格丽特.md\"。","Когда вы создаёте заметку из выделения, в ней ставится ссылка на эту заметку книги. А ещё цитаты можно отправлять прямо в неё — так все мысли по книге собираются в одном месте.":"当您从高亮创建笔记时，会自动链接回这个书籍笔记。您还可以直接将引文发送到其中——这样关于这本书的所有想法都汇集在一处。","Это не обязательно настраивать прямо сейчас — привязать заметку книги можно в любой момент позже. Откройте книгу, нажмите значок ⓘ (справка) вверху читалки и заполните поле «Заметка книги для ссылок». Пока ничего не привязано, ссылки просто ведут на имя файла книги.":"您不必现在就设置——可以随时关联书籍笔记。打开书籍，点击阅读器顶部的 ⓘ（帮助）图标，填写\"用于链接的书籍笔记\"字段。在关联之前，链接只是指向书籍的文件名。","Где всё хранится":"数据存储位置","Ваш прогресс чтения и выделения хранятся файлами прямо в хранилище (рядом с книгами или в отдельной папке — это настраивается). Ничего не спрятано «внутри плагина» — всё лежит у вас.":"您的阅读进度和标注以文件形式直接存储在库中(与书籍放在一起或单独的文件夹中——可配置)。没有任何内容隐藏在\"插件内部\"——一切都属于您。","Заметки из выделений и заметки книги — это самые обычные .md заметки в вашей папке. Открывайте, редактируйте и связывайте их, как любые другие.":"标注笔记和书籍笔记都是文件夹中的普通 .md 笔记。像其他笔记一样打开、编辑和链接它们。","Про синхронизацию":"关于同步","Раз прогресс и выделения — это файлы в хранилище, они синхронизируются вместе с ним (Obsidian Sync, iCloud и т.п.).":"由于进度和标注都是库中的文件,它们会随库一起同步(Obsidian Sync、iCloud 等)。","Дайте синхронизации закончиться, прежде чем открывать ту же книгу на другом устройстве, и не читайте одну книгу на двух устройствах сразу — иначе позиция может «поспорить сама с собой».":"在另一台设备上打开同一本书之前,请等待同步完成,并且不要在两台设备上同时阅读一本书——否则位置可能会\"自相矛盾\"。","На разных устройствах путь к папке с книгами бывает разным — проверьте папки в настройках плагина.":"不同设备上书籍文件夹的路径可能不同——请在插件设置中检查文件夹。","Пример: как это всё работает":"示例:工作原理","1. Кладёте файл книги (.epub, .fb2 или .pdf) в хранилище и открываете его кликом.":"1. 将书籍文件(.epub、.fb2 或 .pdf)放入库中,点击打开。","2. Читаете. Позиция сохраняется сама при каждом перелистывании — ничего нажимать не нужно.":"2. 阅读。每次翻页时位置会自动保存——无需按任何按钮。","3. Понравилась мысль — выделяете её и выбираете цвет. Выделение сохранилось.":"3. 喜欢某个想法——标注它并选择颜色。标注已保存。","4. (по желанию) Нажимаете ⓘ вверху и привязываете «заметку книги» — свою страницу для этой книги. Это можно сделать и потом.":"4.(可选)点击顶部的 ⓘ 并链接一个\"书籍笔记\"——您为这本书创建的页面。也可以稍后再做。","5. Нажимаете на выделение → «в заметку книги» — цитата улетает в эту страницу, и плагин предложит открыть её. Готово: все ваши цитаты в одном месте.":"5. 点击标注 → \"添加到书籍笔记\"——引用会飞入该页面,插件会提示打开它。完成:您的所有引用都在一个地方。","Дальше — разбор настроек":"下一步:设置导览","Следующие экраны проходят по настройкам плагина: что делает каждая, что выбрать и что будет, если ничего не менять.":"接下来几个屏幕将介绍插件的设置:每项设置的作用、如何选择,以及不更改时会发生什么。","Открыть настройки: шестерёнка Obsidian → «Плагины сообщества» → Book Reader. Вверху пять вкладок: Чтение, Заметки, Перевод, Данные, О плагине.":"打开设置:Obsidian 的齿轮图标 → 社区插件 → Book Reader。顶部有五个选项卡:阅读、笔记、翻译、数据和关于。","Ни одну из них не обязательно настраивать сразу — плагин работает и так. Этот разбор нужен, чтобы вы знали, что вообще можно поменять.":"这些都不需要立即设置——插件本身就能正常工作。此导览是为了让您了解可以更改哪些内容。","Вкладка «Чтение»: статистика":"\"阅读\"选项卡:统计","Вверху вкладки — карточка со статистикой: сколько прочитано за всё время, серия дней подряд, среднее за день, лучший день и график за две недели.":"选项卡顶部是统计卡片:您的总阅读时长、当前连续天数、每日平均值、最佳单日记录和两周图表。","Она заполняется сама, когда вы читаете с включённым таймером ▶ (кнопка вверху читалки). Настраивать нечего — просто смотрите.":"当您在计时器运行时阅读(阅读器顶部的 ▶ 按钮),它会自动填充。无需配置——只需查看即可。","Пример: «12 ч 30 мин за всё время · 🔥 5 дн. подряд». Если таймер не включать, время не считается.":"例如:\"总计 12 小时 30 分钟 · 🔥 连续 5 天\"。如果从不启动计时器,则不会计时。","Настройка «Листание страниц»":"\"翻页\"设置","«Кнопками» — листаете стрелками внизу, клавишами ← → ↑ ↓ и пробелом, на телефоне свайпом. Центр страницы свободен: выделять текст удобно.":"\"按钮\"——使用底部箭头、← → ↑ ↓ 键和空格键翻页,在手机上滑动。页面中间保持空白,便于选择文本。","«По клику мышкой» — клик по левой половине страницы листает назад, по правой вперёд. Быстрее, но случайный клик может перелистнуть, когда вы хотели выделить фразу.":"\"鼠标点击\"——点击页面左半部分向后翻,右半部分向前翻。更快,但误触可能会在您想选择文本时翻页。","Что выбрать: начните с «Кнопками». Переключите на «По клику», если читаете подряд и мало выделяете.":"如何选择:从\"按钮\"开始。如果您连续阅读且很少高亮,可切换到\"鼠标点击\"。","«Выравнивание» и «Положение текста»":"\"对齐方式\"和\"文本位置\"","Выравнивание — как текст прижат в колонке: слева (рваный правый край, как в браузере), по ширине (ровные оба края, как в бумажной книге), по центру или справа.":"对齐方式 — 文本在列中的排列方式:左对齐(右边缘不齐,如浏览器中)、两端对齐(两边对齐,如印刷书籍)、居中或右对齐。","Положение на странице — что делать, если страница заполнена не до конца, например в конце главы: оставить текст сверху, поставить по центру или прижать вниз.":"页面位置 — 当页面未满时(例如章节末尾)如何处理:将文本留在顶部、居中或推至底部。","Что выбрать: «По ширине» + «Сверху» — самый привычный книжный вид. «По центру» имеет смысл, только если вас раздражают полупустые страницы в конце глав.":"建议选择:两端对齐 + 顶部是最接近书籍的效果。只有当章节末尾的半空页面困扰你时,居中才有意义。","«Погружение» и цель чтения":"\"沉浸模式\"和阅读目标","Погружение: панели сверху и снизу мягко притухают через пару секунд без движения мыши и возвращаются при первом движении. Ничто не отвлекает от текста.":"沉浸模式:鼠标停止移动几秒后,顶部和底部栏会轻柔淡出,鼠标一动立即恢复。不会分散对文本的注意力。","Цель на день: ползунок от 5 до 120 минут. Таймер ▶ вверху читалки запускается ВРУЧНУЮ и считает обратный отсчёт до цели, ⏸ ставит на паузу.":"每日目标:5 到 120 分钟的滑块。阅读器顶部的 ▶ 计时器需手动启动,倒计时至目标;⏸ 暂停。","Важно: таймер не запускается сам. Если забыть нажать ▶, время чтения и статистика не наберутся.":"注意:计时器不会自动启动。如果忘记按 ▶,阅读时间和统计数据都不会累积。","Заметка из выделения: название, папка, теги":"从高亮创建笔记:标题、文件夹、标签","Выделили фрагмент → «Создать заметку». Откроется окно с тремя полями: название (подставляется короткое, можно поправить или одной кнопкой взять фрагмент целиком), папка и теги.":"高亮一段文字 → \"创建笔记\"。会打开一个对话框,包含三个字段:标题(会建议一个简短标题;可编辑,或一键使用整段文字)、文件夹和标签。","Папка выбирается из подсказки, теги — через запятую, с подсказкой из уже используемых в хранилище. И то и другое запоминается для следующей заметки, так что вводить каждый раз не нужно.":"文件夹从建议列表中选择;标签用逗号分隔,会从库中已使用的标签提供建议。两者都会为下一条笔记记住,无需每次重新输入。","Пример: выделили абзац про PEP 8 → название «Стиль кода PEP 8», папка «0. Files/5. Inbox», теги «python, стиль». Окно можно отключить в настройках → Заметки.":"例如:高亮一段关于 PEP 8 的段落 → 标题\"PEP 8 代码风格\",文件夹\"0. Files/5. Inbox\",标签\"python, style\"。可在设置 → 笔记中关闭此对话框。","Если Obsidian стоит на Android-читалке с электронными чернилами, включите «Режим для e-ink» в настройках → Чтение.":"如果 Obsidian 运行在 Android 电子墨水屏阅读器上，请在\"设置 → 阅读\"中开启\"电子墨水屏模式\"。","Он убирает всё, что на таком экране оставляет следы: анимации, плавные переходы, тени, размытие и полупрозрачность. Цвета — чистый чёрный на белом, рамки жёсткие, кнопки крупнее под палец.":"该模式会移除所有在此类屏幕上留下残影的元素：动画、淡入淡出、阴影、模糊和透明度。颜色变为纯黑白，边框变硬，按钮变大以便拇指操作。","Отдельно в списке тем появляется «E-ink» — максимальный контраст без оттенков.":"主题列表中还会出现一个额外的\"E-ink\"主题——最大对比度，无色调。","Куда складывать заметки":"笔记存放位置","«Папка для новых заметок» — куда попадают заметки, созданные из выделений. Пусто — в корень хранилища. Пример: 0. Files/5. Inbox":"\"新笔记文件夹\"——从高亮创建的笔记存放位置。留空表示仓库根目录。例如：0. Files/5. Inbox","«Папка заметок-книг» — откуда берётся список, когда вы выбираете заметку книги. Пусто — можно выбрать любую заметку хранилища. Пример: 3. Resources/База книг":"\"书籍笔记文件夹\"——选择书籍笔记时列表的来源。留空表示可以选择仓库中的任何笔记。例如：3. Resources/Book base","Путь пишется от корня хранилища, через косую черту. Папку можно выбрать из подсказки — начните печатать, и появится список.":"路径从仓库根目录开始书写，使用正斜杠。可以从建议中选择文件夹——开始输入，列表就会出现。","Заметка книги и шаблон":"书籍笔记和模板","У каждой книги может быть своя заметка — в неё складываются цитаты и на неё ведут ссылки «— из [[…]]» из всех заметок по этой книге.":"每本书都可以有自己的笔记——引用会收集在那里，该书所有笔记中的\"— 来自 [[…]]\"链接都会指向它。","«Своя заметка на каждую книгу» — создавать её автоматически при первом открытии, не спрашивая. Иначе плагин спросит один раз сам.":"\"每本书单独笔记\"——首次打开书籍时自动创建，无需询问。否则插件会询问一次。","«Шаблон заметки» — файл, по которому создаются заметки из выделений. Работает и с Templater, если он у вас стоит. Пусто — заметка будет просто с цитатой и ссылкой.":"\"笔记模板\"——创建高亮笔记所依据的文件。如果安装了 Templater 也可以配合使用。留空表示笔记仅包含引用和链接。","Вкладка «Перевод»":"\"翻译\"选项卡","Выключено по умолчанию. Если включить, у выделенного текста появится кнопка перевода — удобно для книг на английском.":"默认关闭。开启后，选中文本时会出现翻译按钮——方便阅读其他语言的书籍。","Это единственное место, где плагин выходит в интернет: выделенный фрагмент уходит в бесплатный переводчик Google. Больше никуда и ничего не отправляется.":"这是插件唯一访问互联网的地方：选中的段落会发送到免费的 Google 翻译。不会向其他地方发送任何内容。","Язык перевода выбирается там же. Перевод можно сохранить в заметку под оригиналом.":"目标语言在同一位置选择。翻译结果可以保存到原文下方的笔记中。","Вкладка «Данные»: где что лежит":"\"数据\"选项卡：文件存放位置","«Папка с книгами» — где плагин ищет книги для библиотеки. Пусто — ищет по всему хранилищу.":"\"书籍文件夹\"——插件在此查找书籍以填充书库。留空表示搜索整个仓库。","«Папка для данных» — где лежат файлы прогресса и выделений. Пусто — рядом с книгами. Эти файлы синхронизируются между устройствами, поэтому чтение продолжается с того же места на телефоне.":"\"数据文件夹\"——进度和高亮文件的存放位置。留空表示存放在书籍旁边。这些文件会在设备间同步，因此可以在手机上从同一位置继续阅读。","«Память о книгах» — кнопка «Забыть все книги» сбрасывает привязки заметок и категорий, но сами заметки не удаляет. Нужна, если хотите настроить всё заново.":"\"阅读器记忆\"——\"忘记所有书籍\"按钮会清除笔记链接和分类，但不会删除任何笔记。如果想从头重新设置，可以使用此功能。","Как перенести выделения в заметки":"将高亮导出到笔记","Кнопка экспорта вверху панели «Выделения» открывает список всех выделений книги с галочками.":"\"高亮\"面板顶部的导出按钮会打开书中所有高亮的勾选列表。","Можно отметить нужные по одному, нажать «Выделить все» или «Только новые». То, что уже перенесено в заметку книги, помечено и снято с отметки — повторный экспорт ничего не задваивает.":"可以逐个勾选，或使用\"全选\"或\"仅新增\"。已在书籍笔记中的内容会被标记并取消勾选——再次导出不会产生重复。","Дальше на выбор: вставить текстом в заметку книги (всё в одном месте) или создать отдельную заметку на каждый фрагмент (для связей между заметками).":"然后选择：将它们作为文本粘贴到书籍笔记中（集中在一处），或为每段内容创建单独的笔记（用于笔记间链接）。","В заметке цитаты собраны по главам, у каждой — номер страницы книги, а комментарий (если вы его оставили) идёт прямо под цитатой.":"在笔记中，引文按章节分组，每条都带有书籍页码，您的评论（如果留下了）会紧跟在引文下方。","У выделенного текста, кроме «Создать заметку», есть значок комментария — короткая мысль, которая остаётся ПРИ выделении, а не улетает в отдельный файл.":"高亮文本除了\"创建笔记\"外，还有一个评论图标——简短的想法会留在高亮处，而不是飞到单独的文件中。","Пример: подчеркнули спорный тезис и приписали «а вот тут он сам себе противоречит» — эта строка видна в панели «Выделения» под цитатой и попадает в заметку книги при экспорте.":"例如：你高亮了一个可疑的论点并写下\"他在这里自相矛盾\"——这会显示在\"高亮\"面板的引用下方，并在导出时一起保留。","Значок лупы вверху читалки (или команда «Поиск по книге») открывает поиск по всему тексту — со списком совпадений и фрагментом текста вокруг каждого.":"阅读器顶部的放大镜图标（或\"搜索图书\"命令）打开全文搜索，显示匹配列表及每个匹配项的上下文。","Клик по результату — переход прямо к этому месту, на любом устройстве и при любой ширине окна.":"点击结果可直接跳转到该位置，在任何设备和任何窗口宽度下都有效。","Найденное слово подсвечивается жёлтым прямо в тексте книги, поэтому искать его глазами в абзаце не нужно. Через несколько секунд подсветка гаснет сама, чтобы не мешать чтению; убрать сразу — «Снять подсветку» в панели поиска.":"匹配的词会在书中直接用黄色标出——关闭面板后标记仍会保留，无需在段落中寻找。几秒钟后高亮会自动消失以免干扰阅读；立即清除可使用搜索面板中的\"清除高亮\"。","Ищет по части слова: запрос «систем» найдёт и «система», и «системы», и «системный».":"匹配部分单词：搜索\"system\"会找到\"system\"、\"systems\"和\"systemic\"。","Плагин ищет оглавление в таком порядке: сначала настоящие закладки из PDF, потом заголовки в тексте, потом печатное содержание книги (та страница со списком глав и точками), и в последнюю очередь — жирные абзацы, если больше зацепиться не за что.":"插件按以下顺序查找目录来源：首先是真实的 PDF 书签，然后是文本中的标题，接着是书籍自带的印刷目录页（带点线的那页），最后如果实在没有其他依据，则使用粗体段落。","У каждого пункта — номер страницы книги и номер текущего разворота, который пересчитывается на лету: он меняется при изменении ширины окна или открытии боковых панелей, поэтому его нельзя один раз сохранить.":"每个条目显示书籍自身的页码和当前跨页编号，实时重新计算——它会随窗口宽度或侧边栏打开而变化，因此无法一次性存储并重用。","Если пунктов много (в технических книгах бывает 300–400), сверху появляется поле фильтра — начните печатать название главы.":"当条目很多时（技术书籍可能有 300–400 条），顶部会出现过滤字段——开始输入章节名称即可。","Картинки в книгах":"书中的图片","Иллюстрации из PDF показываются прямо в тексте. Страницы-сканы рисуются целиком, а на обычных страницах вырезается сама картинка, а не скриншот всей страницы.":"PDF 中的图片会直接显示在文本中。扫描页面会完整绘制，而普通页面则会裁剪出图片本身，而不是整个页面的截图。","Грузятся они по мере чтения и выгружаются, когда далеко — поэтому книга на 500 страниц с иллюстрациями не съедает память.":"它们会随着阅读加载，远离后会释放，因此一本 500 页的插图书不会占用大量内存。","Если картинки мешают и нужен только текст, их можно выключить: настройки → Чтение → «Показывать картинки из книги».":"如果图片妨碍阅读,只想看文字,可以关闭它们:设置 → 阅读 → \"显示书中的图片\"。","Команды и горячие клавиши":"命令和快捷键","В палитре команд (Ctrl+P) есть «Открыть книгу: …» на каждую вашу книгу — можно повесить горячую клавишу и открывать нужную книгу одним нажатием.":"命令面板(Ctrl+P)中为每本书都有\"打开书籍:…\"条目——分配快捷键后,只需一次按键即可打开特定书籍。","Ещё есть «Продолжить чтение» — открывает последнюю книгу с того места, где вы остановились, и «Открыть книгу…» — список с поиском.":"还有\"继续阅读\",可从上次停止的位置打开最后一本书,以及\"打开书籍…\",一个可搜索的列表。","Горячая клавиша назначается в настройках Obsidian → «Горячие клавиши», поиск по слову Reader.":"快捷键在 Obsidian 的设置 → 快捷键中分配;搜索 Reader。","Пожелания и ошибки — в телеграм-бота":"反馈和错误报告 — 通过 Telegram 机器人","Всё, что хочется поменять или починить, теперь собирается в одном месте — в телеграм-боте @book_in_obsidian_bot.":"所有您希望更改或修复的内容现在都集中在一个地方 — Telegram 机器人 @book_in_obsidian_bot。","Ни аккаунта на GitHub, ни формы не нужно: заметили ошибку, не хватает возможности, неудобно на телефоне — просто отправьте боту обычное сообщение.":"无需 GitHub 账户和表单:发现错误、缺少功能、手机上使用不便 — 只需向机器人发送普通消息即可。","Читаю всё подряд; из этих сообщений и складывается список того, что делать дальше.":"我会阅读每一条消息,这些消息构成了下一版本的计划。","Готово — приятного чтения!":"一切就绪 — 享受阅读吧!","Что настроить по желанию (не обязательно сразу): папку для книг и папку для заметок — в настройках плагина. Заметку книги — под значком ⓘ прямо во время чтения.":"可选设置(无需立即配置):书籍文件夹和笔记文件夹 — 在插件设置中。书籍笔记 — 在阅读时点击 ⓘ 图标。","Что можно вообще не трогать: прогресс и выделения работают сразу и сохраняются сами.":"完全无需操作的部分:进度和高亮会立即生效并自动保存。","Полная справка по каждой кнопке — значок ⓘ в читалке. Этот экран приветствия можно снова открыть в настройках плагина.":"每个按钮的完整帮助——阅读器中的 ⓘ 图标。您可以在插件设置中重新打开此欢迎屏幕。","Нажмите «Начать читать» и откройте свою первую книгу 📖":"点击\"开始阅读\"并打开您的第一本书 📖","Озвучка через Elton AI: кнопка 🔊 рядом с таймером читает выделенное или книгу с текущей страницы":"通过 Elton AI 朗读:计时器旁的 🔊 按钮可朗读选中内容或从当前页开始朗读全书","Настройки плагина стали короче: приветствие на первой вкладке, редкое — в «Дополнительно»":"插件设置变得更简洁:欢迎页在第一个标签页,不常用的在\"高级\"中","Настройки чтения разложены по вкладкам «Текст», «Страница», «Чтение», «Книга» — без прокрутки":"阅读设置分为多个标签页——\"文本\"\"页面\"\"阅读\"\"书籍\"——无需滚动","Вкладка «Функции»: каждую возможность можно выключить; кэш PDF, время до конца главы, заметки со ссылкой на книгу прямо в тексте, комментарии из заметки книги, слова в карточки, чтение в ежедневную заметку, пересказ без спойлеров, поля и отступы между абзацами":"\"功能\"标签页:每项功能都可以关闭;PDF 缓存、章节剩余时间、在文本中直接添加带书籍链接的笔记、来自书籍笔记的评论、单词制卡、记录阅读到每日笔记、无剧透摘要、页边距和段落间距","Опции по желанию в настройках (выключены): заметки Markdown в читалке, номер страницы вверху, стилус как маркер, быстрый старт больших PDF, жирные подзаголовки PDF":"设置中的可选项(默认关闭):阅读器中的 Markdown 笔记、顶部显示页码、触控笔作为标记工具、大型 PDF 快速启动、PDF 粗体子标题","Телефон: выделение больше не «убегает» до конца книги и не прыгает на последнюю страницу — оно держится в пределах страницы, а цитату через границу страницы продолжает кнопка «›»":"手机:选择不再延伸到书籍末尾或跳转到最后一页——它保持在当前页面内,而\"›\"按钮可将引用延续到下一页","Цитата из нескольких абзацев — одна цитата: в списке, при экспорте и в заметке абзацы сохраняются":"跨多个段落的引用是一条引用:在列表、导出和笔记中,段落格式保持不变","Android: PDF снова открываются на телефонах со старым движком WebView, строятся обложки PDF":"Android:在使用旧版 WebView 的手机上 PDF 可以再次打开,并生成 PDF 封面","Телефон: верхняя панель встаёт под часы на Samsung и других оболочках; ручной отступ сверху применяется сразу":"手机:顶部栏位于 Samsung 和其他系统界面的时钟下方;手动顶部边距立即生效","Телефон: книга из списка файлов открывается окном читалки, а после перезапуска Obsidian возвращается сама; поиск по книге и ссылки «к месту в книге» работают":"手机:从文件列表打开的书籍在阅读器窗口中打开,重启 Obsidian 后自动恢复;书内搜索和\"跳转到书中位置\"链接正常工作","Полноэкранное чтение на телефоне: панели прячутся, тап по центру страницы их показывает":"手机全屏阅读：工具栏自动隐藏，点击页面中央可重新显示","На телефоне в панели выделения снова есть цвета, а цветов теперь шесть; рядом кнопка комментария":"手机上的高亮工具栏重新显示颜色，现在有六种颜色；旁边还有评论按钮","Выделение с комментарием помечено в тексте; нажатие показывает комментарий и даёт его изменить":"带评论的高亮在文本中标记；点击可显示评论并进行编辑","Свой цвет — своя заметка: например, всё жёлтое собирается в «Размышления», зелёное — в «Применение»":"每种颜色可对应独立笔记：例如黄色归入\"思考\"，绿色归入\"待尝试\"","Новый цвет или комментарий у выделения обновляет цитату и в заметке книги":"高亮的颜色或评论更新后，图书笔记中的引用也会同步更新","«Остановился здесь» подсвечивает место в тексте; на компьютере панель и выделение не пропадают, пока открыто меню «⋯»":"\"停在这里\"会在文本中标记位置；在电脑上打开\"⋯\"菜单时，工具栏和选区保持显示","EPUB: картинки, обложки, сноски и ссылки внутри книги, оглавление из самой книги":"EPUB：支持图片、封面、脚注和书内链接，目录取自书籍本身","FB2 с «неидеальной» разметкой открываются, ссылки на вложенные разделы работают":"可打开标记不完善的 FB2 文件，嵌套章节链接正常工作","PDF: режим «страницы как в оригинале» для формул, схем и сложной вёрстки; колонтитулы и номера страниц больше не мешают тексту; нумерованные заголовки попадают в оглавление":"PDF：\"原始页面\"模式适用于公式、图表和复杂排版；页眉页脚和页码不再干扰阅读；编号标题会显示在目录中","Свои шрифты (по названию или файлом из хранилища), шрифт Obsidian, красная строка, фактура бумаги или своя картинка под текстом":"自定义字体（按名称或使用库中的文件）、Obsidian 字体、首行缩进、纸张纹理或自定义背景图片","Автопрокрутка, стрелки и j/k в режиме прокрутки":"自动滚动，滚动模式下支持方向键和 j/k 快捷键","Библиотека: закрепить книгу вверху, обложки строятся по мере прокрутки, подсказка выбрать папку с книгами, без мигания обложек на Mac":"书库：置顶图书，滚动时动态加载封面，提示选择图书文件夹，Mac 上封面不再闪烁","Переименованная или перенесённая книга сохраняет прогресс, выделения и ссылки":"重命名或移动的书籍会保留进度、高亮和链接","Резервные копии хранятся неделю и выключаются; заметка «Что нового» больше не создаётся сама":"备份保留一周且可关闭;\"新功能\"笔记不再自动创建","Безопасность: книга больше не может выполнить свой код через разметку":"安全性:书籍无法再通过其标记运行自己的代码","На iPhone и iPad снова открываются PDF — раньше вместо книги была ошибка про readableStream":"PDF 在 iPhone 和 iPad 上可再次打开,之前书籍会被 readableStream 错误替代","PDF, у которых шрифт не приносит таблицу букв, больше не показываются кашей: текст восстанавливается и его снова можно выделять и искать":"字体不包含字符表的 PDF 不再显示为乱码:文本已恢复,可再次选择和搜索","Если восстановить текст нельзя — страница показывается картинкой, как в самом Obsidian, а не набором значков":"当文本无法恢复时,页面会显示为图片(如 Obsidian 本身的显示方式),而非一串奇怪符号","На Android подсветка зон нажатия больше не залипает на экране после тапа":"在 Android 上,点击区域的着色不再在点击后残留在屏幕上","Ползунок прокрутки виден на светлых темах, а не только на тёмных":"滚动条在浅色主题下可见,而非仅在深色主题下可见","Переход по сноске в режиме «прокруткой» ведёт к сноске, а не в начало книги":"在滚动模式下,脚注链接现在会跳转到脚注,而非书籍开头","Обложки книг в библиотеке снова строятся: PDF рисовался в картинку через возможности браузера, которых в Obsidian ещё нет":"书籍封面可再次生成:将 PDF 绘制为图像使用了 Obsidian 尚不具备的浏览器功能","Это же чинит картинки и страницы-сканы внутри PDF — они рисуются тем же способом":"同样的修复涵盖 PDF 内的图片和扫描页面,它们以相同方式绘制","Плагин снова открывается там, где раньше писал «Не удалось загрузить»: на Obsidian постарше, на планшетах Huawei и на части Windows-сборок":"插件在之前显示\"加载失败\"的地方可再次加载:旧版 Obsidian、华为平板和部分 Windows 安装","Цитаты можно складывать в одну заметку книги: в окне названия появилась кнопка «В заметку книги», а в меню выделения — «Текстом в заметку книги»":"引用可以汇总到一本书的笔记中：标题对话框新增了\"添加到书籍笔记\"按钮，选择菜单中新增了\"以文本形式添加到书籍笔记\"","Подпись ссылки «↪ к месту в книге» теперь своя — задаётся в настройках":"\"↪ 到书中此处\"链接的文字现在可以自定义——在设置中配置","Клик по выделению в списке ведёт к месту в книге даже там, где страница ещё не отрисована":"点击列表中的高亮内容会跳转到书中对应位置，即使该页面尚未渲染","Панель выделения больше не убегает на пустое место в начале абзаца и на границе страниц":"选择栏不再跳到段落开头或跨页边界的空白处","Верхняя панель на Android больше не заезжает под часы; если оболочка телефона молчит о высоте шторки, отступ можно задать руками":"Android 上顶部栏不再滑到时钟下方；如果手机系统未提供状态栏高度，可以手动设置偏移量","Что нового теперь сохраняется заметкой в хранилище — не нужно запоминать окно":"更新内容现在保存为库中的笔记——无需记住窗口内容","Пожелания и ошибки теперь собираются в телеграм-боте @book_in_obsidian_bot — просто напишите ему сообщение":"反馈和错误报告现在通过 Telegram 机器人 @book_in_obsidian_bot 收集——直接发送消息即可","Разбор фрагмента стал диалогом: свой вопрос, свой системный промпт, название книги уходит фоном":"解释段落现在是对话形式：你自己的问题、你自己的系统提示词，书名作为背景上下文发送","Читалка подстраивается под устройство: у телефона, планшета и компьютера своя раскладка":"阅读器适配设备：手机、平板和桌面各有专属布局","Тема читалки и библиотеки меняется мгновенно, появилась подстройка под тему Obsidian":"阅读器和书库主题即时切换，可以跟随你的 Obsidian 主题","Движок PDF обновлён — открытие книг стало надёжнее":"PDF 引擎已更新——打开书籍更加可靠","Абзацы в PDF сохраняются как в оригинале — текст больше не склеивается в сплошную стену":"PDF 段落保持原样——文本不再粘连成一整块","Библиотека: кнопка «Добавить книгу» и перетаскивание файлов (PDF, EPUB, FB2) прямо в окно":"图书馆：一个\"添加图书\"按钮，可将文件（PDF、EPUB、FB2）直接拖放到窗口中","PDF-движок встроен в плагин — книги открываются офлайн, ничего не подгружается из интернета":"PDF 引擎现已内置——图书离线打开，无需从互联网获取任何内容","В списке выделений комментарий больше не ломает цитату — он аккуратно встаёт под ней":"在高亮列表中，评论不再打断引文——它整齐地位于引文下方","Поиск по всей книге — значок лупы вверху читалки, со списком совпадений и переходом к месту":"搜索整本书——顶部的放大镜图标，带有匹配列表和跳转功能","Найденное слово подсвечивается прямо в тексте, чтобы не искать его глазами в абзаце":"匹配的词直接在文本中高亮显示，无需在段落中寻找","Комментарий к выделению — короткая мысль остаётся при цитате, а не улетает в отдельный файл":"为高亮添加评论——简短的想法与引文保持在一起，而不是飞到单独的文件中","Оглавление наконец работает — брало данные, но не показывало их; починил, добавил номер страницы, живой номер разворота и фильтр для длинных списков":"目录终于可用了——之前有数据但从未显示；已修复，还添加了页码、实时跨页编号和长列表过滤器","Экспорт цитат группирует их по главам и подписывает номер страницы":"引文导出现在按章节分组并标注页码","Картинки из книг теперь показываются сразу — раньше их приходилось искать в другой читалке":"图片现在可以直接显示——以前必须打开其他阅读器才能找到它们","Заметку из выделения можно сразу положить в нужную папку и проставить теги":"从高亮创建的笔记可以直接放入所需文件夹，并添加标签","Выделения переносятся выборочно: галочки, «выделить все», «только новые» — уже перенесённое не задваивается":"高亮选择性导出：复选框、\"全选\"、\"仅新增\"——已复制的内容不会重复","Режим для e-ink читалок: без анимаций и теней, чистый чёрный на белом, крупнее кнопки":"电子墨水屏阅读模式：无动画或阴影，纯黑白显示，按钮更大","Инструкция выросла до 21 экрана — теперь разбирает каждую настройку с примерами":"指南已扩充——现在逐项讲解每个设置并附带示例","Книгу можно открыть командой — своя команда и горячая клавиша на каждую книгу":"通过命令打开书籍——每本书都有自己的命令和快捷键","Статистика чтения: сколько всего прочитано, серия дней и график за две недели":"阅读统计：总计阅读量、连续天数和两周图表","Листание строго вправо, без съезжания в угол, и текст стал чётким":"翻页严格横向移动不再偏移到角落，文字更清晰","Перевод выделенного фрагмента — включается в настройках":"翻译选中段落——在设置中启用","Библиотека: категории по жанрам и папкам, фильтр «читаю / прочитано»":"书库：按类型和文件夹分类，以及\"在读/已读\"筛选","При первом открытии книги можно СОЗДАТЬ для неё заметку, а не только выбрать":"首次打开书籍时可以创建笔记，而不仅是选择现有笔记","Настройки разложены по вкладкам, редкое убрано в «Доп. настройки»":"设置分布在多个标签页中，不常用的收入\"附加设置\"","Текст сам перевёрстывается при открытии панелей и не теряет место":"打开面板时文本自动重排且不丢失位置","Исправлено: ввод пути в настройках создавал папку на каждый символ":"已修复：在设置中输入路径时每输入一个字符就创建一个文件夹","Плагин стал легче почти на 4 МБ":"插件体积减小近 4 MB","Book Reader {0} — что нового":"Book Reader {0} - 更新内容","Книжная читалка обновилась до версии {0}. Что изменилось:":"Book Reader 已更新至 {0}。更新内容：","Что нового в Book Reader":"Book Reader 新功能","Версия {0}":"版本 {0}","Все изменения":"所有更改","Продолжить":"继续","Дальше":"下一步","Список сохранён заметкой «{0}» — открыть":"已保存为笔记\"{0}\" - 打开","Инструкция: разбор всех настроек по шагам":"指南：逐步了解每项设置","Заметка для книги":"此书的笔记","Цитаты и мысли из книги будут ссылаться на эту заметку.":"来自此书的引用和想法将链接到此笔记。","В хранилище пока нет заметок — создайте новую ниже":"仓库中尚无笔记 — 在下方创建一个","Экран {0}":"屏幕 {0}","Это приветствие можно открыть снова в любой момент: Настройки → Book Reader → «О плагине» или команда «Показать приветствие».":"您可以随时重新打开此欢迎页面：设置 → Book Reader → \"关于\"，或使用\"显示欢迎页面\"命令。","Автопрокрутка":"自动滚动","Напомнить, что было":"回顾之前内容","Готовим книгу… {0}%":"正在准备书籍… {0}%","Не удалось открыть книгу.":"无法打开书籍。","Таймер: сколько осталось до цели — старт/пауза":"计时器：距离目标剩余时间 — 开始/暂停","Сохранено ✓ — {0}%":"已保存 ✓ — {0}%","Разворот {0} из {1}":"第 {0}/{1} 页","Вернулись к {0}%":"已返回至 {0}%","Пока нет выделений.\nВыделите текст и выберите цвет.":"暂无高亮标注。\n选择文本并选择颜色。","Экспортировать в заметки ({0})":"导出到笔记 ({0})","Папка с книгами…":"书籍文件夹…","Меньше обложки":"缩小封面","Больше обложки":"放大封面","Показаны все PDF, EPUB и FB2 из хранилища ({0}). Выберите папку с книгами — библиотека станет быстрее, а лишние файлы пропадут.":"显示库中所有 PDF、EPUB 和 FB2 文件（{0}）。选择图书文件夹——库会更快，多余文件会消失。","Выбрать папку":"选择文件夹","Оставить все":"保留全部","Папки пропущены — перетащите сами файлы книг ({0})":"已跳过文件夹——请拖放图书文件本身（{0}）","Не подошли ({0}): {1}. Поддерживаются PDF, EPUB и FB2.":"不支持（{0}）：{1}。支持 PDF、EPUB 和 FB2。","Закреплена":"已置顶","Продолжить чтение":"继续阅读","Применится при следующем открытии книги.":"将在下次打开图书时应用。","Страницами, как книгу, или одной лентой, как сайт.":"分页显示如书籍，或单列滚动如网站。","«По клику»: левая часть страницы — назад, правая — вперёд.":"\"点击翻页\"：页面左侧——后退，右侧——前进。","Отсчёт до дневной цели, запускается кнопкой ▶ в книге.":"倒计时至每日目标,点击书中的 ▶ 按钮启动。","Шрифт, размер и тема меняются прямо в книге: кнопка ⚙ вверху.":"字体、大小和主题可直接在书中更改:点击顶部的 ⚙ 按钮。","Сколько знаков в строке на широком экране.":"宽屏幕上每行显示的字符数。","Страница плавно уезжает в сторону.":"页面平滑滑向一侧。","Панели притухают, пока мышь не двигается.":"鼠标不动时面板会变暗。","Главы с новой страницы":"每章从新的一页开始","Каждая глава EPUB начинается с чистой страницы.":"每个 EPUB 章节从新页面开始。","Картинки на страницах PDF с текстом":"PDF 文本页面上的图片","Иллюстрации и схемы над текстом. Применится при следующем открытии.":"插图和图表显示在文本上方。下次打开时生效。","Открывать книгу снова после перезапуска":"重启后重新打开书籍","Книга, открытая при закрытии приложения, вернётся на то же место.":"关闭应用时打开的书籍将在重启后返回相同位置。","Если панель заезжает под часы — 24–48. Ноль — как скажет система.":"如果面板遮挡时钟,设为 24–48。设为零则跟随系统。","Шрифт книги":"书籍字体","Отступ первой строки":"首行缩进","Красная строка, как в бумажной книге.":"首行缩进，如同纸质书籍。","Без отступа":"无缩进","Подложка страницы":"页面背景","Цвет темы":"主题颜色","Фактура бумаги":"纸张纹理","Своя картинка":"自定义图片","Картинка подложки":"背景图片","Как класть картинку":"图片铺设方式","Растянуть на страницу":"拉伸至页面","Плиткой":"平铺","Свой шрифт: название":"自定义字体：名称","Шрифт, установленный на устройстве, например PT Serif.":"设备上已安装的字体，例如 PT Serif。","Свой шрифт: файл в хранилище":"自定义字体：仓库中的文件",".ttf, .otf, .woff из хранилища — работает и на телефоне.":"仓库中的 .ttf、.otf、.woff 文件——在手机上也能使用。","Куда прижать текст на неполной странице.":"在未满页面上文本的对齐方式。","Без анимаций и теней, чёрный на белом.":"无动画和阴影，黑白显示。","Шрифт, тема и размер отдельно для компьютера, планшета и телефона. Это устройство: {0}.":"电脑、平板和手机分别设置字体、主题和大小。当前设备：{0}。","Сюда кладутся заметки из выделений. Пусто — корень хранилища.":"高亮摘录的笔记存放位置。留空则为仓库根目录。","Шаблон для заметки из выделения. Пусто — без шаблона.":"摘录笔记的模板。留空则不使用模板。","Создаётся сама при первом открытии книги.":"首次打开书籍时自动创建。","Каждое выделение дописывается в заметку книги.":"每条高亮摘录都会追加到书籍笔记中。","Где лежат заметки книг. Пусто — любая заметка хранилища.":"书籍笔记的存放位置。留空则为仓库中的任意笔记。","Заметку и шаблон для одной книги можно задать в самой книге: ⚙ → «Книга».":"可以在书籍本身中设置单本书的笔记和模板：⚙ → \"书籍\"。","В папку книги, а не в общую.":"保存到书籍文件夹，而非公共文件夹。","Перед созданием можно поправить короткое название.":"创建前可以修改短标题。","Название — первое предложение фрагмента.":"标题为摘录的第一句话。","Для выделения, созданного комментарием.":"用于通过评论创建的高亮。","Кнопка комментария у выделения":"高亮栏上的评论按钮","Значок комментария в панели над выделением.":"高亮上方面板中的评论图标。","Поля: {text}, {book}, {page}, {link}, {comment}. Пусто — по умолчанию.":"字段：{text}、{book}、{page}、{link}、{comment}。留空则使用默认值。","Открывает книгу на абзаце цитаты.":"在引用段落处打开书籍。","При экспорте цитаты группируются по главам.":"导出时引用按章节分组。","Цитата в цветном <mark>.":"彩色 <mark> 中的引用。","Свойства reading-progress и reading-updated — для Bases.":"reading-progress 和 reading-updated 属性用于 Bases。","Список изменений после обновления — отдельной заметкой.":"更新后的变更列表 — 作为单独笔记。","Всё, что читалка умеет сверх чтения. Выключите ненужное — она станет легче. ⚡ — заметно влияет на скорость.":"阅读器除阅读外的所有功能。关闭不需要的功能可以让它更轻快。⚡ — 对速度有明显影响。","Время до конца главы":"距离章节结束的时间","«≈ 6 мин до конца главы» рядом с процентом прочитанного.":"在阅读进度百分比旁显示\"≈ 距章节结束还有 6 分钟\"。","Скорость чтения, слов в минуту":"阅读速度,每分钟字数","Номер страницы вверху":"页码显示在顶部","Счётчик страниц — в верхней панели, нижняя панель убирается. Применится при следующем открытии книги.":"页码计数器显示在顶部栏,底部栏将被隐藏。将在下次打开书籍时生效。","Стилус как маркер":"触控笔作为标记工具","Провёл стилусом (Apple Pencil и др.) по тексту — он выделен цветом по умолчанию. Палец работает как обычно.":"用触控笔(Apple Pencil 等)划过文本 — 文本将以默认颜色高亮显示。手指操作保持正常。","Читать заметки в Book Reader":"在 Book Reader 中阅读笔记","Пункт «Читать в Book Reader» в меню заметки и команда: заметка открывается как книга, с закладкой и выделениями.":"笔记菜单中的\"在 Book Reader 中阅读\"选项和命令:笔记将作为书籍打开,包含书签和高亮。","Заметки и связи":"笔记与链接","Заметки со ссылкой на место в книге ⚡":"带书籍位置链接的笔记 ⚡","Значок у абзаца, на который ссылается ваша заметка: наведите — превью, нажмите — откроется. Один раз в фоне читает заметки хранилища.":"段落旁的图标表示有笔记引用此处：悬停可预览，点击可打开。首次会在后台读取库中的笔记。","Комментарии из заметки книги — в книгу":"书籍笔记中的评论同步到书中","Поправили комментарий под цитатой в заметке книги — он обновится и в читалке.":"在书籍笔记中修改引文下的评论后，阅读器中也会同步更新。","Удалять цитату из заметки книги вместе с выделением":"从书籍笔记中删除引文时一并删除高亮","Удалили выделение в книге — его цитата уйдёт и из заметки книги.":"在书中删除高亮后，其引文也会从书籍笔记中移除。","Слова в карточки":"单词制卡","Пункт «В словарь» в меню выделения: слово с переводом становится карточкой «слово::перевод» для плагинов интервального повторения.":"高亮菜单中的\"添加到词汇表\"：将单词及译文制作成\"单词::译文\"卡片，用于间隔重复插件。","Заметка-словарь":"词汇表笔记","Пусто — «Словарь» в корне хранилища. Перевод подставляется, если включён перевод.":"留空则为库根目录下的\"词汇表\"。启用翻译时会自动填入译文。","Чтение — в ежедневную заметку":"阅读记录到每日笔记","Что и сколько читали сегодня — одним блоком в сегодняшней ежедневной заметке, если она есть (Ежедневные заметки или Periodic Notes).":"今日阅读内容和时长会作为一个区块添加到今日的每日笔记中（如果存在每日笔记或 Periodic Notes）。","Кэш PDF":"PDF 缓存","Разобранный PDF запоминается на этом устройстве: повторно открывается за секунды.":"已解析的 PDF 会记住在此设备上：重新打开只需几秒钟。","Большие PDF — начинать читать сразу":"大型 PDF — 立即开始阅读","PDF больше 300 страниц открывается, как только готова часть до вашего места; остальное догружается само.":"超过 300 页的 PDF 会在您所在位置的部分准备好后立即打开；其余部分会自动加载。","PDF: жирные подзаголовки отдельно ⚡":"PDF：粗体小标题单独显示 ⚡","Жирный заголовок внутри абзаца становится отдельным подзаголовком. PDF открывается дольше; в уже читанных PDF место и выделения могут немного сдвинуться.":"段落内的粗体标题会成为单独的小标题。PDF 打开时间会更长；已阅读 PDF 中的位置和高亮可能会略有偏移。","ИИ, голос и перевод":"AI、语音和翻译","Пересказ прочитанного":"已读内容摘要","«Напомнить, что было» в меню книги: ИИ пересказывает последние страницы до текущей — без спойлеров.":"书籍菜单中的\"提醒我之前的内容\"：AI 会总结当前位置之前的最后几页 — 无剧透。","Ключи — в защищённом хранилище устройства":"密钥存储在设备的安全存储中","Ключи ИИ и озвучки не попадут в файлы настроек. Хранилище устройства не синхронизируется: ключ нужно ввести на каждом устройстве.":"AI 和语音密钥不会出现在设置文件中。设备存储不会同步：需要在每台设备上输入密钥。","Кнопка ✨ у выделения: разбор и вопросы о фрагменте.":"高亮处的 ✨ 按钮：分析和提问选中的片段。","Хранится в хранилище и синхронизируется вместе с ним.":"存储在仓库中并随之同步。","Перевод через Google Translate, нужен интернет.":"通过 Google Translate 翻译，需要联网。","Озвучка текста (Elton AI)":"文本朗读 (Elton AI)","Кнопка 🔊 рядом с таймером: читает выделенное или книгу с текущей страницы.":"计时器旁的 🔊 按钮：朗读选中内容或从当前页开始朗读全书。","Голос":"语音","Скорость":"速度","Ключ Elton AI":"Elton AI 密钥","Для озвучки. Хранится в хранилище и синхронизируется вместе с ним.":"用于朗读。存储在仓库中并随之同步。","Локальная модель: текст никуда не уходит.":"本地模型：文本不会外传。","Без этих функций читалка работает полностью офлайн.":"不使用这些功能时，阅读器完全离线运行。","Что делать с фрагментом. Пусто — встроенный разбор.":"如何处理片段。留空则使用内置解析。","Пусто — всё хранилище.":"空 — 整个存储库。","Прогресс и выделения. Пусто — рядом с книгами.":"进度和标注。空 — 书籍旁边。","Прогресс и выделения едут вместе с хранилищем.":"进度和标注随存储库一起移动。","Ежедневная резервная копия":"每日备份","Копия прогресса и выделений за последние 7 дней.":"最近 7 天的进度和标注副本。","Файлы данных чтения:":"阅读数据文件：","Разобранные PDF на этом устройстве.":"此设备上已解析的 PDF。","Напишите в телеграм-бот @book_in_obsidian_bot.":"请在 Telegram 机器人 @book_in_obsidian_bot 中留言。","Как всё устроено и что делает каждая настройка.":"工作原理及各项设置的作用。","Чтение вслух":"朗读","Живой голос Elton AI, звучащее слово подсвечено.":"Elton AI 真人语音，朗读词语高亮显示。","Связь с заметками":"关联笔记","Заметки со ссылкой на абзац видны прямо в тексте.":"链接到段落的笔记直接显示在文本中。","Слова и дневник":"生词与日记","Карточки для повторения и чтение в ежедневной заметке.":"复习卡片和阅读记录在每日笔记中。","Сколько осталось":"剩余时间","Минуты до конца главы и книги, на виду.":"章节和全书剩余分钟数，一目了然。","Быстрые PDF":"快速 PDF","Нет заметок в «{0}»":"\"{0}\"中没有笔记","Заметка книги: {0}":"书籍笔记：{0}","Шаблон книги: {0}":"书籍模板：{0}","\n\n**Перевод:**\n{0}":"\n\n**翻译：**\n{0}","{0} — стр. {1}":"{0} — 第 {1} 页","Дописать цитату в «{0}» вместо отдельной заметки":"将引用追加到\"{0}\"而不是创建单独的笔记","Фрагмент уходит на {0} только по вашему сообщению. Остальное работает офлайн.":"片段仅在您发送消息时发送到 {0}。其余功能离线工作。","Кэш PDF очищен: {0}":"PDF 缓存已清除：{0}","Книг: {0}. Привязки заметок, категории, шаблоны. Сами заметки не удаляются.":"书籍数：{0}。笔记关联、分类、模板。笔记本身不会被删除。","ИИ о книге":"关于本书的 AI","Спросить о книге":"询问这本书","Разобрать выделенное":"解析所选内容","Показать панели":"显示工具栏","Без панелей":"隐藏工具栏","Без панелей / показать панели":"隐藏 / 显示工具栏","Без панелей на компьютере":"电脑上隐藏工具栏","Верхняя и нижняя панели убраны, книга на всё окно; подведите мышь к краю — панель появится. Ещё: ⋮ книги или команда.":"隐藏顶部和底部工具栏，书籍占满整个窗口；鼠标移到边缘时工具栏会出现。也可在书籍的 ⋮ 菜单或命令中切换。","У Elton AI сейчас закончились кредиты на озвучку — попробуйте позже.":"Elton AI 的朗读额度暂时用完了，请稍后再试。","Не удалось связаться с сервисом. Проверьте интернет и попробуйте ещё раз.":"无法连接服务，请检查网络后重试。","Повторить":"重试","Напомни, что было":"提醒我之前的内容"};
 let __erLang = "ru";
 function __erSetLang(v) { __erLang = v || "ru"; }
 function erLocale() { return { ru: "ru-RU", en: "en-GB", zh: "zh-CN" }[__erLang] || "ru-RU"; }
@@ -505,12 +509,28 @@ function __ertr(s){
 
 
 
+// The language to translate into, until the reader has used translation at all: the
+// interface language. The default was Russian for everyone, so an English or Chinese
+// reader who switched on the vocabulary got cards with Russian translations.
+function erFollowTranslateLang(s) {
+  // The same for the language the AI answers in. Readers who had picked English or
+  // Chinese before the AI appeared kept its Russian default.
+  if (!s.aiEnabled && s.language !== "ru" && (s.aiInto || "русском") === "русском") s.aiInto = { en: "English", zh: "中文" }[s.language] || s.aiInto;
+  if (s.translateEnabled || s.vocabEnabled || !["ru", "en", "zh-CN"].includes(s.translateTo || "ru")) return;
+  s.translateTo = { ru: "ru", en: "en", zh: "zh-CN" }[s.language] || "ru";
+}
 const VIEW_TYPE = "elton-reader";
 // Per device, in Obsidian's local storage: the book open in the phone's reader
 // dialog right now. A dialog is not part of the saved workspace, so without this
 // a restart always lands back on the vault instead of the page being read.
 // (Idea and first version: PR #17 by T-Damer.)
 const ER_OPEN_BOOK_KEY = "elton-reader-open-book";
+// { p: path, n: how many times in a row its opening was begun and not finished }
+const ER_OPENING_KEY = "elton-reader-opening";
+// Places and highlights not written to their files yet (_keepOwed).
+const ER_OWED_KEY = "elton-reader-owed";
+// A move of the reading data to another folder that has not worked out yet.
+const ER_HOME_KEY = "elton-reader-home";
 const DEFAULT = {
   // Interface language: "ru" (default) or "en".
   language: "ru",
@@ -589,10 +609,6 @@ const DEFAULT = {
   bookCovers: {},
   // The one-time hint about «›» (continue the selection) was shown.
   carryHintShown: false,
-  // How the user syncs their vault between devices. Progress & highlights are
-  // stored AS FILES inside the vault, so they ride whatever sync is in use —
-  // this is mostly informational + tunes how aggressively we re-read on open.
-  syncMode: "auto",
   // Opt-in: on PDF pages that have BOTH a picture and extractable text, also show
   // the page artwork above the text. Off by default — by default an image is only
   // shown when the page's text can't be extracted (scans, full-page figures), so
@@ -637,8 +653,13 @@ const DEFAULT = {
   // EPUB/FB2 have no pages: «стр. N из M» counts ~1800 characters as a page,
   // about a page of a printed book. "A 700-page book became 2900" — screens.
   virtualPages: true,
-  // Accumulated reading seconds per day: { "YYYY-MM-DD": seconds }. Kept to the
-  // last ~90 days. Local (in data.json) — a personal habit log, not synced.
+  // Books to read this year; 0 — no such goal. When a book was read to its end:
+  // { path: time }, written once, so that a look into it later does not move it.
+  yearGoalBooks: 0,
+  finishedAt: {},
+  // Accumulated reading seconds per day: { "YYYY-MM-DD": seconds }. Kept for a
+  // little over a year, for the squares of the year. Local (in data.json) — a
+  // personal habit log, not synced.
   readingLog: {},
   // Untrimmed lifetime reading total (seconds). readingLog is capped to ~90 days,
   // so this separate counter is what powers the honest "all-time" total shown to
@@ -673,6 +694,7 @@ const DEFAULT = {
   aiKey: "",
   aiModel: "",
   aiBase: "",
+  aiLocalUrl: "",
   aiInto: "русском",
   // Озвучка через Elton AI: голос и скорость. ttsEnabled не задан по
   // умолчанию — миграция включает его тем, у кого уже есть ключ Elton AI.
@@ -1003,6 +1025,10 @@ function captureDeviceProfile(settings) {
 // Parsing instead of assigning removes the question entirely.
 function svgIcon(el, name) {
   if (!el) return el;
+  // The same icon stays as it is. The timer drew its own anew every second, and
+  // a press that fell on that moment was lost: what had been pressed was gone.
+  if (el._erIcon === name && el.childNodes.length === 1 && String(el.firstChild.nodeName).toLowerCase() === "svg") return el;
+  el._erIcon = name;
   el.empty();
   try {
     let markup = icon(name);
@@ -1060,6 +1086,115 @@ function erRevealWhenSettled(view) {
     erHideVeil(view);
   };
   view._revealT = win.setTimeout(check, ER_SETTLE_MS);
+}
+// One layout of a book at a time.
+//
+// A note opened beside the book changes the width of the page, and the reader
+// hears of it twice: from Obsidian's "layout-change" and from the size observer.
+// The second layout used to start while the first was still measuring. It asked
+// a half-built page where the reader was, and the search for "the first
+// paragraph on screen" ran through to the last paragraph of the book; it also
+// left the text in the box twice. The reader saw the end of the book, or a blank
+// page. The same happened when a setting was changed twice in a row, and on a
+// phone when the book was still opening as its window settled.
+//
+// `run` starts at once when nothing is being laid out, else after what is.
+function erLayoutTurn(view, run) {
+  const before = view._layoutTail;
+  const job = before ? before.then(run) : run();
+  const tail = job.catch(() => { /* whoever asked for it hears of it */ })
+    .then(() => { if (view._layoutTail === tail) view._layoutTail = null; });
+  view._layoutTail = tail;
+  return job;
+}
+// Any number of requests made during a layout need one more run after it.
+// `onlyIfStale`: the size of the page changed, nothing else did — so there is
+// nothing left to do if the layout that was running already used the new size.
+function erRelayout(view, run, onlyIfStale) {
+  if (!onlyIfStale) view._relayoutAsked = true;
+  if (view._relayoutWaiting) return view._relayoutWaiting;
+  const waits = !!view._layoutTail;
+  const job = erLayoutTurn(view, async () => {
+    view._relayoutWaiting = null;
+    const asked = view._relayoutAsked;
+    view._relayoutAsked = false;
+    if (asked || !waits || view._layoutStale()) await run();
+    else if (view._setRelayout) view._setRelayout(false);
+  });
+  if (waits) view._relayoutWaiting = job;
+  return job;
+}
+// A jump asked for while the book is being laid out waits for the layout. Its
+// page would come from a half-built book, and the layout would then put the
+// reader back where they were: with the contents just opened beside the book, a
+// click on a chapter did nothing. A book in a tab behind another one has no
+// pages to count at all, every jump there ended at the first page.
+// While another book is being opened in the tab, the pages of the one before it
+// are still counted: a page number typed then was saved as the place of the new
+// book, and it opened at its beginning.
+function erWhenLaidOut(view, go) {
+  const book = view._openToken;
+  let tries = 0;
+  const tick = () => {
+    if (view._openToken !== book) return;
+    const busy = erLayoutOf(view);
+    if (busy) { busy.then(tick); return; }
+    if (view.areaEl && view.areaEl.clientWidth && erHasPages(view)) { go(); return; }
+    if (++tries < 40) window.setTimeout(tick, 50);
+  };
+  tick();
+}
+// The layout that is running, or one owed to a tab just shown again.
+function erLayoutOf(view) {
+  if (view._relayoutOwed && !view._layoutTail && view._layoutStale()) view.repaginate(true);
+  return view._layoutTail;
+}
+// The pages of the book in `file` are laid out here. Before that the pager holds
+// those of the book opened before it, or none, and the place read off them was
+// saved: «Pages» and «Scrolling» pressed one after the other put it at 0 %.
+function erHasPages(view) {
+  const flow = view.pager && view.pager.flow;
+  return !!(view._laid && view.file && view.bookHtml && flow && flow.isConnected);
+}
+// The spot to keep while the book is laid out again. As long as the reader has
+// not turned the page since the last re-layout, it is the spot from before it:
+// the page that holds the spot may begin a little earlier, and taking that
+// beginning each time moved the book back by a page whenever a side panel was
+// opened and closed.
+function erReadingSpot(view) {
+  const pg = view.pager, kept = view._spot;
+  if (kept && kept.flow === pg.flow && (pg.scrollMode ? Math.abs(pg.clip.scrollTop - kept.y) < 3 : kept.spread === pg.spread)) return kept;
+  const block = pg.currentBlockIndex();
+  return { block, anchor: erAnchorFor(block), pct: pg.currentPct };
+}
+// The spot of one element of the text (a footnote number): its paragraph, the
+// letter in it and, for scrolling, how far down the screen it stood.
+function erSpotOf(view, el) {
+  const own = el && el.closest ? el.closest("p,h1,h2,h3,h4") : null;
+  const block = own ? Array.from(view.pager._blocks()).indexOf(own) : -1;
+  if (block < 0) return null;
+  const r = docOf(own).createRange();
+  r.setStart(own, 0);
+  r.setEndBefore(el);
+  return { block, anchor: { block, off: r.toString().length }, pct: view.pager.currentPct, el, dy: el.getBoundingClientRect().top - view.areaEl.getBoundingClientRect().top };
+}
+function erSpotSpread(pager, spot, total) {
+  const pic = spot.anchor && spot.anchor.pic >= 0 ? pager.spreadForPic(spot.anchor.pic, spot.anchor.np) : null;
+  if (pic != null) return pic;
+  if (spot.anchor && spot.anchor.pic >= 0 && !spot.anchor.own || !pager._blocks().length) return Math.round(spot.pct * Math.max(0, total - 1));
+  if (spot.anchor) return pager.spreadForBlock(spot.anchor.block, spot.anchor.off);
+  if (typeof spot.block === "number" && spot.block >= 0) return pager.spreadForBlock(spot.block);
+  return Math.round(spot.pct * Math.max(0, total - 1));
+}
+function erKeepSpot(view, spot) {
+  view._spot = { block: spot.block, anchor: spot.anchor, pct: spot.pct, flow: view.pager.flow, spread: view.pager.spread, y: view.pager.scrollMode ? view.pager.clip.scrollTop : 0 };
+}
+// To the spot, down to its line while scrolling.
+function erJumpToSpot(pager, spread, spot) {
+  const a = spot && spot.anchor;
+  if (a && a.pic >= 0) return pager.jumpToPic(spread, a);
+  if (a) return pager.jumpToSpot(spread, a.block, a.off);
+  return spot && spot.block >= 0 && pager._blocks().length ? pager.jumpToSpot(spread, spot.block, 0) : pager.jumpTo(spread);
 }
 // Подсветка выделения на телефоне — только в режиме страниц.
 //
@@ -1165,6 +1300,14 @@ function erTextPoint(block, pos, atEnd) {
 // A book's name as a reader would write it. Files from download sites come as
 // "Деньги_в_сетевом_маркетинге_by_…" — the underscores are only there for the
 // file system, and they were shown as is in the library and the title bar.
+// Which reader each kind of file goes to.
+const ER_KIND = { epub: "epub", fb2: "fb2", fbz: "fb2", pdf: "pdf", md: "md", txt: "txt", docx: "docx", mobi: "mobi", azw: "mobi", azw3: "mobi", cbz: "cbz" };
+const erExt = (file) => String(file && file.extension || "").toLowerCase();
+const erKind = (file) => ER_KIND[erExt(file)] || "pdf";
+const ER_BOOK_EXT = /^(epub|fb2|fbz|pdf|mobi|azw|azw3|cbz)$/;
+// Text files and Word documents are first of all somebody's papers. They open in
+// the reader when asked to, and only then stand among the books.
+const ER_PAPER_EXT = /^(txt|docx)$/;
 function erBookTitle(file) {
   const n = String(file && file.basename || "");
   return n.replace(/_+/g, " ").replace(/\s+/g, " ").trim() || n;
@@ -1234,7 +1377,7 @@ function readerTodayKey() {
 }
 // ── Reading statistics ──────────────────────────────────────────────────────
 // Pure helpers over the reading log so the stats card can be unit-tested without
-// a vault. The log is { "YYYY-MM-DD": seconds } trimmed to ~90 days.
+// a vault. The log is { "YYYY-MM-DD": seconds }, the last 400 days of it.
 
 // "2 ч 15 мин" reads better than "135 мин" once someone has been reading a while.
 // Below an hour we stay in minutes; a fresh install shows "—" rather than "0 мин",
@@ -1273,11 +1416,41 @@ function readingStreak(log, todayKey) {
   return n;
 }
 // Everything the stats card needs, in one pass.
-function readingStats(log, lifetimeSeconds, todayKey) {
-  const l = log || {};
+// The last `weeks` weeks up to today, day by day from a Monday. How dark a day
+// is: against the reader's own daily goal, by time or by pages, whichever is more.
+// → [{ key, sec, pages, level: 0…4 }]
+function readingYear(st, todayKey, weeks, goalSec, goalPages) {
+  const time = st.readingLog || {}, pages = st.pagesLog || {}, out = [];
+  const wd = (new Date(todayKey + "T12:00:00Z").getUTCDay() + 6) % 7;
+  for (let i = (weeks - 1) * 7 + wd; i >= 0; i--) {
+    const key = shiftDayKey(todayKey, -i), sec = time[key] || 0, pg = pages[key] || 0, r = Math.max(sec / goalSec, pg / goalPages);
+    out.push({ key, sec, pages: pg, level: !(r > 0) ? 0 : r < 0.5 ? 1 : r < 1 ? 2 : r < 2 ? 3 : 4 });
+  }
+  return out;
+}
+// The day a book was read to the end, or 0: the earliest of the shelf «Прочитано»,
+// the last page reached, and a place at the end from before that was noted.
+function erFinishedOn(plugin, p) {
+  const s = plugin.settings, shelf = (s.bookShelf || {})[p], pr = (plugin.progress || {})[p];
+  const days = [shelf && shelf.s === "done" && shelf.t, (s.finishedAt || {})[p], pr && pr.percent >= 98 && pr.lastRead].filter((t) => t > 0);
+  return days.length ? Math.min(...days) : 0;
+}
+function booksReadIn(plugin, year) {
+  const s = plugin.settings, all = new Set([s.bookShelf, s.finishedAt, plugin.progress].flatMap((m) => Object.keys(m || {}))), days = new Map();
+  for (const p of all) {
+    // Under its old name and the new one it is one book.
+    const t = erFinishedOn(plugin, p), to = (s.movedBooks || {})[p], name = to && all.has(to) ? to : p;
+    if (t) days.set(name, Math.min(t, days.get(name) || t));
+  }
+  return [...days.values()].filter((t) => new Date(t).getFullYear() === year).length;
+}
+function readingStats(log, lifetimeSeconds, todayKey, pages) {
+  const l = log || {}, pg = pages || {};
   const keys = Object.keys(l);
   const logSum = keys.reduce((a, k) => a + (l[k] || 0), 0);
-  const daysRead = keys.filter((k) => (l[k] || 0) > 0).length;
+  const timed = keys.filter((k) => (l[k] || 0) > 0).length;
+  // A day read without the timer is a day with a book too.
+  const daysRead = timed + Object.keys(pg).filter((k) => pg[k] > 0 && !(l[k] > 0)).length;
   let best = 0, bestDay = "";
   for (const k of keys) if ((l[k] || 0) > best) { best = l[k]; bestDay = k; }
   // Lifetime is untrimmed and wins, but never report less than the log proves.
@@ -1293,7 +1466,7 @@ function readingStats(log, lifetimeSeconds, todayKey) {
     streak: readingStreak(l, todayKey),
     daysRead,
     best, bestDay,
-    avgPerDay: daysRead ? Math.round(logSum / daysRead) : 0,
+    avgPerDay: timed ? Math.round(logSum / timed) : 0,
     recent,
   };
 }
@@ -1591,14 +1764,16 @@ function erTtsSynthHedged(settings, text, race) {
 }
 // ── Word timing from the sound itself ────────────────────────────────────────
 // Weight of a word ≈ how long it takes to say: its vowels (syllables).
-function erTtsWeight(word) {
+function erTtsWeight(word, ru) {
   // A dash or a lone quote is not said: it takes almost no time.
   if (!/[\p{L}\p{N}]/u.test(word)) return 0.2;
+  // Figures are read out in full: «1698» is eleven syllables in Russian.
+  if (/^[^\p{L}]*[IVXLCDM]{2,}[^\p{L}]*$/u.test(word)) return ru ? 4 : 2;
+  const num = (word.match(/[1-9]/g) || []).length * (ru ? 2.6 : 1.8);
   const han = (word.match(/[\u3040-\u30ff\u3400-\u9fff]/g) || []).length;
-  if (han) return Math.max(1, han);
+  if (han) return Math.max(1, han + num);
   const v = (word.match(/[аеёиоуыэюяaeiouyäöüéèêàáâíìóòôúùåøæœ]/gi) || []).length;
-  const d = (word.match(/\d/g) || []).length;
-  return Math.max(1, v + d * 1.2);
+  return Math.max(1, v + num);
 }
 // Pauses inside the speech: runs of quiet 10 ms frames of 120 ms or more.
 function erTtsPauses(pcm, rate) {
@@ -1629,58 +1804,60 @@ function erTtsPauses(pcm, rate) {
 }
 // Start time of every word of a chunk, in seconds of its audio.
 function erTtsTimes(toks, pcm, rate) {
-  const w = toks.map((t) => erTtsWeight(t.txt));
-  const cum = [0];
-  for (const x of w) cum.push(cum[cum.length - 1] + x);
-  const total = cum[cum.length - 1] || 1;
-  const sig = pcm ? erTtsPauses(pcm, rate) : null;
-  const start = sig ? sig.start : 0;
-  const end = sig ? sig.end : 0;
-  // Anchors: [word index, time]. Word i starts at its anchor time.
-  const anchors = [[0, start]];
-  if (sig && sig.pauses.length) {
-    // Where punctuation lets the voice pause, and how likely a pause is there.
-    const bounds = [];
-    for (let i = 0; i < toks.length - 1; i++) {
-      const t = toks[i].txt;
-      const str = toks[i].paraEnd ? 4 : /[.!?…]["»”')\]]*$/.test(t) ? 3 : /[,;:]["»”')\]]*$/.test(t) ? 2 : /^[—–-]$/.test(toks[i + 1].txt) ? 1.5 : 0;
-      if (str) bounds.push({ i: i + 1, str, exp: start + (cum[i + 1] / total) * (end - start) });
-    }
-    const span = Math.max(0.5, end - start);
-    let from = 0;
-    for (const p of sig.pauses) {
-      const mid = (p.a + p.b) / 2;
-      let best = -1, bestCost = Infinity;
-      for (let k = from; k < bounds.length; k++) {
-        const cost = Math.abs(bounds[k].exp - mid) / span - bounds[k].str * 0.04;
-        if (cost < bestCost) { bestCost = cost; best = k; }
-        if (bounds[k].exp - mid > span * 0.35) break;
-      }
-      if (best >= 0 && bestCost < 0.25) {
-        anchors.push([bounds[best].i, p.b]);
-        from = best + 1;
-      }
-    }
+  const n = toks.length, cum = [0];
+  const ru = toks.some((t) => /[а-яё]/i.test(t.txt));
+  for (const t of toks) cum.push(cum[cum.length - 1] + erTtsWeight(t.txt, ru));
+  const all = cum[n] || 1, sig = pcm ? erTtsPauses(pcm, rate) : null;
+  if (!sig) return toks.map((_, i) => cum[i] * 0.07);
+  const P = sig.pauses, S = P.length, still = [0];
+  for (const p of P) still.push(still[still.length - 1] + p.b - p.a);
+  // Seconds of voice per unit of weight, the silences taken out.
+  const pace = Math.max(0.01, (sig.end - sig.start - still[S]) / all);
+  // Where the text lets the voice stop, and how sure it is to stop there.
+  const B = [{ i: 0, miss: 0 }];
+  for (let i = 0; i < n - 1; i++) {
+    const t = toks[i].txt;
+    const miss = toks[i].paraEnd ? 5 : /[.!?…。！？]["»”')\]]*$/.test(t) ? 4 : /[;:；：]["»”')\]]*$/.test(t) ? 1.6 : /[,，、]["»”')\]]*$/.test(t) ? 1 : /^[—–-]+$/.test(toks[i + 1].txt) || /^[—–-]+$/.test(t) ? 0.6 : -1;
+    if (miss >= 0) B.push({ i: i + 1, miss });
   }
-  anchors.push([toks.length, end || start + total * 0.07]);
-  // Between anchors, words share the time by weight.
-  const times = new Array(toks.length).fill(0);
-  for (let a = 0; a < anchors.length - 1; a++) {
-    const [i0, t0] = anchors[a];
-    const [i1, t1] = anchors[a + 1];
-    const wsum = cum[i1] - cum[i0] || 1;
-    // the segment ends where the next pause began, not where speech resumed
-    for (let i = i0; i < i1; i++) times[i] = t0 + ((cum[i] - cum[i0]) / wsum) * Math.max(0, t1 - t0);
+  B.push({ i: n, miss: 0 });
+  // The cheapest way to lay the pauses on those places: the voice keeps its pace
+  // between them, a full stop is seldom read over, a long silence is seldom
+  // in the middle of a phrase. One wrong guess no longer shifts all the rest.
+  const K = B.length, best = new Map(), key = (j, k) => j * K + k;
+  const from = (j) => j < 0 ? sig.start : P[j].b, to = (j) => j < S ? P[j].a : sig.end;
+  best.set(key(0, 0), { c: 0, prev: null, j: -1, k: 0 });
+  for (let j = 0; j <= S; j++) for (let k = 1; k < K; k++) {
+    if ((j === S) !== (k === K - 1)) continue;
+    let win = null, skipP = 0;
+    for (let jj = j - 1; jj >= -1 && jj >= j - 9; jj--) {
+      let skipB = 0;
+      for (let kk = k - 1; kk >= 0 && kk >= k - 12; kk--) {
+        const st = (jj < 0) === (kk === 0) ? best.get(key(jj + 1, kk)) : null;
+        if (st) {
+          const w = cum[B[k].i] - cum[B[kk].i], said = to(j) - from(jj) - (still[j] - still[jj + 1]);
+          const d = said / pace - w, c = st.c + skipP + skipB + d * d / (0.35 * w + 1);
+          if (!win || c < win.c) win = { c, prev: st, j, k };
+        }
+        skipB += B[kk].miss;
+      }
+      if (jj >= 0) skipP += 0.6 + Math.min(4, (P[jj].b - P[jj].a) * 8);
+    }
+    if (win) best.set(key(j + 1, k), win);
   }
-  if (sig) {
-    for (let a = 1; a < anchors.length - 1; a++) {
-      // words just before a pause end before it: squeeze them into speech time
-      const [i1] = anchors[a];
-      const p = sig.pauses.find((q) => Math.abs(q.b - anchors[a][1]) < 1e-6);
-      if (!p) continue;
-      const [i0, t0] = anchors[a - 1];
-      const wsum = cum[i1] - cum[i0] || 1;
-      for (let i = i0; i < i1; i++) times[i] = t0 + ((cum[i] - cum[i0]) / wsum) * Math.max(0, p.a - t0);
+  const way = [];
+  for (let st = best.get(key(S + 1, K - 1)); st; st = st.prev) way.unshift(st);
+  if (way.length < 2) way.splice(0, way.length, { j: -1, k: 0 }, { j: S, k: K - 1 });
+  // Between two known places the words share the voice by weight; a silence that
+  // belongs to none of them is stepped over.
+  const times = new Array(n).fill(0);
+  for (let a = 0; a + 1 < way.length; a++) {
+    const u = way[a], v = way[a + 1], i0 = B[u.k].i, i1 = B[v.k].i, w = cum[i1] - cum[i0] || 1;
+    const said = Math.max(0, to(v.j) - from(u.j) - (still[v.j] - still[u.j + 1]));
+    for (let i = i0; i < i1; i++) {
+      let t = from(u.j) + (cum[i] - cum[i0]) / w * said;
+      for (let q = u.j + 1; q < v.j && P[q].a <= t; q++) t += P[q].b - P[q].a;
+      times[i] = t;
     }
   }
   return times;
@@ -1747,8 +1924,8 @@ function erTopLoc(view, tr, root) {
 // writes come back through the same event.
 async function erReloadSyncedData(plugin) {
   try {
-    const hl = await plugin._loadHighlightsFromVault();
-    if (hl && JSON.stringify(hl) !== JSON.stringify(plugin.highlights)) {
+    const hl = await plugin._freshHighlights(), came = hl && JSON.stringify(hl) !== JSON.stringify(plugin.highlights);
+    if (came) {
       plugin.highlights = hl;
       for (const r of plugin._readers()) {
         // Not under a finger: a selection being made keeps its page as it is.
@@ -1757,13 +1934,28 @@ async function erReloadSyncedData(plugin) {
         try { erRenderFlowHighlights(r); } catch { /* next open will draw them */ }
       }
     }
+    if (plugin._dropT && came) plugin._dropJoined();
     const pr = await plugin._loadProgressFromVault();
-    if (pr && JSON.stringify(pr) !== JSON.stringify(plugin.progress)) {
-      // The book on screen stays where the reader is; the rest takes the
-      // other device's place.
-      const open = new Set(plugin._readers().map((r) => r.file && r.file.path).filter(Boolean));
-      for (const k of Object.keys(pr)) if (!open.has(k)) plugin.progress[k] = pr[k];
+    const open = new Set(plugin._readers().map((r) => r.file && r.file.path).filter(Boolean));
+    const cleared = plugin.settings.placesClearedAt || 0;
+    for (const k of Object.keys(plugin.progress)) if (!pr[k] && ((plugin.progress[k] || {}).lastRead || 0) <= cleared) delete plugin.progress[k];
+    for (const k of Object.keys(pr)) {
+      const mine = plugin.progress[k];
+      if (mine && !((pr[k].lastRead || 0) > (mine.lastRead || 0))) continue;
+      // Read on another device while the book stands open here: the page on the
+      // screen stays, but the later place is the one remembered. The older one
+      // used to be, and any setting changed here sent it to every device. The
+      // next page turned here writes over it; it stays in the book's history.
+      if (open.has(k)) {
+        plugin._recordBackup(k, pr[k], Date.now());
+        for (const r of plugin._readers()) if (r.file && r.file.path === k) erOfferPlace(r, pr[k]);
+      }
+      plugin.progress[k] = pr[k];
     }
+    // That device had not heard of the later places known here when it wrote.
+    if (plugin._prAhead && !plugin._prSaving && !plugin._moveT) void plugin._saveProgressToVault(true);
+    // The file somebody was waiting for has come: what was held back goes in.
+    if (plugin._homeT) plugin._homeNow();
   } catch (e) { console.warn("Book Reader: could not reload synced data", e); }
 }
 function erAfterExternalChange(plugin, old) {
@@ -1771,8 +1963,9 @@ function erAfterExternalChange(plugin, old) {
   for (const leaf of plugin.app.workspace.getLeavesOfType(LIB_VIEW_TYPE)) {
     try { if (leaf.view && leaf.view._refresh) leaf.view._refresh(); } catch (e) { console.warn("Book Reader: library refresh failed", e); }
   }
-  const look = ["theme", "fontSize", "fontFamily", "lineHeight", "columns", "textAlign", "vAlign", "einkMode", "readMode",
-    "firstLineIndent", "paraSpacing", "pageMargin", "hyphenate", "pdfShowFiguresOnTextPages", "chapterHeadings"];
+  const look = ["theme", "fontSize", "fontFamily", "customFontName", "customFontFile", "lineHeight", "columns", "textAlign",
+    "vAlign", "einkMode", "readMode", "paraIndent", "paraSpacing", "pageMargin", "maxLineCh", "chapterBreaks",
+    "pageTexture", "pageTextureFile", "pageTextureMode", "pageTurnAnimation"];
   const moved = look.some((k) => JSON.stringify(old[k]) !== JSON.stringify(s[k]));
   for (const r of plugin._readers()) {
     try {
@@ -1883,40 +2076,104 @@ const ER_TOPUP_MIN = 100, ER_TOPUP_MAX = 50000;
 function erFmtRub(v) {
   return (Math.floor(Number(v) * 100) / 100).toLocaleString(erLocale(), { maximumFractionDigits: 2 }) + " ₽";
 }
-async function erEltonBalance(key) {
+// «Безлимит»: a month of the quick model and the voice with no meter, up to a
+// fair limit; past it both go on, but take money from the balance.
+const ER_UNLIM_URL = "https://base.eltonlabs.org/api/key/unlim";
+const ER_UNLIM = { price: 490, days: 30, rubHour: 93,
+  // Models it covers. The proxy keeps the same list (FAST_FREE_MODELS).
+  free: ["anthropic/claude-haiku-5.5", "anthropic/claude-haiku-4.5", "google/gemini-3.5-flash-lite", "deepseek/deepseek-v4.1-flash"] };
+// What the key has: { balance, unlim: { until, pct } | null }, or null when the
+// server did not say.
+async function erEltonAccount(key) {
   const k = await erEltonProbe(key);
   const r = await requestUrl({ url: ER_TTS_HOSTS[k] + "/balance", headers: { Authorization: "Bearer " + key }, throw: false });
-  let v = null;
-  try { v = Number(r.json && r.json.balance); } catch { /* not JSON */ }
-  return r.status === 200 && Number.isFinite(v) ? v : null;
+  let j = null;
+  try { j = r.json; } catch { /* not JSON */ }
+  const v = j && j.balance != null ? Number(j.balance) : NaN;
+  if (r.status !== 200 || !Number.isFinite(v)) return null;
+  const u = j.unlim && j.unlim.until ? j.unlim : null;
+  const pct = u && u.fastUsedPct != null ? Number(u.fastUsedPct) : NaN;
+  return { balance: v, unlim: u ? { until: String(u.until).slice(0, 10), pct: Number.isFinite(pct) ? Math.max(0, Math.min(100, Math.round(pct))) : null } : null };
 }
-function erBalanceRow(tab, c) {
+async function erEltonBalance(key) {
+  const a = await erEltonAccount(key);
+  return a ? a.balance : null;
+}
+// "2027-01-17" → «17 января», in the interface language.
+function erDayMonth(iso) {
+  const [y, m, d] = String(iso).split("-").map(Number);
+  return y && m && d ? new Date(y, m - 1, d).toLocaleDateString(erLocale(), { day: "numeric", month: "long" }) : String(iso);
+}
+// The limit is counted by calendar months, on the server's clock (UTC).
+function erUnlimReset() {
+  const n = new Date();
+  return erDayMonth(new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth() + 1, 1)).toISOString().slice(0, 10));
+}
+function erBalanceRow(tab, c, onAccount) {
   const key = erTtsKey(tab.plugin.settings);
   const row = new Setting(c).setName(__ertr("Баланс Elton AI")).setDesc(__ertr("Загружаю…"));
+  const plan = new Setting(c);
+  plan.settingEl.hide();
+  let planBtn = null;
   const paint = async () => {
     row.setDesc(__ertr("Загружаю…"));
-    let v = null;
-    try { v = await erEltonBalance(key); } catch { /* offline */ }
-    row.setDesc(v == null ? __ertr("Не удалось узнать баланс — проверьте ключ и интернет.") : __ertr("Осталось {0}", erFmtRub(v)));
-    return v;
+    let a = null;
+    try { a = await erEltonAccount(key); } catch { /* offline */ }
+    row.setDesc(a == null ? __ertr("Не удалось узнать баланс — проверьте ключ и интернет.") : __ertr("Осталось {0}", erFmtRub(a.balance)));
+    plan.settingEl.toggle(!!a);
+    if (a) {
+      const u = a.unlim;
+      plan.setName(u ? __ertr("Безлимит до {0}", erDayMonth(u.until)) : __ertr("Безлимит: {0} ₽ за {1} дней", ER_UNLIM.price, ER_UNLIM.days));
+      plan.setDesc(!u ? __ertr("Быстрая модель и озвучка без счётчика: около 1000 вопросов или 4 часов озвучки в месяц. Без автопродления.")
+        : u.pct == null ? __ertr("Быстрая модель и озвучка не тратят баланс.")
+        : u.pct >= 100 ? __ertr("Лимит этого месяца закончился: до {0} ответы и озвучка идут с баланса, около {1} ₽ за час озвучки.", erUnlimReset(), ER_UNLIM.rubHour)
+        : __ertr("Использовано {0}% лимита месяца. Быстрая модель и озвучка не тратят баланс.", u.pct));
+      planBtn.setButtonText(u ? __ertr("Продлить") : __ertr("Подключить"));
+    }
+    if (onAccount) onAccount(a);
+    return a ? a.balance : null;
   };
   row.addExtraButton((b) => b.setIcon("refresh-cw").setTooltip(__ertr("Обновить")).onClick(() => { paint(); }));
   row.addButton((b) => b.setButtonText(__ertr("Пополнить")).setCta().onClick(() => new ErTopupModal(tab.app, key, paint).open()));
+  plan.addButton((b) => { planBtn = b; b.onClick(() => new ErTopupModal(tab.app, key, paint, true).open()); });
   paint();
 }
+// Said once a month at 80 % of the limit and once when the balance starts to
+// pay — while the voice plays or after an answer, never more often.
+let erUnlimAsked = 0;
+async function erUnlimNotice(plugin) {
+  const s = plugin.settings, key = erTtsKey(s);
+  if (!key || Date.now() - erUnlimAsked < 5 * 60e3) return;
+  erUnlimAsked = Date.now();
+  let a = null;
+  try { a = await erEltonAccount(key); } catch { return; }
+  if (!a || !a.unlim || a.unlim.pct == null) return;
+  const m = new Date().toISOString().slice(0, 7);
+  const told = s.unlimTold && s.unlimTold.m === m ? Number(s.unlimTold.p) || 0 : 0;
+  const now = a.unlim.pct >= 100 ? 100 : a.unlim.pct >= 80 ? 80 : 0;
+  if (now <= told) return;
+  s.unlimTold = { m, p: now };
+  await plugin.saveAll();
+  new Notice(now === 100
+    ? __ertr("Лимит Безлимита на этот месяц закончился. Дальше озвучка идёт с баланса, около {0} ₽ в час.", ER_UNLIM.rubHour)
+    : __ertr("Использовано {0}% лимита Безлимита на этот месяц. Когда он закончится, озвучка пойдёт с баланса, около {1} ₽ в час.", a.unlim.pct, ER_UNLIM.rubHour), 12e3);
+}
 const ErTopupModal = class extends Modal {
-  constructor(app, key, onPaid) {
+  constructor(app, key, onPaid, unlim) {
     super(app);
     this.key = key;
     this.onPaid = onPaid;
+    this.unlim = unlim === true;
     this.timer = 0;
   }
   onOpen() {
     const c = this.contentEl;
     c.empty();
     this.modalEl.addClass("er-topup-modal");
-    c.createEl("h3", { text: __ertr("Пополнить баланс Elton AI") });
-    c.createEl("p", { cls: "er-topup-desc", text: __ertr("Любая сумма от {0} до {1} ₽. Оплата картой через Prodamus — деньги придут на этот ключ сами.", ER_TOPUP_MIN, ER_TOPUP_MAX.toLocaleString(erLocale())) });
+    c.createEl("h3", { text: this.unlim ? __ertr("Безлимит на {0} дней", ER_UNLIM.days) : __ertr("Пополнить баланс Elton AI") });
+    c.createEl("p", { cls: "er-topup-desc", text: this.unlim
+      ? __ertr("Быстрая модель ИИ и озвучка без счётчика: около 1000 вопросов или 4 часов озвучки в месяц. Разовая оплата {0} ₽ картой через Prodamus, без автопродления.", ER_UNLIM.price)
+      : __ertr("Любая сумма от {0} до {1} ₽. Оплата картой через Prodamus — деньги придут на этот ключ сами.", ER_TOPUP_MIN, ER_TOPUP_MAX.toLocaleString(erLocale())) });
     const inp = c.createEl("input", { cls: "er-topup-input", attr: { type: "number", min: String(ER_TOPUP_MIN), max: String(ER_TOPUP_MAX), step: "1", placeholder: __ertr("Сумма, ₽"), inputmode: "numeric" } });
     inp.value = "500";
     const chips = c.createDiv("er-topup-chips");
@@ -1931,13 +2188,21 @@ const ErTopupModal = class extends Modal {
     mailBox.createDiv({ cls: "er-topup-mail-hint", text: __ertr("У этого ключа ещё нет почты. Укажите её — туда придёт чек, и к ней привяжется ключ.") });
     this.mail = mailBox.createEl("input", { cls: "er-topup-input", attr: { type: "email", placeholder: "you@example.com", autocomplete: "email" } });
     this.mailBox = mailBox;
-    const go = c.createEl("button", { cls: "mod-cta er-topup-go", text: __ertr("Перейти к оплате") });
+    const go = c.createEl("button", { cls: "mod-cta er-topup-go", text: this.unlim ? __ertr("Перейти к оплате · {0} ₽", ER_UNLIM.price) : __ertr("Перейти к оплате") });
+    if (this.unlim) {
+      inp.hide();
+      chips.hide();
+      const law = c.createDiv("er-topup-law");
+      law.appendText(__ertr("Оплачивая, вы принимаете условия") + " ");
+      law.createEl("a", { text: __ertr("оферты"), href: "https://eltonlabs.org/legal/#unlim" });
+      law.appendText(".");
+    }
     this.status = c.createDiv("er-topup-status");
     this.mail.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
-    const submit = () => this.pay(Math.round(Number(inp.value)), go);
+    const submit = () => this.pay(this.unlim ? ER_UNLIM.price : Math.round(Number(inp.value)), go);
     go.addEventListener("click", submit);
     inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
-    erAutoFocus(inp, 30);
+    if (!this.unlim) erAutoFocus(inp, 30);
   }
   async pay(amount, go) {
     if (!Number.isFinite(amount) || amount < ER_TOPUP_MIN || amount > ER_TOPUP_MAX) {
@@ -1947,13 +2212,16 @@ const ErTopupModal = class extends Modal {
     go.disabled = true;
     this.status.setText(__ertr("Создаю платёж…"));
     let before = null;
-    try { before = await erEltonBalance(this.key); } catch { /* unknown */ }
+    try { before = await erEltonAccount(this.key); } catch { /* unknown */ }
+    const order = { token: this.key };
+    if (!this.unlim) order.amount = amount;
+    if (this.mailBox.isShown() && this.mail.value.trim()) order.email = this.mail.value.trim();
     let j = null;
     try {
       // requestUrl has no timeout of its own; a route that drops the packets
       // (some VPNs to this server) would leave the window waiting forever.
       const r = await Promise.race([
-        requestUrl({ url: ER_TOPUP_URL, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(this.mailBox.isShown() && this.mail.value.trim() ? { token: this.key, amount, email: this.mail.value.trim() } : { token: this.key, amount }), throw: false }),
+        requestUrl({ url: this.unlim ? ER_UNLIM_URL : ER_TOPUP_URL, method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(order), throw: false }),
         new Promise((_, rej) => window.setTimeout(() => rej(new Error("timeout")), 20000))
       ]);
       j = r.json;
@@ -1971,23 +2239,25 @@ const ErTopupModal = class extends Modal {
         : err === "bad_email" ? __ertr("Проверьте почту.")
         : err === "email_taken" ? __ertr("Эта почта уже привязана к другому ключу Elton AI. Укажите другую или пополните тот ключ.")
         : err === "too_many" ? __ertr("Слишком много попыток. Попробуйте через час.")
-        : err === "bad_token" ? __ertr("Ключ Elton AI не подошёл")
+        : err === "bad_token" || err === "not_found" ? __ertr("Ключ Elton AI не подошёл")
         : err === "bad_amount" ? __ertr("Сумма — от {0} до {1} ₽.", (j.min || ER_TOPUP_MIN), (j.max || ER_TOPUP_MAX).toLocaleString(erLocale()))
         : __ertr("Не удалось создать платёж: {0}", err || "—"));
       return;
     }
     window.open(j.url);
-    this.status.setText(__ertr("Страница оплаты открыта в браузере. Баланс обновится здесь, как только деньги придут."));
+    this.status.setText(this.unlim ? __ertr("Страница оплаты открыта в браузере. Безлимит включится сам, как только деньги придут.")
+      : __ertr("Страница оплаты открыта в браузере. Баланс обновится здесь, как только деньги придут."));
     // Watch for the money for up to 15 minutes while this window is open.
     const start = Date.now();
     window.clearInterval(this.timer);
     this.timer = window.setInterval(async () => {
       if (Date.now() - start > 15 * 60e3) { window.clearInterval(this.timer); return; }
-      let v = null;
-      try { v = await erEltonBalance(this.key); } catch { return; }
-      if (v != null && before != null && v > before + 0.5) {
+      let now = null;
+      try { now = await erEltonAccount(this.key); } catch { return; }
+      const paid = now && before && (this.unlim ? now.unlim && now.unlim.until !== (before.unlim ? before.unlim.until : "") : now.balance > before.balance + 0.5);
+      if (paid) {
         window.clearInterval(this.timer);
-        new Notice(__ertr("Баланс пополнен: {0}", erFmtRub(v)), 8e3);
+        new Notice(this.unlim ? __ertr("Безлимит включён до {0}", erDayMonth(now.unlim.until)) : __ertr("Баланс пополнен: {0}", erFmtRub(now.balance)), 8e3);
         if (this.onPaid) this.onPaid();
         this.close();
       }
@@ -2039,7 +2309,22 @@ function erTtsHl(name, range) {
 // Keep the word being spoken on screen: turn the page (or scroll) to it.
 function erTtsShow(view, range, block) {
   const pager = view.pager;
-  if (!pager || !view.areaEl) return;
+  if (!pager || !view.areaEl || pager.building) return;
+  // The voice of a book that is no longer on the screen.
+  if (view._tts && view._tts.file && view._tts.file !== view.file) return;
+  // The book stands behind another tab: no page to turn, but the place goes on
+  // with the voice. Shown again, the book opens there (see _afterHidden).
+  if (pager._unseen()) {
+    if (!(block >= 0) || view._voiceAt === block) return;
+    view._voiceAt = block;
+    // The share of the book goes on with the voice too, and the paragraph is
+    // saved with the number of all of them, by which it is known to be right.
+    const total = (pager._seen || pager).total || 1, nb = pager._blocks().length;
+    erLastAnchor = { pager, first: block, block, off: 0, nb, t: Date.now() };
+    if (view.file) view.plugin.saveProgress(view.file.path, Math.round(block / Math.max(1, nb - 1) * (total - 1)), total, block);
+    return;
+  }
+  view._voiceAt = null;
   const ui = (c, t) => {
     const f = view.updateUI || view._updateUI;
     if (typeof f === "function") f.call(view, c, t);
@@ -2049,10 +2334,16 @@ function erTtsShow(view, range, block) {
     const a = view.areaEl.getBoundingClientRect();
     let r = range ? range.getBoundingClientRect() : null;
     if (pager.scrollMode) {
-      if (r && (r.bottom > a.bottom - 30 || r.top < a.top + 10)) {
-        const el = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
-        if (el) el.scrollIntoView({ block: "center", behavior: "smooth" });
-      }
+      const el = !range ? null : range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement;
+      const page = erOrigPage(el);
+      if (page) {
+        // Its words are not seen, only the picture of the page: how far down it the
+        // voice is, is told by how much of its text has been read.
+        const now = el.closest("p,h1,h2,h3,h4"), all = [...page.querySelectorAll("p,h1,h2,h3,h4")];
+        const long = (list) => list.reduce((n, x) => n + x.textContent.length + 40, 0), box = page.getBoundingClientRect();
+        const y = box.top + box.height * long(all.slice(0, Math.max(0, all.indexOf(now)))) / Math.max(1, long(all));
+        if (y < a.top || y > a.bottom - 60) pager.clip.scrollTo({ top: Math.max(0, pager.clip.scrollTop + y - a.top - a.height * 0.2), behavior: pager.glide() });
+      } else if (el && r && (r.bottom > a.bottom - 30 || r.top < a.top + 10)) el.scrollIntoView({ block: "center", behavior: "smooth" });
       return;
     }
     const off = (x) => !x || (x.width === 0 && x.height === 0) || x.left >= a.right - 2 || x.right <= a.left + 2;
@@ -2102,7 +2393,14 @@ function erTtsToggle(view, grab) {
   audio.preservesPitch = true;
   audio.src = ER_SILENT_WAV;
   audio.play().catch(() => { /* unlock attempt only */ });
-  const blocks = view.pager.flow.querySelectorAll("p,h1,h2,h3,h4");
+  // The paragraphs on screen now. A new layout (another font size, a note opened
+  // beside the book) replaces them, and the word being read stopped lighting up.
+  let flowSeen = null, blockList = null;
+  const blocks = () => {
+    const pg = view.pager;
+    if (pg.flow && pg.flow !== flowSeen && !pg.building) { flowSeen = pg.flow; blockList = flowSeen.querySelectorAll("p,h1,h2,h3,h4"); }
+    return blockList || [];
+  };
   const t = view._tts = { audio, items: [], playing: false, stopped: false, file: view.file, raf: 0 };
   // Where words come from: the selected parts, or paragraphs from the page on screen.
   const tokBuf = [];
@@ -2112,14 +2410,14 @@ function erTtsToggle(view, grab) {
     if (parts) {
       const p = parts.shift();
       if (!p) return false;
-      const el = typeof p.block === "number" ? blocks[p.block] : null;
+      const el = typeof p.block === "number" ? blocks()[p.block] : null;
       const loc = el ? locateHl(el.textContent, p) : null;
       if (loc) tokBuf.push(...erTtsTokens(el.textContent.slice(loc.start, loc.start + loc.len), p.block, loc.start));
       else tokBuf.push(...erTtsTokens(p.text, p.block, null));
       return true;
     }
-    while (nextBlock >= 0 && nextBlock < blocks.length) {
-      const el = blocks[nextBlock];
+    while (nextBlock >= 0 && nextBlock < blocks().length) {
+      const el = blocks()[nextBlock];
       const bi = nextBlock++;
       if (!el || el.classList.contains("er-pdf-folio") || el.closest(".er-pdf-folio")) continue;
       const toks = erTtsTokens(el.textContent, bi, 0);
@@ -2169,7 +2467,7 @@ function erTtsToggle(view, grab) {
   };
   // Word ranges on the page, built when the chunk starts to play.
   const rangesFor = (it) => it.toks.map((tk) => {
-    const el = typeof tk.block === "number" ? blocks[tk.block] : null;
+    const el = typeof tk.block === "number" ? blocks()[tk.block] : null;
     if (!el || tk.s == null) return null;
     const a = erTextPoint(el, tk.s, false), b = erTextPoint(el, tk.e, true);
     if (!a || !b) return null;
@@ -2181,6 +2479,12 @@ function erTtsToggle(view, grab) {
     let shown = -1, para = -1;
     const step = () => {
       if (t.stopped || t.cur !== it) return;
+      // The book was laid out again: find the words on the new page.
+      if (it.flow !== view.pager.flow && !view.pager.building) {
+        it.ranges = rangesFor(it);
+        it.flow = flowSeen;
+        shown = para = -1;
+      }
       const now = audio.currentTime;
       let i = shown < 0 ? 0 : shown;
       while (i + 1 < it.times.length && it.times[i + 1] <= now) i++;
@@ -2194,7 +2498,7 @@ function erTtsToggle(view, grab) {
         const tk = it.toks[i];
         if (!grab && tk.block !== para) {
           para = tk.block;
-          const el = blocks[para];
+          const el = blocks()[para];
           if (el) { const pr = docOf(el).createRange(); pr.selectNodeContents(el); erTtsHl(ER_TTS_HL, pr); }
         }
         if (r) erTtsShow(view, r, tk.block);
@@ -2218,6 +2522,7 @@ function erTtsToggle(view, grab) {
     if (t.stopped) return;
     it.times = erTtsTimes(it.toks, res.pcm, res.rate);
     it.ranges = rangesFor(it);
+    it.flow = flowSeen;
     t.cur = it;
     audio.src = res.url;
     audio.playbackRate = Number(s.ttsRate) || 1;
@@ -2225,6 +2530,7 @@ function erTtsToggle(view, grab) {
     t.played = true;
     erTtsPaint(view);
     ahead();
+    erUnlimNotice(view.plugin);
     const start = async () => {
       try { await audio.play(); }
       catch (e) { erTtsStop(view, __ertr("Озвучка остановлена: {0}", e && e.message ? e.message : String(e))); return; }
@@ -2614,7 +2920,7 @@ async function erCommentsFromNote(plugin, noteFile) {
     plugin._persistHighlights(book, (disk) => {
       const h = (disk[book] || []).find((x) => x.id === hl.id);
       if (h) h.comment = comment;
-    });
+    }, [hl.id]);
     changed++;
   }
   if (changed) for (const v of plugin._readers()) if (v.file && v.file.path === book) v._renderFlowHighlights();
@@ -2625,7 +2931,7 @@ async function erCommentsFromNote(plugin, noteFile) {
 // (180 words a minute unless set otherwise). Counted once per book.
 function erTimeLeft(view) {
   const s = view.plugin.settings;
-  if (s.timeLeft === false || !view.pager || !view.pager.flow || !view.pager.total) return null;
+  if (s.timeLeft === false || !view.pager || !view.pager.flow || !view.pager.total || view._earlyFile) return null;
   const blocks = view.pager.flow.querySelectorAll("p,h1,h2,h3,h4");
   if (!blocks.length) return null;
   if (!view._wc || view._wc.n !== blocks.length || view._wc.html !== view.bookHtml) {
@@ -2648,7 +2954,13 @@ function erTimeLeft(view) {
   const wpm = Math.max(60, Number(s.readWpm) || 180);
   const chapter = Math.max(0, cum[end] - cum[cur]) / wpm;
   const book = Math.max(0, cum[blocks.length] - cum[cur]) / wpm;
-  const fmt = (m) => m < 1 ? __ertr("< 1 мин") : m < 60 ? __ertr("{0} мин", Math.round(m)) : __ertr("{0} ч {1} мин", Math.floor(m / 60), Math.round(m % 60));
+  // Round to whole minutes before splitting: rounding the remainder gave "14 h 60 min".
+  const fmt = (m) => {
+    const all = Math.round(m);
+    if (m < 1) return __ertr("< 1 мин");
+    if (all < 60) return __ertr("{0} мин", all);
+    return all % 60 ? __ertr("{0} ч {1} мин", Math.floor(all / 60), all % 60) : __ertr("{0} ч", all / 60);
+  };
   return { short: end < blocks.length ? __ertr("≈ {0} до конца главы", fmt(chapter)) : __ertr("≈ {0} до конца книги", fmt(book)), long: __ertr("До конца главы ≈ {0}, до конца книги ≈ {1}", fmt(chapter), fmt(book)) };
 }
 function erPaintTimeLeft(view) {
@@ -2749,7 +3061,7 @@ async function erAddToVocab(view, text, block) {
     if (!(f instanceof TFile)) {
       const dir = path.includes("/") ? path.slice(0, path.lastIndexOf("/")) : "";
       if (dir && !app.vault.getAbstractFileByPath(dir)) await app.vault.createFolder(dir);
-      f = await app.vault.create(path, "#flashcards\n\n" + line + "\n");
+      f = await erNewFile(app, path, "#flashcards\n\n" + line + "\n");
     } else {
       let dup = false;
       const lw = word.toLowerCase() + "::";
@@ -2992,11 +3304,13 @@ function erToggleAutoScroll(view, force) {
     window.clearInterval(view._auto.iv);
     if (view._auto.pill) view._auto.pill.remove();
     view._auto = null;
+    if (!Platform.isMobile) erLetSleep();
   };
   if (view._auto || force === false) { stop(); return; }
   const pager = view.pager;
   if (!pager || !pager.flow || !view.bookHtml) return;
   const a = view._auto = {};
+  erStayAwake(view);
   const pill = a.pill = view.contentEl.createDiv("er-auto-pill");
   const btn = (txt, label, fn) => {
     const b = pill.createEl("button", { text: txt });
@@ -3020,6 +3334,7 @@ function erToggleAutoScroll(view, force) {
   const restart = () => {
     window.clearInterval(a.iv);
     a.iv = window.setInterval(() => {
+      if (pager._unseen()) return;   // behind another tab: nobody is reading it
       if (pager.spread >= pager.total - 1) { stop(); return; }
       (view.nav || view._nav).call(view, "next");
     }, (st.autoPageSec || 30) * 1000);
@@ -3034,7 +3349,9 @@ function erToggleAutoScroll(view, force) {
       last = now;
       carry += (st.autoScrollSpeed || 30) * dt;
       const whole = Math.floor(carry);
-      if (whole >= 1) {
+      // A page turned by hand meanwhile: let it get there first.
+      if (whole >= 1 && (pager._turnTo != null || pager._unseen())) carry = 0;
+      else if (whole >= 1) {
         carry -= whole;
         const c = pager.clip;
         const before = c.scrollTop;
@@ -3078,7 +3395,8 @@ function erPdfLayoutHint(view) {
   const flow = view.pager && view.pager.flow;
   if (!flow) return;
   const area = view.areaEl.getBoundingClientRect();
-  const vis = [...flow.querySelectorAll("img.er-pdf-lazy")].some((im) => {
+  // A page that is one whole picture already is the original.
+  const vis = [...flow.querySelectorAll("img.er-pdf-lazy[data-pdf-rect]")].some((im) => {
     const r = im.getBoundingClientRect();
     return r.width > 40 && r.height > 40 && r.left < area.right && r.right > area.left && r.top < area.bottom && r.bottom > area.top;
   });
@@ -3205,7 +3523,7 @@ function erStylusMarker(view) {
 }
 function handleAreaNavClick(view, e) {
   if (erIsFullscreen(view)) {
-    const target = e.target instanceof HTMLElement ? e.target : null;
+    const target = e.target instanceof Element ? e.target : null;
     const sel0 = selOf(view.areaEl);
     const busy = (target && target.closest("img,a,.er-hl,.er-hl-popup,.er-auto-pill,[data-er-ref],.er-note-back"))
       || (sel0 && !sel0.isCollapsed && sel0.toString().trim());
@@ -3223,7 +3541,7 @@ function handleAreaNavClick(view, e) {
   // screenful away from where they were reading. The stylesheet already said the
   // side zones are off in this mode; the code did not know.
   if (view.pager && view.pager.scrollMode) return false;
-  if (e.target instanceof HTMLElement && e.target.closest("img,.er-hl,.er-hl-popup")) return false;
+  if (e.target instanceof Element && e.target.closest("img,a,[data-er-ref],.er-hl,.er-hl-popup")) return false;
   const sel = selOf(view.areaEl);
   if (sel && !sel.isCollapsed && sel.toString().trim()) return false;
   const r = view.areaEl.getBoundingClientRect();
@@ -3304,6 +3622,20 @@ function buildBookSettings(view, p) {
         }).open();
       });
 
+      // ── Shelf and stars ─────────────────────────────────────────────────────
+      if (view.file) {
+        p.createDiv("er-info-group").setText(__ertr("Полка и оценка"));
+        const shRow = p.createDiv("er-info-booknote").createDiv("er-booknote-actions");
+        shRow.addClass("er-panel-actions");
+        const shBtn = shRow.createDiv("er-booknote-pick");
+        shBtn.addClass("er-panel-link-strong");
+        const shText = () => {
+          const st = view.plugin.settings, pr = view.plugin.getProgress(view.file.path), sh = bookShelfOf(st, view.file.path, pr), rt = bookRatingOf(st, view.file.path);
+          shBtn.setText((sh ? __ertr(ER_SHELVES.find(([id]) => id === sh)[1]) : __ertr("По прогрессу")) + " · " + (rt ? erStars(rt) : __ertr("без оценки")));
+        };
+        shText();
+        shBtn.addEventListener("click", () => new ErShelfModal(view.app, view.plugin, view.file, shText).open());
+      }
       // ── Category (groups books in the library) ──────────────────────────────
       p.createDiv("er-info-group").setText(__ertr("Категория"));
       const tgWrap = p.createDiv("er-info-booknote");
@@ -3593,6 +3925,11 @@ function openImageLightbox(src, app, ownerEl) {
   // reachable when the (zoomed) image is larger than the screen, so you can
   // scroll to every part of it.
   const img = ov.createEl("img");
+  // A drawing has no size of its own to stop at: it fills the window.
+  if (/^data:image\/svg/i.test(src)) img.addEventListener("load", () => {
+    const k = (img.naturalWidth || 1) / (img.naturalHeight || 1);
+    img.style.width = `min(calc(100vw - 40px), calc((100vh - 40px) * ${k.toFixed(4)}))`;
+  });
   img.src = src;
   const closeBtn = ov.createDiv("er-lightbox-close");
   closeBtn.setText("✕");
@@ -3611,6 +3948,8 @@ function openImageLightbox(src, app, ownerEl) {
   };
   const onKey = (e) => {
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); remove(); }
+    // The book under the picture stays where it is.
+    else if (!e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); }
   };
   // The ONLY reliable way to grab Esc before Obsidian closes the reader/leaf is
   // its own keymap: push a scope so this viewer becomes the active key handler;
@@ -3713,7 +4052,11 @@ function erLightboxZoom(ov, img) {
   // Taps: on the picture — zoom in there / back out; on the dark backdrop —
   // close. A drag or a pinch that ends over either is not a tap.
   ov.addEventListener("click", (e) => {
-    if (moved) { moved = false; e.stopImmediatePropagation(); return; }
+    if (moved) {
+      moved = false;
+      // Android's Back and the ✕ are not the end of a drag.
+      if (e.isTrusted && !e.target.closest(".er-lightbox-close")) { e.stopImmediatePropagation(); return; }
+    }
     if (e.target === img) {
       e.stopPropagation();
       if (sc > 1) { sc = 1; clamp(); apply(); } else zoomAt(e.clientX, e.clientY, 2.5);
@@ -3726,6 +4069,47 @@ let workerReady = false;
 // hand it to pdf.js as an in-memory Blob URL, so PDFs work fully offline and there
 // is no separate pdf.worker.js file to ship. That also makes the plugin installable
 // via BRAT, which only downloads main.js / manifest.json / styles.css.
+// Scanned books. Pictures packed as JBIG2, fax (CCITT) or JPEG 2000 are unpacked
+// by two WebAssembly modules that pdf.js 6 keeps in files of their own and asks
+// for when it meets such a picture. It was never given them, so in a scanned
+// book every page after the cover came out as a blank white sheet (feedback of
+// 29.12.2026). Both travel inside the bundle, zipped (esbuild.config.mjs), and
+// are handed over from memory: still no network.
+// Сканы: без этих модулей страницы были белыми листами.
+// The code tables (CMaps) are there for the same reason: a Chinese, Japanese or
+// Korean PDF that does not carry its font writes in a local encoding (GBK, Big5,
+// Shift-JIS…), and without the table not one letter of such a book was read.
+// Китайские, японские и корейские PDF без своего шрифта: без таблиц ни буквы.
+const erPdfZips = {};
+class ErPdfData {
+  async fetch({ kind, filename }) {
+    const zip = { wasmUrl: __PDF_WASM__, cMapUrl: __PDF_CMAPS__ }[kind];
+    if (!zip) throw new Error(`Book Reader has no ${kind} files`);
+    const files = await (erPdfZips[kind] || (erPdfZips[kind] = JSZip.loadAsync(zip, { base64: true })));
+    // The UTF-16 tables hold everything the older UCS-2 ones do.
+    const f = files.file(filename) || files.file(filename.replace("UCS2-H", "UTF16-H"));
+    if (!f) throw new Error(`${filename} is not in the bundle`);
+    return f.async("uint8array");
+  }
+}
+// How every PDF is opened.
+const ER_PDF_OPEN = {
+  // Книга — чужой файл. У pdf.js есть известная дыра, где специально
+  // собранный шрифт выполняет свой код через eval; отключение eval —
+  // штатное лечение от неё (CVE-2024-4367). На вёрстку не влияет.
+  isEvalSupported: false,
+  // The browser's own JPEG decoder is twice as fast, but in Chromium before 134
+  // the canvas draws nothing of a picture larger than the graphics chip takes at
+  // once: on a phone with 4096 dots a colour scan came out as a blank page.
+  // Error.isError came with 134. An older one leaves the unpacking to pdf.js.
+  // Старый Android: цветная страница скана крупнее 4096 точек была белой.
+  isImageDecoderSupported: typeof Error.isError === "function",
+  useWorkerFetch: false,
+  wasmUrl: "bundled/",
+  cMapUrl: "bundled/",
+  cMapPacked: true,
+  BinaryDataFactory: ErPdfData,
+};
 async function setupWorker(app) {
   if (workerReady)
     return;
@@ -3783,6 +4167,11 @@ const EltonReader = class extends Plugin {
     this.thumbCache = {};
     this.highlights = {};
     this.progressBackups = {};
+    // Not in the files yet: places, and edits of highlights (_keepOwed).
+    this._prOwed = {};
+    this._prGone = new Set();
+    this._hlEdits = new Set();
+    this._hlJoined = new Map();
   }
   async onload() {
     // eslint-disable-next-line @typescript-eslint/no-this-alias -- module-level helpers (PDF cache) need the plugin
@@ -3806,12 +4195,16 @@ const EltonReader = class extends Plugin {
     // Progress and highlights live in JSON files in the vault; a sync from
     // another device rewrites them while the reader is open. Picked up here
     // rather than only at the next book open.
-    this.registerEvent(this.app.vault.on("modify", (file) => {
+    const dataCame = (file) => {
       if (!(file instanceof TFile) || file.extension !== "json") return;
-      if (file.path !== this._highlightsFilePath() && file.path !== this._progressFilePath()) return;
+      if (file.path !== this._dataFile("reading-highlights.json") && file.path !== this._dataFile("reading-progress.json")) return;
       window.clearTimeout(this._dataSyncT);
       this._dataSyncT = window.setTimeout(() => erReloadSyncedData(this), 1500);
-    }));
+    };
+    this.registerEvent(this.app.vault.on("modify", dataCame));
+    // A sync may bring a file that was not here before (after the layout is
+    // ready: until then Obsidian calls every file of the vault new).
+    this.app.workspace.onLayoutReady(() => this.registerEvent(this.app.vault.on("create", dataCame)));
     this.registerEvent(this.app.vault.on("delete", (file) => {
       if (this._blIdx && file && this._blIdx.files.delete(file.path)) for (const v of this._readers()) erRenderBacklinkMarks(v);
     }));
@@ -3843,6 +4236,13 @@ const EltonReader = class extends Plugin {
     // .fbz — a zipped FB2 under its own name.
     try { this.registerExtensions(["fbz"], VIEW_TYPE); }
     catch (e) { console.warn("Elton Reader: could not register .fbz", e); }
+    // Kindle books and comics: Obsidian cannot open them at all. Another plugin
+    // may already have taken one of them — then ours is in the file's menu.
+    this._takenExt = new Set();
+    for (const ext of ["mobi", "azw", "azw3", "cbz"]) {
+      try { this.registerExtensions([ext], VIEW_TYPE); }
+      catch (e) { this._takenExt.add(ext); console.warn("Book Reader: ." + ext + " belongs to another plugin", e); }
+    }
     // Also open PDFs in the reader instead of Obsidian's built-in PDF viewer.
     // Separate call in try/catch: if some other plugin already claimed "pdf",
     // we still keep epub working and fall back to the right-click menu for PDFs.
@@ -3853,6 +4253,11 @@ const EltonReader = class extends Plugin {
       __ertr("Book Reader \u2014 \u0411\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0430"),
       () => this.openLibrary()
     );
+    this.addCommand({
+      id: "import-highlights",
+      name: __ertr("Перенести выделения из KOReader или Kindle"),
+      callback: () => new ErClipsModal(this.app, this, null).open()
+    });
     this.addCommand({
       id: "open-library",
       name: __ertr("\u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0431\u0438\u0431\u043B\u0438\u043E\u0442\u0435\u043A\u0443"),
@@ -3926,6 +4331,16 @@ const EltonReader = class extends Plugin {
       }
     });
     this.addCommand({
+      id: "go-back",
+      name: __ertr("Назад к прежнему месту"),
+      checkCallback: (checking) => {
+        const v = this._openReaderModal || this.app.workspace.getActiveViewOfType(ReaderView);
+        if (!v || !v._leaps || !v._leaps.length) return false;
+        if (!checking) erGoBack(v);
+        return true;
+      }
+    });
+    this.addCommand({
       id: "save-position",
       name: __ertr("Сохранить позицию чтения"),
       checkCallback: (checking) => {
@@ -3946,7 +4361,9 @@ const EltonReader = class extends Plugin {
       }
     });
     this.registerEvent(this.app.workspace.on("file-menu", (menu, file) => {
-      if (this.settings.mdReader === true && file instanceof TFile && file.extension === "md")
+      if (this.settings.mdReader !== false && file instanceof TFile && file.extension === "md")
+        menu.addItem((item) => item.setTitle(__ertr("Читать в Book Reader")).setIcon("book-open").onClick(() => this.openFile(file)));
+      if (file instanceof TFile && (ER_PAPER_EXT.test(erExt(file)) || this._takenExt.has(erExt(file))))
         menu.addItem((item) => item.setTitle(__ertr("Читать в Book Reader")).setIcon("book-open").onClick(() => this.openFile(file)));
       if (file instanceof TFile && file.extension === "pdf")
         menu.addItem((item) => item.setTitle(__ertr("\u{1F4D6} \u041E\u0442\u043A\u0440\u044B\u0442\u044C \u0432 Book Reader")).setIcon("book-open").onClick(() => this.openFile(file)));
@@ -3967,7 +4384,7 @@ const EltonReader = class extends Plugin {
       name: __ertr("Читать текущую заметку в Book Reader"),
       checkCallback: (checking) => {
         const f = this.app.workspace.getActiveFile();
-        if (this.settings.mdReader !== true || !f || f.extension !== "md") return false;
+        if (this.settings.mdReader === false || !f || f.extension !== "md") return false;
         if (!checking) this.openFile(f);
         return true;
       }
@@ -4001,6 +4418,14 @@ const EltonReader = class extends Plugin {
       if (!this.app.isMobile || this.settings.reopenBookOnStart === false) return;
       let p = null;
       try { p = this.app.loadLocalStorage(ER_OPEN_BOOK_KEY); } catch { p = null; }
+      // A book too heavy for this phone takes the whole app down while it opens.
+      // Opened at every start, it would leave no way into Obsidian at all.
+      let was = null;
+      try { was = this.app.loadLocalStorage(ER_OPENING_KEY); } catch { was = null; }
+      if (p && was && was.p === p && was.n > 1) {
+        try { this.app.saveLocalStorage(ER_OPEN_BOOK_KEY, null); this.app.saveLocalStorage(ER_OPENING_KEY, null); } catch { /* storage is optional */ }
+        return;
+      }
       const f = p ? this.app.vault.getAbstractFileByPath(p) : null;
       // After the start-up layout and whatever a home-page plugin opens.
       // After "what's new", not on top of it: the window shown after an update
@@ -4029,11 +4454,12 @@ const EltonReader = class extends Plugin {
       // reader who tidied up their folders found every book back at 0% with no
       // highlights ("the plugin binds data to the absolute path").
       this.registerEvent(this.app.vault.on("rename", (f, oldPath) => {
-        if (f instanceof TFile && /^(epub|fb2|fbz|pdf)$/.test(f.extension || "")) this._onBookRenamed(f.path, oldPath);
+        // A note, a text file or a document only when it has been read here.
+        if (f instanceof TFile && (ER_BOOK_EXT.test(erExt(f)) || (ER_PAPER_EXT.test(erExt(f)) || erExt(f) === "md") && this._knowsBook(oldPath))) this._onBookRenamed(f.path, oldPath);
       }));
       for (const ev of ["create", "delete", "rename"]) {
         this.registerEvent(this.app.vault.on(ev, (f) => {
-          if (f && /^(epub|fb2|fbz|pdf)$/.test(f.extension || "")) {
+          if (f && (ER_BOOK_EXT.test(erExt(f)) || ER_PAPER_EXT.test(erExt(f)))) {
             // When a book turned up at a place during this session (see the
             // sync check in _adoptOrphanedBooks).
             if (ev !== "delete") (this._bookSeenAt || (this._bookSeenAt = new Map())).set(f.path, Date.now());
@@ -4159,6 +4585,7 @@ const EltonReader = class extends Plugin {
     box.addEventListener("click", () => { this._updNotice = null; });
   }
   async openFile(file) {
+    if (ER_PAPER_EXT.test(erExt(file))) void this.setPaper(file.path, true);
     // A dialog on the phone, a tab everywhere else — and the dialog is not a
     // workaround, it is the only shape that works.
     //
@@ -4317,6 +4744,7 @@ const EltonReader = class extends Plugin {
       // only the three built-in values follow it, a language the reader typed stays.
       if (["русском", "English", "中文"].includes(this.settings.aiInto || "русском")) this.settings.aiInto = { ru: "русском", en: "English", zh: "中文" }[this.settings.language] || "русском";
     }
+    erFollowTranslateLang(this.settings);
     // Publish the chosen UI language so __ertr() (module-level i18n helper) can read it.
     __erSetLang(this.settings.language);
     // Bump THUMB_VER whenever the thumbnail renderer changes so old (blurry)
@@ -4330,10 +4758,13 @@ const EltonReader = class extends Plugin {
     // Remember the last book's folder across restarts so rescue backups land
     // next to the books even before a book is opened in this session.
     this._lastBookPath = (d == null ? void 0 : d.lastBookPath) || "";
+    this._resumeDataMove();
+    await this._expectDataFiles();
     // Load progress from vault file (syncs via Obsidian Sync)
     this.progress = await this._loadProgressFromVault();
     // Highlights live next to progress so they also sync via Obsidian Sync
     this.highlights = await this._loadHighlightsFromVault();
+    this._takeOwed();
     // One-time repair. Older builds set "already asked about this book" BEFORE
     // the reader answered — and back then the prompt couldn't create a note at
     // all, and gave up silently when no book-notes folder was configured. Those
@@ -4378,7 +4809,15 @@ const EltonReader = class extends Plugin {
   }
   _saveLocalData() {
     captureDeviceProfile(this.settings);
-    return this.saveData({ settings: this.settings, progressBackups: this.progressBackups, highlightsBackups: this.highlightsBackups, lastBookPath: this._lastBookPath || "" });
+    // What the settings file holds, one state after another, for
+    // onExternalSettingsChange.
+    const w = { key: erHash(JSON.stringify(this.settings)), done: false }, list = this._wrote || (this._wrote = []);
+    list.push(w);
+    if (list.length > 40) list.shift();
+    const done = this.saveData({ settings: this.settings, progressBackups: this.progressBackups, highlightsBackups: this.highlightsBackups, lastBookPath: this._lastBookPath || "" });
+    const seal = () => { w.done = true; };
+    Promise.resolve(done).then(seal, seal);
+    return done;
   }
   // ── Cover thumbnail cache (separate, device-local, NOT synced) ─────────────
   _thumbCachePath() { return erPath(`${this.manifest.dir}/thumb-cache.json`); }
@@ -4388,6 +4827,8 @@ const EltonReader = class extends Plugin {
       if (await this.app.vault.adapter.exists(p)) {
         const j = JSON.parse(await this.app.vault.adapter.read(p));
         this.thumbCache = (j && j.ver === 2 && j.cache) ? j.cache : {};
+        // Before 5.1 the first page of many scans came out white: drawn anew.
+        if (!(j && j.scans)) for (const k of Object.keys(this.thumbCache)) if (/\.pdf$/i.test(k)) delete this.thumbCache[k];
         this._dropBadThumbs();
         return;
       }
@@ -4408,7 +4849,7 @@ const EltonReader = class extends Plugin {
   }
   _saveThumbCache() {
     this._thumbSaveChain = (this._thumbSaveChain || Promise.resolve()).then(
-      () => this.app.vault.adapter.write(this._thumbCachePath(), JSON.stringify({ ver: 2, cache: this.thumbCache }))
+      () => this.app.vault.adapter.write(this._thumbCachePath(), JSON.stringify({ ver: 2, scans: 1, cache: this.thumbCache }))
     ).catch((e) => console.warn("Book Reader: thumb cache save failed", e));
     return this._thumbSaveChain;
   }
@@ -4423,20 +4864,20 @@ const EltonReader = class extends Plugin {
     s.readingLog[k] = (s.readingLog[k] || 0) + sec;
     s.lifetimeSeconds = (s.lifetimeSeconds || 0) + sec;
     const keys = Object.keys(s.readingLog);
-    if (keys.length > 100) { keys.sort(); while (keys.length > 90) delete s.readingLog[keys.shift()]; }
+    if (keys.length > 410) { keys.sort(); while (keys.length > 400) delete s.readingLog[keys.shift()]; }
     this._readingDirty = true;
   }
   getTodaySeconds() {
     const s = this.settings;
     return (s.readingLog && s.readingLog[this._todayKey()]) || 0;
   }
-  // Sum of every day's reading seconds we still keep (~last 90 days) — shown as a
+  // Sum of every day's reading seconds we still keep (about a year) — shown as a
   // running total in the reading panel and settings. Requested by readers.
   getTotalSeconds() {
     const s = this.settings;
     const logSum = s.readingLog ? Object.keys(s.readingLog).reduce((a, k) => a + (s.readingLog[k] || 0), 0) : 0;
     // Lifetime counter is untrimmed; for users upgrading with existing history it
-    // may start behind the 90-day log, so never report less than the log holds.
+    // may start behind the log, so never report less than the log holds.
     return Math.max(s.lifetimeSeconds || 0, logSum);
   }
   // ── Opening books by command ───────────────────────────────────────────────
@@ -4453,7 +4894,7 @@ const EltonReader = class extends Plugin {
     if (this._adopting) return;
     this._adopting = true;
     try {
-      const books = this.app.vault.getFiles().filter((f) => /^(epub|fb2|fbz|pdf)$/i.test(f.extension || ""));
+      const books = this.app.vault.getFiles().filter((f) => ER_BOOK_EXT.test(erExt(f)) || ER_PAPER_EXT.test(erExt(f)));
       if (!books.length) return;
       const byName = new Map();
       for (const f of books) {
@@ -4495,20 +4936,36 @@ const EltonReader = class extends Plugin {
   }
   async _onBookRenamed(newPath, oldPath) {
     if (!oldPath || newPath === oldPath) return;
-    const move = (obj) => {
+    const move = (obj, merge) => {
       if (obj && Object.prototype.hasOwnProperty.call(obj, oldPath)) {
         if (!Object.prototype.hasOwnProperty.call(obj, newPath)) obj[newPath] = obj[oldPath];
+        else if (merge) obj[newPath] = merge(obj[newPath], obj[oldPath]);
         delete obj[oldPath];
         return true;
       }
       return false;
     };
+    // The new place may have data of its own: a book of that name used to be
+    // there, or another device has already moved this one. Highlights from both
+    // are kept, and the later of the two reading places. The moved book's own
+    // data was dropped then, even for the empty list a removed highlight leaves.
+    const copies = (max) => (a, b) => (Array.isArray(a) ? a : []).concat(Array.isArray(b) ? b : [])
+      .sort((x, y) => (x.ts || 0) - (y.ts || 0)).slice(-max);
     const st = this.settings;
-    let any = false;
-    for (const k of ["bookNoteLinks", "bookNotePrompted", "bookTemplates", "bookTags", "coverFits", "bookCovers", "pinnedBooks", "colorNotes", "pdfOriginal", "pdfLayoutHint", "stopMarks"]) any = move(st[k]) || any;
+    // The mark of a book deleted from there gives way, for the other device too.
+    const mark = (a, b) => (a && a.d ? { ...b, t: Math.max(a.t || 0, (b && b.t) || 0) + 1 } : erLaterMark(a, b));
+    for (const k of ["bookNoteLinks", "bookNotePrompted", "bookTemplates", "bookTags", "coverFits", "bookCovers", "cardCaptions", "finishedAt", "pinnedBooks", "paperBooks", "bookShelf", "bookRatings", "koSeen", "colorNotes", "pdfOriginal", "pdfLayoutHint", "stopMarks"]) move(st[k], ER_BY_BOOK[k] === erLaterMark ? mark : ER_BY_BOOK[k]);
     move(this.thumbCache);
-    const p1 = move(this.progress), p2 = move(this.progressBackups);
-    const h1 = move(this.highlights), h2 = move(this.highlightsBackups);
+    const p1 = move(this.progress, erLaterPlace);
+    move(this.progressBackups, copies(30));
+    move(this.highlights, erJoinHighlights);
+    move(this.highlightsBackups, copies(12));
+    move(this._prOwed, erLaterPlace);
+    // Owed until it is written, like a page turned: after a write that failed the
+    // book opened at its first page.
+    if (p1) { this._prGone.add(oldPath); this._prOwed[newPath] = this.progress[newPath]; }
+    this._prGone.delete(newPath);
+    for (const { what } of this._hlEdits) if (what && what.path === oldPath) what.path = newPath;
     if (this.settings.lastBookPath === oldPath) this.settings.lastBookPath = newPath;
     if (this._lastBookPath === oldPath) this._lastBookPath = newPath;
     // Quotes already in notes still link to the old path: remember the move so
@@ -4524,13 +4981,30 @@ const EltonReader = class extends Plugin {
     at[oldPath] = Date.now();
     delete at[newPath];
     for (const k of Object.keys(at)) if (Date.now() - at[k] > 30 * 864e5) delete at[k];
-    any = true;
+    // An edit like any other: a highlight being written at this moment used to put
+    // the whole book back under its old name. But not into the files at once. A
+    // book moved on the other device gets here before the highlights made there,
+    // and the older list of this one, written under the new name, was the newer
+    // file and won over them. In a minute, or with the next highlight made here;
+    // closing the app loses nothing (_keepOwed).
+    // Книгу перенесли на другом устройстве: её новые выделения могут быть ещё в пути.
+    this._hlEdits.add(this._hlMove(oldPath, newPath));
+    this._keepOwed();
+    window.clearTimeout(this._moveT);
+    this._moveT = window.setTimeout(() => { this._moveT = null; this._homeNow(); }, 6e4);
     try {
-      if (p1 || p2) await this._saveProgressToVault();
-      if (h1 || h2) await this._saveHighlightsToVault();
-      if (any || p1 || h1) await this.saveAll();
+      await this._saveLocalData();
       this._saveThumbCache();
     } catch (e) { console.warn("Book Reader: could not move data for renamed book", e); }
+  }
+  _hlMove(from, to) {
+    const edit = (all) => {
+      if (!Object.prototype.hasOwnProperty.call(all, from)) return;
+      all[to] = Object.prototype.hasOwnProperty.call(all, to) ? erJoinHighlights(all[to], all[from]) : all[from];
+      delete all[from];
+    };
+    edit.move = [from, to];
+    return edit;
   }
   // data.json was changed by something other than this plugin: a sync service
   // (Remotely Save, Syncthing, iCloud, Obsidian Sync) bringing in what another
@@ -4545,18 +5019,62 @@ const EltonReader = class extends Plugin {
   // picked one by hand on the other device.
   async onExternalSettingsChange() {
     let d;
+    this._nothingNew = true;
+    const list = this._wrote || (this._wrote = []), last = list.filter((w) => w.done).pop();
     try { d = await this.loadData(); } catch { return; }
     if (!d || !d.settings || typeof d.settings !== "object") return;
-    const before = JSON.stringify(this.settings);
-    const lang = this.settings.language;
+    // Not from elsewhere: the settings this very window has just written.
+    // Obsidian tells the two apart by the time on the file and sets that time
+    // after the writing, so on a busy disk it takes its own file for a foreign
+    // one. What was changed since would go back to what it was. Its own is what
+    // it wrote last, or is writing now; an older state again is a setting put
+    // back on the other device.
+    const got = erHash(JSON.stringify(d.settings));
+    if (list.slice(Math.max(0, list.indexOf(last))).some((w) => w.key === got)) return;
+    list.push({ key: got, done: true });
+    const before = JSON.stringify(this.settings), folder = this._dataFolder();
+    const lang = this.settings.language, mine = this.settings;
     const next = { ...DEFAULT, ...d.settings };
     applyDeviceProfile(next);
     if (!next.languagePicked) next.language = lang;
+    // Removed here and there: both stay removed (_notGone).
+    next.hlGone = erGoneList(Object.entries(mine.hlGone || {}).concat(Object.entries(next.hlGone || {})));
+    const places = Math.max(mine.placesClearedAt || 0, next.placesClearedAt || 0) > (mine.placesClearedAt || 0);
+    for (const k of ["hlClearedAt", "placesClearedAt"]) next[k] = Math.max(mine[k] || 0, next[k] || 0);
+    // Its file came over ours before that one had heard of it: told once more.
+    const heard = d.settings.hlGone || {}, marks = Object.keys(ER_BY_BOOK).map((k) => [k, mine[k] || {}]);
+    let tell = Object.keys(next.hlGone).some((id) => !heard[id]) || ["hlClearedAt", "placesClearedAt"].some((k) => next[k] > (d.settings[k] || 0));
     for (const k of Object.keys(this.settings)) if (!(k in next)) delete this.settings[k];
     Object.assign(this.settings, next);
+    for (const [k, own] of marks) {
+      const all = this.settings[k] = { ...this.settings[k] };
+      for (const [name, v] of Object.entries(own)) {
+        const p = this._bookNow(name), w = p in all ? ER_BY_BOOK[k](v, all[p]) : v;
+        if (w !== all[p]) { all[p] = w; tell = true; }
+      }
+    }
+    if (tell) {
+      window.clearTimeout(this._goneT);
+      this._goneT = window.setTimeout(() => { if (!this._unloading) void this._saveLocalData(); }, 5e3);
+    }
+    // The other device moved the reading data to another folder and wrote it
+    // there. This one only follows. What it remembers may be a week old, and
+    // written into the new folder now it would be the newest copy everywhere.
+    // The files may still be on their way: see _homeReady. What was marked here
+    // and had not been sent yet stands in the old file and is joined to the new.
+    if (this._dataFolder() !== folder && (this._dataAt === folder || this._moveFail)) {
+      const from = this._dataAt;
+      this._dataAt = this._dataFolder();
+      this._moveFail = null;
+      this._awaitHome(from);
+      void erReloadSyncedData(this);
+    }
+    if (places) this._placesCleared();
+    this._dropLater();
     if (d.progressBackups && typeof d.progressBackups === "object") this.progressBackups = d.progressBackups;
     if (d.highlightsBackups && typeof d.highlightsBackups === "object") this.highlightsBackups = d.highlightsBackups;
     if (JSON.stringify(this.settings) === before) return;
+    this._nothingNew = false;
     __erSetLang(this.settings.language);
     erAfterExternalChange(this, JSON.parse(before));
   }
@@ -4579,13 +5097,26 @@ const EltonReader = class extends Plugin {
     if (on) m[path5] = Date.now(); else delete m[path5];
     await this.saveAll();
   }
+  // The reader has something of its own about this file.
+  _knowsBook(p) {
+    const st = this.settings;
+    return !!((this.progress && this.progress[p]) || (this.highlights && (this.highlights[p] || []).length)
+      || bookShelfOf(st, p) || bookRatingOf(st, p) || [st.paperBooks, st.pinnedBooks, st.bookNoteLinks, st.bookTags].some((m) => m && m[p]));
+  }
+  // A text file or a document opened or added by hand stands among the books
+  // until it is taken away from them; the file itself stays where it is.
+  async setPaper(path5, on) {
+    const m = this.settings.paperBooks || (this.settings.paperBooks = {});
+    if (m[path5] === on) return;
+    m[path5] = on;
+    await this.saveAll();
+  }
+  // The files that stand in the library.
   bookFiles() {
-    const folder = erPath(this.settings.booksFolder || "");
+    const st = this.settings, folder = erPath(st.booksFolder || "");
     const prefix = folder ? folder + "/" : "";
-    return this.app.vault.getFiles().filter(
-      (f) => (f.extension === "epub" || f.extension === "pdf" || f.extension === "fb2" || f.extension === "fbz")
-        && (prefix === "" || f.path.startsWith(prefix))
-    );
+    return this.app.vault.getFiles().filter((f) => (prefix === "" || f.path.startsWith(prefix))
+      && (ER_BOOK_EXT.test(erExt(f)) || ER_PAPER_EXT.test(erExt(f)) && !(st.paperBooks && st.paperBooks[f.path] === false) && (prefix !== "" || this._knowsBook(f.path))));
   }
   // The book with the most recent reading timestamp, skipping any whose file has
   // since been deleted or renamed.
@@ -4651,6 +5182,22 @@ const EltonReader = class extends Plugin {
     else delete s.bookTags[bookPath];
     await this.saveAll();
   }
+  // A mark on a book, with the time of it. One taken away leaves the time: the
+  // other device would bring it back.
+  _mark(kind, bookPath, mark) {
+    const m = this.settings[kind] || (this.settings[kind] = {}), was = m[bookPath];
+    if (mark || was) m[bookPath] = { ...mark, t: Math.max(Date.now(), ((was && was.t) || 0) + 1) };
+  }
+  async setBookShelf(bookPath, shelf) {
+    this._mark("bookShelf", bookPath, shelf && { s: shelf, p: (this.getProgress(bookPath) || {}).percent || 0 });
+    await this.saveAll();
+    this._syncProgressFrontmatter(bookPath);
+  }
+  async setBookRating(bookPath, stars) {
+    this._mark("bookRatings", bookPath, stars && { n: stars });
+    await this.saveAll();
+    this._syncProgressFrontmatter(bookPath, true);
+  }
   // Create the note for a book and link it. `title` and `folder` come from the
   // setup screen, so the reader can name it and place it wherever they want
   // instead of being stuck with the defaults.
@@ -4678,7 +5225,7 @@ const EltonReader = class extends Plugin {
           try { body = processTemplateManually(await this.app.vault.read(tplFile), name) + "\n\n"; }
           catch { /* a broken template must not stop the note being created */ }
         }
-        note = await this.app.vault.create(path5, body).catch((e) => {
+        note = await erNewFile(this.app, path5, body).catch((e) => {
           console.error("Elton Reader: create book note failed", e);
           return null;
         });
@@ -4716,7 +5263,7 @@ const EltonReader = class extends Plugin {
     const k = this._todayKey();
     s.pagesLog[k] = (s.pagesLog[k] || 0) + n;
     const keys = Object.keys(s.pagesLog);
-    if (keys.length > 100) { keys.sort(); while (keys.length > 90) delete s.pagesLog[keys.shift()]; }
+    if (keys.length > 410) { keys.sort(); while (keys.length > 400) delete s.pagesLog[keys.shift()]; }
     this._readingDirty = true;
     window.clearTimeout(this._pagesSaveT);
     this._pagesSaveT = window.setTimeout(() => this.flushReadingTime(), 5000);
@@ -4739,37 +5286,536 @@ const EltonReader = class extends Plugin {
     list.push({ pct: prev.pct, percent: prev.percent, lastRead: prev.lastRead || now, ts: now });
     if (list.length > 30) list.shift();
   }
-  async _loadProgressFromVault() {
-    try {
-      const path5 = this._progressFilePath();
-      const exists = await this.app.vault.adapter.exists(path5);
-      if (!exists) return {};
-      const raw = await this.app.vault.adapter.read(path5);
-      return JSON.parse(raw);
-    } catch (e) {
-      console.error("Elton Reader: could not load progress file", e);
-      return {};
+  // ── The two data files: reading places and highlights ─────────────────────
+  // A file cut short (the app was closed while writing it, or a sync is half
+  // done) used to count as "nothing saved", and the next page turn or highlight
+  // wrote it anew without every other book. It is read again a moment later;
+  // if it still makes no sense, what this device remembers stands in: `mem`,
+  // then the day's rescue copy, then the plugin's own snapshots (`copies`).
+  // A file that went missing while Obsidian is open does not empty the memory.
+  // Файл оборвался или недокачался: это не значит, что данных нет.
+  async _readDataFile(path5, mem, copies) {
+    const ad = this.app.vault.adapter;
+    const known = mem && Object.keys(mem).length > 0 ? mem : null;
+    for (let i = 0; ; i++) {
+      try {
+        if (!await ad.exists(path5)) {
+          if (known) return JSON.parse(JSON.stringify(known));
+          // Missing at the start, though there was one: the copies stand in for
+          // it until a sync brings it (_expectDataFiles).
+          return this._awaited(path5) ? await this._fromRescue(path5.split("/").pop()) || copies() : {};
+        }
+        const v = erBooksIn(JSON.parse(await ad.read(path5)), /highlights/.test(path5));
+        if (!v) throw new Error("no books in it");
+        return v;
+      } catch (e) {
+        if (i < 2) { await new Promise((r) => { window.setTimeout(r, 150); }); continue; }
+        console.warn(`Book Reader: ${path5} could not be read, this device's copy is used`, e);
+        if (known) return JSON.parse(JSON.stringify(known));
+        return await this._fromRescue(path5.split("/").pop()) || copies();
+      }
     }
   }
-  async _saveProgressToVault() {
+  // `meant`: an empty one is what is wanted, after «Clear» and in a new folder.
+  async _writeDataFile(path5, data, meant) {
+    const ad = this.app.vault.adapter, had = await ad.read(path5).catch(() => null);
+    // Nothing to put in it and no file yet: none is made. The first start on a
+    // new phone used to make an empty one, and being the newest it could win over
+    // the real file a sync was still bringing.
+    // На новом телефоне пустой файл мог затереть настоящий, который ещё едет.
+    if (had === null && !meant && !Object.values(data).some((v) => (Array.isArray(v) ? v.length : v))) return;
+    const folder = path5.includes("/") ? path5.slice(0, path5.lastIndexOf("/")) : "";
+    if (folder && !await this.app.vault.adapter.exists(folder)) await this.app.vault.createFolder(folder).catch(() => {});
+    // The same again is not written: the file would become the newest one and win
+    // over what a sync is still bringing. The first start after an update did that
+    // on every phone, and so did any setting changed.
+    if (!erSameBooks(had, data)) {
+      const text = JSON.stringify(data, null, 2);
+      await ad.write(path5, text);
+      if (await erLeftEmpty(this.app, path5)) await ad.write(path5, text);
+    }
+    this._homeSettled(path5);
+  }
+  // The files live next to the books, or in a folder of their own. When that
+  // setting changes, what has been read goes along and is joined with whatever
+  // the new folder already holds; the old files stay where they were.
+  // Highlights used to be left behind: pick a books folder in the library, open
+  // a book — and every highlight was gone from it. Called before either file is
+  // read or written.
+  // Сменили папку: места и выделения едут следом.
+  // Where the move does not work out — the folder cannot be written to, the disk
+  // is full, a file there has not come down whole yet — the files stay in use
+  // where they were (_dataFile), and it is tried again later, ever more seldom.
+  // The new folder used to be read all the same: empty, it emptied the memory,
+  // and until the move was done nothing was written anywhere.
+  _followDataFolder() {
+    const at = this._dataFolder(), was = this._dataAt;
+    if (was !== undefined && was !== at) {
+      const f = this._moveFail;
+      if (f && f.to === at && Date.now() < f.next) return this._dataMove || Promise.resolve();
+      const hlTo = this._highlightsFilePath(), prTo = this._progressFilePath();
+      this._keepHome({ at: was, to: at });
+      this._moving = true;
+      this._dataMove = (this._dataMove || Promise.resolve()).then(async () => {
+        const hl2 = await this._newHome(hlTo), pr2 = await this._newHome(prTo);
+        // As it is now, not when the move was asked for: cleared in between, all
+        // of it used to come back.
+        const hl = this.highlights || {}, pr = this.progress || {};
+        // The folder may have been in use before: what was removed since then
+        // stands in its file, and used to come back with it.
+        for (const [k, list] of Object.entries(hl2)) { const more = this._notGone(list), to = this._bookNow(k); if (more.length) hl[to] = erJoinHighlights(hl[to], more); }
+        for (const [k, p] of Object.entries(pr2)) if (!this._placeGone(p)) { const to = this._bookNow(k); pr[to] = erLaterPlace(pr[to], p); }
+        this.highlights = hl;
+        this.progress = pr;
+        await this._writeDataFile(hlTo, hl, true);
+        await this._writeDataFile(prTo, pr, true);
+        this._moveFail = null;
+        this._moving = false;
+        // All of it is here now: whatever was being waited for is over.
+        [this._homeWait, this._homeOld, this._homeSeen] = [{}, {}, {}];
+        this._keepHome({ at });
+      }).catch((e) => {
+        this._moving = false;
+        if (this._dataAt === at) this._dataAt = was;
+        const n = f && f.to === at ? f.n + 1 : 1, pause = Math.min(6e5, 5e3 * 2 ** (n - 1));
+        this._moveFail = { to: at, n, next: Date.now() + pause };
+        if (n === 1) console.warn("Book Reader: could not move the reading data", e);
+        if (n === 3 && !(e && e.notYet)) new Notice(__ertr("Не получается сохранить данные чтения в папку «{0}». Пока они остаются в прежней папке.", at || "/"), 1e4);
+        window.setTimeout(() => { if (!this._unloading) void this._followDataFolder(); }, pause + 50);
+      });
+    }
+    this._dataAt = at;
+    return this._dataMove || Promise.resolve();
+  }
+  // Which folder holds everything this device has, kept on the device itself:
+  // `at`, and `to` while a move there is under way. Closed in the middle of it,
+  // the app used to start with the new folder, where nothing had been put yet,
+  // and every highlight was gone from the books, though the old file had them.
+  // Переезд не закончен, а приложение закрыли: читаем из прежней папки.
+  _keepHome(d) {
+    if (JSON.stringify(this._homeKept) === JSON.stringify(d)) return;
+    this._homeKept = d;
+    try { this.app.saveLocalStorage(ER_HOME_KEY, d); } catch { /* storage is optional */ }
+  }
+  _resumeDataMove() {
+    let d = null;
+    try { d = this.app.loadLocalStorage(ER_HOME_KEY); } catch { /* storage is optional */ }
+    const to = this._dataFolder();
+    if (!d || typeof d.at !== "string" || d.at === to) { this._keepHome({ at: to }); return; }
+    this._homeKept = d;
+    if (d.to === to) {
+      this._dataAt = d.at;
+      this._moveFail = { to, n: 1, next: Date.now() + 5e3 };
+      window.setTimeout(() => { if (!this._unloading) void this._followDataFolder(); }, 5050);
+      return;
+    }
+    // Another device changed the folder while this one was closed: what was
+    // marked here and never sent still stands in the old file.
+    this._dataAt = to;
+    this._awaitHome(d.at, d.seen && d.seen.to === to ? d.seen : null);
+  }
+  // The reading data is in another folder now, put there by another device. Its
+  // files may still be on their way, and what stands there already may be a copy
+  // from years ago: it counts as the new one only when it changes.
+  // Папку сменили на другом устройстве: ждём её файлы, свой старый список присоединим.
+  // What stood there is remembered on the device: opened for a minute at a time,
+  // a phone began the wait anew at every start, though the files had come long ago.
+  // Moved on again before the folder in between had everything: this device's own
+  // files are still in the one before it.
+  _awaitHome(from, seen) {
+    const ad = this.app.vault.adapter, now = (p) => ad.read(p).then(erHash, () => null);
+    const hl = this._highlightsFilePath(), pr = this._progressFilePath();
+    const was = this._homeOld || {}, old = (name) => { const p = erPath(from ? `${from}/${name}` : name); return was[p] || p; };
+    const own = (seen && seen.own) || [old("reading-highlights.json"), old("reading-progress.json")];
+    this._homeWait = { [hl]: 9e4, [pr]: 9e4 };
+    this._homeOld = { [hl]: own[0], [pr]: own[1] };
+    const mark = this._homeSeen = { [hl]: seen ? seen.hl : now(hl), [pr]: seen ? seen.pr : now(pr) };
+    const to = this._dataAt;
+    void Promise.all([mark[hl], mark[pr]]).then(([h, p]) => {
+      if (this._homeSeen === mark && this._homeOld[hl] && this._homeOld[pr]) this._keepHome({ at: from, seen: { to, hl: h, pr: p, own } });
+    });
+    this._homeLater();
+  }
+  // Everything this device had is in that file, or was there already.
+  _homeSettled(path5) {
+    for (const m of [this._homeWait, this._homeOld, this._homeSeen]) if (m) delete m[path5];
+    if (this._dataAt !== undefined && !this._moving && !this._moveFail && !Object.keys(this._homeOld || {}).length) this._keepHome({ at: this._dataAt });
+  }
+  // Under which name a book from an older file goes now: it may have been moved
+  // or renamed since that file was written.
+  _bookNow(k) {
+    const to = (this.settings.movedBooks || {})[k];
+    return to && !this.app.vault.getAbstractFileByPath(k) ? to : k;
+  }
+  // The file of the folder used before, for what is only there.
+  async _oldHome(name) {
+    const from = this._homeOld && this._homeOld[this._dataFile(name)];
+    if (!from) return {};
     try {
-      const path5 = this._progressFilePath();
-      const folder = path5.substring(0, path5.lastIndexOf("/"));
-      if (folder) {
-        const folderExists = await this.app.vault.adapter.exists(folder);
-        if (!folderExists) await this.app.vault.createFolder(folder).catch(() => {});
+      return erBooksIn(JSON.parse(await this.app.vault.adapter.read(from)), /highlights/.test(name)) || {};
+    } catch { return {}; /* there was none, or it is gone */ }
+  }
+  // Highlights removed by hand are noted in the settings, which go to the other
+  // devices: when one of those brings its own list along to a new folder, the
+  // removed ones stay out of it. The file itself is never sifted: a copy put back
+  // by hand has to work.
+  // Удалённое не возвращается со второго устройства после смены папки.
+  _markGone(ids) {
+    const t = Math.round(Date.now() / 1e3);
+    this.settings.hlGone = erGoneList(Object.entries(this.settings.hlGone || {}).concat([...ids].map((id) => [id, t])));
+  }
+  _notGone(list) {
+    const gone = this.settings.hlGone || {}, cleared = this.settings.hlClearedAt || 0;
+    return (Array.isArray(list) ? list : []).filter((h) => h && !gone[h.id] && !(this._hlDeleted && this._hlDeleted.has(h.id))
+      && !(cleared && (h.added || h.created || 0) <= cleared));
+  }
+  _placeGone(p) {
+    const cleared = this.settings.placesClearedAt || 0;
+    return !p || !!cleared && (p.lastRead || 0) <= cleared;
+  }
+  // Heard too late of what was removed there: it had been brought over already.
+  // The list of that device may be on its way behind the settings, and a file
+  // written here now would be the newer one and win over it: first that one, or
+  // half a minute.
+  _dropLater() {
+    if (!this._hlJoined.size || this._dropT) return;
+    this._dropT = window.setTimeout(() => { if (!this._unloading) this._dropJoined(); }, 3e4);
+  }
+  _dropJoined() {
+    window.clearTimeout(this._dropT);
+    this._dropT = null;
+    const byBook = new Map();
+    for (const [id, { path: path5, at }] of this._hlJoined) {
+      // Removed there after it had been joined here: that device had it in its own
+      // list, and its list without it comes by itself. Ours, written now, would be
+      // the newer one, without what was marked there since.
+      if (Math.max(((this.settings.hlGone || {})[id] || 0) * 1e3, this.settings.hlClearedAt || 0) > at) continue;
+      const h = (this.highlights[path5] || []).find((x) => x.id === id);
+      if (h && !this._notGone([h]).length) byBook.set(path5, (byBook.get(path5) || new Set()).add(id));
+    }
+    for (const [path5, ids] of byBook) {
+      for (const id of ids) this._hlJoined.delete(id);
+      const drop = (all) => { if (all[path5]) all[path5] = all[path5].filter((h) => !ids.has(h.id)); };
+      drop(this.highlights);
+      this._persistHighlights(path5, drop, ids);
+    }
+    if (byBook.size) for (const r of this._readers()) { try { erRenderFlowHighlights(r); } catch { /* next open will draw them */ } }
+  }
+  // «Прогресс → Очистить» on another device.
+  _placesCleared() {
+    this._prWipe = this.settings.placesClearedAt;
+    this._prWipeFar = true;
+    for (const m of [this.progress, this._prOwed]) for (const k of Object.keys(m)) if (this._placeGone(m[k])) delete m[k];
+    // Its old places had been sent back already: once more, without them.
+    if (this._prHealed) { this._prHealed = false; void this._saveProgressToVault(); }
+  }
+  // What the new folder holds already. A file that is there and makes no sense
+  // may be half downloaded: writing over it would finish it off on every device.
+  // For a minute the move is tried again; after that the file is put aside.
+  async _newHome(path5) {
+    const ad = this.app.vault.adapter;
+    if (!await ad.exists(path5)) return {};
+    const text = await ad.read(path5);
+    try {
+      const v = erBooksIn(JSON.parse(text), /highlights/.test(path5));
+      if (v) return v;
+    } catch { /* below */ }
+    const seen = this._badHome || (this._badHome = {});
+    if (Date.now() - (seen[path5] || (seen[path5] = Date.now())) < 6e4) throw Object.assign(new Error(`${path5} is not complete yet`), { notYet: true });
+    await ad.write(path5.replace(/\.json$/i, "") + "-broken.json", text);
+    return {};
+  }
+  // Where a data file is in use now: in the folder from the settings, or still
+  // in the one before it while the move there has not worked out.
+  _dataFile(name) {
+    const folder = this._dataAt === undefined ? this._dataFolder() : this._dataAt;
+    return erPath(folder ? `${folder}/${name}` : name);
+  }
+  _awaited(path5) { return !!this._homeWait && this._homeWait[path5] !== undefined; }
+  // The path to write a data file to, or null when it may not be written now:
+  // for a minute and a half while the file another device has written is still
+  // on its way here, an older copy put in its place would win over it. What was
+  // read or marked meanwhile stays in the memory, and in _keepOwed.
+  // Пока файлы едут с другого устройства, свои старые поверх не пишем.
+  async _homeReady(name) {
+    await this._followDataFolder();
+    const path5 = this._dataFile(name);
+    if (this._awaited(path5) && this._homeWait[path5] > 0 && !await this._homeCame(path5)) {
+      this._homeLater();
+      return null;
+    }
+    return path5;
+  }
+  // The wait is over and the file has still not come. What this device knew stays
+  // in the memory, the folder used before is not forgotten, and nothing is
+  // written: for half an hour more where an older copy stands, for as long as it
+  // takes where there is none. The file came later all the same, and what had been
+  // marked here and never sent was gone from it.
+  // Файл с другого устройства задержался: своё держим и поверх ничего не пишем.
+  async _homeLate(path5) {
+    if (!this._awaited(path5) || await this._homeCame(path5)) return false;
+    if (this._homeWait[path5] <= -18e5 && await this.app.vault.adapter.exists(path5)) return false;
+    this._homeLater(3e4);
+    return true;
+  }
+  // A file cut short has not come yet: the rest of it is still being written.
+  async _homeCame(path5) {
+    try {
+      if (!await this.app.vault.adapter.exists(path5)) return false;
+      const text = await this.app.vault.adapter.read(path5), seen = this._homeSeen && this._homeSeen[path5];
+      if (seen && await seen === erHash(text)) return false;
+      return !!erBooksIn(JSON.parse(text), false);
+    } catch { return false; }
+  }
+  // At the start: books were read and marked here before, and the file with it
+  // is missing. On a phone a sync may bring it a moment later.
+  async _expectDataFiles() {
+    const ad = this.app.vault.adapter;
+    for (const [p, was] of [[this._dataFile("reading-highlights.json"), this.highlightsBackups], [this._dataFile("reading-progress.json"), this.progressBackups]]) {
+      if (was && Object.keys(was).length && !await ad.exists(p)) (this._homeWait || (this._homeWait = {}))[p] = 9e4;
+    }
+  }
+  // Looked at every five seconds, and the wait is counted in these: a phone that
+  // slept through a minute and a half has not synced in it either, and on waking
+  // up its older copy used to go out first.
+  _homeLater(ms = 5e3) {
+    if (this._homeT || this._unloading) return;
+    this._homeT = window.setTimeout(() => {
+      for (const k of Object.keys(this._homeWait || {})) this._homeWait[k] -= ms;
+      this._homeNow();
+    }, ms);
+  }
+  // Write now what was waiting for its file.
+  _homeNow() {
+    window.clearTimeout(this._homeT);
+    this._homeT = null;
+    if (this._unloading) return;
+    void this._saveProgressToVault(true);
+    this._flushHighlights();
+  }
+  // «Очистить» in the settings, a deleted book: nothing more to wait for. What
+  // was still on its way used to bring the old data back a moment later.
+  _homeOver(name) {
+    const path5 = this._dataFile(name);
+    for (const m of [this._homeWait, this._homeOld, this._homeSeen]) if (m) delete m[path5];
+  }
+  // Both stay in force until they are written: with the file held by another
+  // program for a moment, «Очищено» was shown, and the next book opened brought
+  // everything back.
+  async clearProgress() {
+    // A place read on a device whose clock runs ahead is older than this, too.
+    const now = Date.now(), read = Object.values(this.progress).map((p) => (p && p.lastRead) || 0);
+    this.settings.placesClearedAt = this._prWipe = Math.max(now, this.settings.placesClearedAt || 0, ...read.filter((t) => t < now + 864e5));
+    this._prWipeFar = false;
+    this.progress = {};
+    this._prOwed = {};
+    this._prGone.clear();
+    this._homeOver("reading-progress.json");
+    await this.saveAll();
+    this._keepOwed();
+  }
+  async clearHighlights() {
+    this.settings.hlClearedAt = Date.now();
+    this.highlights = {};
+    this._hlEdits.clear();
+    this._hlJoined.clear();
+    this._hlEdits.add(this._hlWipe(this.settings.hlClearedAt));
+    this._homeOver("reading-highlights.json");
+    await this._flushHighlights();
+    await this._saveLocalData();
+  }
+  // Everything there was at that moment. A clock gone ahead on another device
+  // does not save its highlights from it.
+  _hlWipe(at) {
+    const edit = (all) => {
+      const now = Date.now() + 6e4;
+      for (const k of Object.keys(all)) {
+        all[k] = (all[k] || []).filter((h) => { const t = h.added || h.created || 0; return t > at && t < now; });
+        if (!all[k].length) delete all[k];
       }
-      await this.app.vault.adapter.write(path5, JSON.stringify(this.progress, null, 2));
+    };
+    edit.clear = at;
+    return edit;
+  }
+  // Places and highlights that are in no file yet are kept on this device apart
+  // from it, so that closing the app does not lose them: the file they wait for
+  // may take its time, and a write may fail. Taken up at the next start.
+  // Не записанное в файл переживает закрытие приложения.
+  _keepOwed() {
+    const hl = {}, moves = [];
+    let clear = 0;
+    for (const { what, clear: at, move } of this._hlEdits) {
+      if (at) clear = at;
+      if (move) moves.push(move);
+      if (!what) continue;
+      const list = this.highlights[what.path] || [], to = hl[what.path] || (hl[what.path] = { put: [], del: [] });
+      for (const id of what.ids) {
+        const h = list.find((x) => x.id === id);
+        if (!h) to.del.push(id); else if (!to.put.includes(h)) to.put.push(h);
+      }
+    }
+    const gone = [...this._prGone], wipe = this._prWipe || 0;
+    const any = Object.keys(hl).length + Object.keys(this._prOwed).length + gone.length + moves.length + wipe + clear > 0;
+    if (!any && !this._owedKept) return;
+    this._owedKept = any;
+    try { this.app.saveLocalStorage(ER_OWED_KEY, any ? { pr: this._prOwed, hl, gone, moves, wipe, far: !!this._prWipeFar, clear } : null); } catch { /* storage is optional */ }
+  }
+  _takeOwed() {
+    let d = null;
+    try { d = this.app.loadLocalStorage(ER_OWED_KEY); } catch { /* storage is optional */ }
+    if (!d || typeof d !== "object") return;
+    this._owedKept = true;
+    if (d.wipe) {
+      this._prWipe = d.wipe;
+      this._prWipeFar = !!d.far;
+      for (const k of Object.keys(this.progress)) if ((this.progress[k].lastRead || 0) <= d.wipe) delete this.progress[k];
+    }
+    for (const k of d.gone || []) { this._prGone.add(k); delete this.progress[k]; }
+    if (d.clear) this._hlEdits.add(this._hlWipe(d.clear));
+    for (const [from, to] of d.moves || []) this._hlEdits.add(this._hlMove(from, to));
+    for (const [k, v] of Object.entries(d.pr || {})) {
+      if (v && erLaterPlace(this.progress[k], v) === v) this.progress[k] = this._prOwed[k] = v;
+    }
+    for (const [path5, { put = [], del = [] }] of Object.entries(d.hl || {})) {
+      const ids = new Set(del.concat(put.map((h) => h.id)));
+      const edit = (all) => {
+        if (put.length || all[path5]) all[path5] = (all[path5] || []).filter((h) => !ids.has(h.id)).concat(put);
+      };
+      edit.what = { path: path5, ids: [...ids] };
+      this._hlEdits.add(edit);
+    }
+    this.highlights = this._withHlEdits(this.highlights);
+    // Not at once: a sync is likely bringing the newer files in right now.
+    window.setTimeout(() => this._homeNow(), 3e4);
+  }
+  // The file, joined with what this device knows: of two places in one book the
+  // later one counts. A phone that woke up and turned a page used to write all it
+  // remembered over what the sync had brought a moment ago. `_prAhead`: the file
+  // lacks some of it.
+  async _loadProgressFromVault() {
+    const all = await this._readProgressFile(), was = await this._oldHome("reading-progress.json");
+    // A clock gone ahead does not save a place from «Clear» pressed here. Heard
+    // from the other device, it is this clock that may be behind, and what looks
+    // like the future was read there since.
+    const wipe = this._prWipe || 0, soon = this._prWipeFar ? Infinity : Date.now() + 6e4;
+    let old = false;
+    for (const k of Object.keys(all)) {
+      const t = (all[k] && all[k].lastRead) || 0, out = wipe > 0 && (t <= wipe || t > soon);
+      if (out) old = true;
+      if (!all[k] || this._prGone.has(k) || out) delete all[k];
+    }
+    // Its file, cleared, is here. Places put back by hand after that stay.
+    if (wipe && !old && this._prWipeFar && this._prWipe === wipe) this._prWipe = 0;
+    const known = this.app.workspace.layoutReady ? (k) => !!this.app.vault.getAbstractFileByPath(k) : () => true;
+    let ahead = false, back = false;
+    for (const m of [was, this.progress || {}, this._prOwed]) {
+      for (const [name, p] of Object.entries(m)) {
+        const k = m === was ? this._bookNow(name) : name;
+        if (this._placeGone(p) || all[k] && (all[k].lastRead || 0) >= (p.lastRead || 0)) continue;
+        // Neither in the file nor in the vault: the book was deleted on the other
+        // device, and its place goes with it.
+        if (m === this.progress && !all[k] && !this._prOwed[k] && !known(k)) { delete this.progress[k]; continue; }
+        all[k] = p;
+        ahead = true;
+        if (this._prOwed[k] !== p) back = true;
+      }
+    }
+    this._prAhead = ahead;
+    this._prBack = back;
+    return all;
+  }
+  async _readProgressFile() {
+    await this._followDataFolder();
+    return this._readDataFile(this._dataFile("reading-progress.json"), this.progress, () => {
+      const out = {};
+      for (const [k, list] of Object.entries(this.progressBackups || {})) {
+        const last = Array.isArray(list) ? list[list.length - 1] : null;
+        if (!last) continue;
+        const { ts, manual: _m, ...place } = last;
+        out[k] = { ...place, lastRead: last.lastRead || ts || 0 };
+      }
+      return out;
+    });
+  }
+  // `onlyOwed`: just what an earlier write had to leave out, if there is any.
+  // One write at a time. Asked for again meanwhile, one more follows it, however
+  // many times it was asked for.
+  _saveProgressToVault(onlyOwed) {
+    if (!onlyOwed) this._prMust = true;
+    if (this._prNext) return this._prNext;
+    const turn = (this._prSaving || Promise.resolve()).then(() => { this._prNext = null; return this._writeProgress(); });
+    this._prNext = turn;
+    // Whoever reads the file waits for the last write asked for (refreshProgress).
+    const tail = turn.then(() => { if (this._prSaving === tail) this._prSaving = null; });
+    this._prSaving = tail;
+    return turn;
+  }
+  async _writeProgress() {
+    const name = "reading-progress.json", must = this._prMust;
+    this._prMust = false;
+    try {
+      const mine = () => must || this._prGone.size > 0 || !!this._prWipe || Object.keys(this._prOwed).length > 0;
+      if (!mine() && !this._prAhead && !(this._homeOld && this._homeOld[this._dataFile(name)])) return;
+      const path5 = await this._homeReady(name);
+      if (!path5) { this._prMust = must || this._prMust; this._keepOwed(); return; }
+      if (!mine() && await this._homeLate(path5)) return;
+      const all = await this._loadProgressFromVault();
+      for (const k of Object.keys(all)) if (!this.progress[k] || (all[k].lastRead || 0) > (this.progress[k].lastRead || 0)) this.progress[k] = all[k];
+      // Nothing of ours is missing there: the other device's file stays the newest.
+      if (!mine() && !this._prAhead) { this._homeSettled(path5); return; }
+      const owed = { ...this._prOwed }, gone = [...this._prGone], wipe = this._prWipe;
+      if (this._prBack) this._prHealed = true;
+      await this._writeDataFile(path5, this.progress, !!wipe || gone.length > 0);
+      this._prAhead = false;
+      for (const k of Object.keys(owed)) if (this._prOwed[k] === owed[k]) delete this._prOwed[k];
+      for (const k of gone) this._prGone.delete(k);
+      if (this._prWipe === wipe) this._prWipe = 0;
+      if (this._owedKept) this._keepOwed();
       this._writeRescue(false);
     } catch (e) {
       console.error("Elton Reader: could not save progress file", e);
+      this._prMust = must || this._prMust;
+      this._keepOwed();
+      this._homeLater(2e4);
     }
+  }
+  // Where the rescue copies go. Prefer the configured data/books folder. When
+  // neither is set, keep the backup next to the last book read (persisted across
+  // restarts). If we still don't know any book folder, SKIP the backup entirely
+  // rather than dumping a "_reader-rescue" folder at the vault root.
+  _rescueBase() {
+    // The folder in use, which is not the one from the settings while the move
+    // there has not worked out.
+    const bf = this._dataAt === undefined ? this._dataFolder() : this._dataAt;
+    if (bf) return erPath(`${bf}/_reader-rescue`);
+    const last = this._lastBookPath || "";
+    return last.includes("/") ? erPath(`${last.slice(0, last.lastIndexOf("/"))}/_reader-rescue`) : "";
+  }
+  // The newest rescue copy of a data file that can be read, or null.
+  async _fromRescue(name) {
+    try {
+      const ad = this.app.vault.adapter, base = this._rescueBase();
+      if (!base || !await ad.exists(base)) return null;
+      const days = ((await ad.list(base)).folders || []).filter((f) => /_reader-rescue-\d{4}-\d{2}-\d{2}$/.test(f)).sort().reverse();
+      for (const d of days) {
+        try {
+          const v = erBooksIn(JSON.parse(await ad.read(erPath(`${d}/${name}`))), /highlights/.test(name));
+          if (v && Object.keys(v).length) return v;
+        } catch { /* an older day may do */ }
+      }
+    } catch { /* no copies */ }
+    return null;
   }
   // Safety net: keep a dated copy of progress + highlights + the plugin's own
   // data.json under "<booksFolder>/_reader-rescue-<date>" so a sync glitch can
   // never wipe out highlights for good. Progress saves are throttled
   // (≤ once / 5 min); highlight saves force a write (force=true).
-  async _writeRescue(force) {
+  // One at a time: two highlights made in a row both set about making the day's
+  // folder, and on a slow phone the second wrote into it before it was there.
+  _writeRescue(force) {
+    this._rescue = (this._rescue || Promise.resolve()).then(() => this._rescueNow(force));
+  }
+  async _rescueNow(force) {
     // Off for those who already back the vault up themselves (Syncthing, Git).
     if (this.settings.rescueBackups === false) return;
     try {
@@ -4779,26 +5825,18 @@ const EltonReader = class extends Plugin {
       let date;
       try { date = window.moment ? window.moment().format("YYYY-MM-DD") : new Date().toISOString().slice(0, 10); }
       catch { date = new Date().toISOString().slice(0, 10); }
-      const bf = this._dataFolder();
-      // Prefer the configured data/books folder. When neither is set, keep the
-      // backup next to the last book read (persisted across restarts). If we
-      // still don't know any book folder, SKIP the backup entirely rather than
-      // dumping a "_reader-rescue" folder at the vault root.
-      let base;
-      if (bf) {
-        base = erPath(`${bf}/_reader-rescue`);
-      } else if (this._lastBookPath && this._lastBookPath.includes("/")) {
-        const bookDir = this._lastBookPath.slice(0, this._lastBookPath.lastIndexOf("/"));
-        base = erPath(`${bookDir}/_reader-rescue`);
-      } else {
-        return;
-      }
+      const base = this._rescueBase();
+      if (!base) return;
+      // Nothing read or marked here yet, as on a new phone the sync has not
+      // reached: the day's copy from the other device is not written over.
+      // Пустым запасную копию другого устройства не затираем.
+      const copies = [["reading-progress.json", this.progress], ["reading-highlights.json", this.highlights]].filter(([, v]) => v && Object.keys(v).length);
+      if (!copies.length) return;
       const dir = erPath(`${base}/_reader-rescue-${date}`);
       const ad = this.app.vault.adapter;
       if (!await ad.exists(base)) await this.app.vault.createFolder(base).catch(() => {});
       if (!await ad.exists(dir)) await this.app.vault.createFolder(dir).catch(() => {});
-      await ad.write(erPath(`${dir}/reading-progress.json`), JSON.stringify(this.progress, null, 2));
-      await ad.write(erPath(`${dir}/reading-highlights.json`), JSON.stringify(this.highlights, null, 2));
+      for (const [name, v] of copies) await ad.write(erPath(`${dir}/${name}`), JSON.stringify(v, null, 2));
       const dataPath = erPath(`${this.manifest.dir}/data.json`);
       if (await ad.exists(dataPath)) await ad.write(erPath(`${dir}/plugin-data.json`), await ad.read(dataPath));
       // A folder per day, kept for a week. They used to pile up for good —
@@ -4812,14 +5850,51 @@ const EltonReader = class extends Plugin {
       console.error("Elton Reader: rescue backup failed", e);
     }
   }
+  // The place as it is saved: the share of the book, 0 to 1, so that it works on
+  // screens and text sizes of any kind, and the exact spot (erPutAnchor). None
+  // while there are no pages: one turned before the book was laid out, with the
+  // text there already, put it back to its beginning.
+  // A big PDF is read while the rest of it is still loading. "Page 40 of 60 so
+  // far" is no share of the book, the page of the PDF is (erEarlyShare). How many
+  // paragraphs and pictures there will be is not known yet; counted from the
+  // start they are the same ones. `total` tells the reader that asks from a
+  // second one, where the same book is still loading.
+  _placeNow(path5, spread, total, block) {
+    if (!(total > 0)) return null;
+    const place = { pct: total > 1 ? spread / (total - 1) : 0 };
+    if (typeof block === "number" && block >= 0) erPutAnchor(place, block);
+    const part = this._readers().find((r) => r._earlyFile && r._earlyFile.path === path5
+      && (!r.pager || r.pager.total === total || !!r.pager._seen && r.pager._seen.total === total));
+    if (!part) return place;
+    place.pct = erEarlyShare(part, place);
+    if (place.pct == null) return null;
+    delete place.nb;
+    delete place.np;
+    part._savedEarly = true;
+    return place;
+  }
+  // Later than any place known here, whatever the clocks say. With the clock of
+  // the other device ten minutes fast, everything read here for the next ten
+  // counted as the older place and was thrown away.
+  // На другом устройстве спешат часы: прочитанное здесь всё равно новее.
+  _later(path5, now) {
+    const was = this.progress[path5];
+    return Math.max(now, ((was && was.lastRead) || 0) + 1, (this.settings.placesClearedAt || 0) + 1);
+  }
+  // The last page is reached: the book is finished, on this day. One that stood
+  // there already was finished when it was read last. Left again within ten
+  // minutes, it was a look at the notes or a jump too far: minus the time then,
+  // so that the other device hears of it too (ER_BY_BOOK).
+  _noteFinished(path5, prev, percent, now) {
+    const all = this.settings.finishedAt || (this.settings.finishedAt = {}), t = all[path5] || 0;
+    if (percent >= 98) { if (!(t > 0)) all[path5] = prev && prev.percent >= 98 && prev.lastRead || now; }
+    else if (t > 0 && now - t < 6e5) all[path5] = -now;
+  }
   saveProgress(path5, spread, total, block) {
-    // While a big PDF is still loading behind the pages on screen, "page 40 of
-    // 60 so far" is not a place in the book: skip it, the full load saves.
-    if (this._partialPaths && this._partialPaths.has(path5)) return;
-    erDayTouch(this, path5, total > 1 ? spread / (total - 1) : 0);
-    // Store as 0-1 float so it works across devices with different
-    // screen sizes / column counts / font sizes.
-    const pct = total > 1 ? spread / (total - 1) : 0;
+    const place = this._placeNow(path5, spread, total, block);
+    if (!place) return;
+    const { pct, ...spot } = place;
+    erDayTouch(this, path5, pct);
     const pctDisplay = Math.round(pct * 100);
     const now = Date.now();
     const prev = this.progress[path5];
@@ -4831,10 +5906,8 @@ const EltonReader = class extends Plugin {
     const periodic = !last || (now - (last.ts || 0)) >= 3 * 60 * 1e3;
     if (bigJump || periodic) this._recordBackup(path5, prev, now);
     this._lastBookPath = path5;
-    const entry = { pct, percent: pctDisplay, lastRead: now };
-    // Device-independent anchor: global index of the first visible paragraph.
-    if (typeof block === "number" && block >= 0) erPutAnchor(entry, block);
-    this.progress[path5] = entry;
+    this.progress[path5] = this._prOwed[path5] = { pct, percent: pctDisplay, lastRead: this._later(path5, now), ...spot };
+    this._noteFinished(path5, prev, pctDisplay, now);
     this._saveProgressToVault();
     this._saveLocalData();
     this._syncProgressFrontmatter(path5);
@@ -4850,21 +5923,35 @@ const EltonReader = class extends Plugin {
   //
   // Debounced, because progress is written on every page turn and rewriting a
   // note that often would spam the vault (and any sync watching it).
-  _syncProgressFrontmatter(bookPath) {
+  _syncProgressFrontmatter(bookPath, rated) {
     if (!this.settings.progressToFrontmatter) return;
     const noteName = bookNoteLinkFor(this, { path: bookPath, basename: "" });
     if (!noteName) return;
     const note = resolveBookNote(this.app, noteName);
     if (!note) return;
+    // The stars are written only when they were given here: a `rating` the
+    // reader keeps in the note by hand is theirs.
+    if (rated) (this._fmRated || (this._fmRated = new Set())).add(bookPath);
     window.clearTimeout(this._fmTimers && this._fmTimers[bookPath]);
     if (!this._fmTimers) this._fmTimers = {};
     this._fmTimers[bookPath] = window.setTimeout(async () => {
-      const p = this.progress[bookPath];
-      if (!p) return;
+      const p = this.progress[bookPath], s = this.settings;
+      const words = { reading: "reading", next: "next", done: "finished", new: "not started" }, status = words[bookStatusOf(p, bookShelfOf(s, bookPath, p))];
+      const quotes = this.getHighlightQuotes(bookPath).length;
+      const withStars = this._fmRated && this._fmRated.delete(bookPath), stars = bookRatingOf(s, bookPath);
       try {
         await this.app.fileManager.processFrontMatter(note, (fm) => {
-          fm["reading-progress"] = Math.round((p.pct || 0) * 100);
-          fm["reading-updated"] = new Date(p.lastRead || Date.now()).toISOString().slice(0, 10);
+          if (p) {
+            fm["reading-progress"] = Math.round((p.pct || 0) * 100);
+            fm["reading-updated"] = new Date(p.lastRead || Date.now()).toISOString().slice(0, 10);
+          }
+          // Properties of the reader's own by these names, with other things in
+          // them, are left alone.
+          const was = fm["reading-status"];
+          if (was == null || Object.values(words).includes(was)) fm["reading-status"] = status;
+          if (typeof fm.quotes === "number" || quotes && fm.quotes == null) fm.quotes = quotes;
+          if (withStars && stars) fm.rating = stars;
+          else if (withStars) delete fm.rating;
         });
       } catch (e) {
         console.warn("Book Reader: could not write progress into the book note", e);
@@ -4879,25 +5966,20 @@ const EltonReader = class extends Plugin {
   // "go back to" history as a 💾 bookmark, which is what happened on every
   // change in the reading settings.
   saveNow(path5, spread, total, block, internal) {
-    const pct = total > 1 ? spread / (total - 1) : 0;
+    const place = this._placeNow(path5, spread, total, block);
+    if (!place) return Math.round(((this.getProgress(path5) || {}).pct || 0) * 100);
+    const { pct, ...spot } = place;
     const pctDisplay = Math.round(pct * 100);
-    const now = Date.now();
-    const hasBlock = typeof block === "number" && block >= 0;
+    const now = Date.now(), prev = this.progress[path5];
     this._lastBookPath = path5;
-    const entry = { pct, percent: pctDisplay, lastRead: now };
-    if (hasBlock) erPutAnchor(entry, block);
-    this.progress[path5] = entry;
+    this.progress[path5] = this._prOwed[path5] = { pct, percent: pctDisplay, lastRead: this._later(path5, now), ...spot };
+    this._noteFinished(path5, prev, pctDisplay, now);
     const list = this.progressBackups[path5] || (this.progressBackups[path5] = []);
     const last = list[list.length - 1];
-    if (internal) {
-      // nothing for the history
-    } else if (last && last.percent === pctDisplay) {
-      last.ts = now; last.lastRead = now; last.manual = true;
-      if (hasBlock) { delete last.off; erPutAnchor(last, block); }
-    } else {
-      const snap = { pct, percent: pctDisplay, lastRead: now, ts: now, manual: true };
-      if (hasBlock) erPutAnchor(snap, block);
-      list.push(snap);
+    if (!internal) {
+      // Marked at the same percent again: that mark moves here.
+      if (last && last.percent === pctDisplay) list.pop();
+      list.push({ pct, percent: pctDisplay, lastRead: now, ts: now, manual: true, ...spot });
       if (list.length > 30) list.shift();
     }
     this._saveProgressToVault();
@@ -4926,8 +6008,15 @@ const EltonReader = class extends Plugin {
   }
   // Re-reads progress from vault file — call before opening a book
   // to get fresh data after Obsidian Sync may have updated the file.
+  // A place saved while the file is being read (a page turned in another tab, a
+  // book just closed) is newer than the file and stays.
   async refreshProgress() {
-    this.progress = await this._loadProgressFromVault();
+    while (this._prSaving) await this._prSaving;
+    const had = { ...this.progress };
+    const pr = await this._loadProgressFromVault();
+    for (const k of Object.keys(this.progress)) if (this.progress[k] !== had[k]) pr[k] = this.progress[k];
+    for (const k of Object.keys(had)) if (!this.progress[k]) delete pr[k];
+    this.progress = pr;
   }
   // ── Highlights ────────────────────────────────────────
   _highlightsFilePath() {
@@ -4935,33 +6024,71 @@ const EltonReader = class extends Plugin {
     return erPath(folder ? `${folder}/reading-highlights.json` : "reading-highlights.json");
   }
   async _loadHighlightsFromVault() {
-    try {
-      const path5 = this._highlightsFilePath();
-      const exists = await this.app.vault.adapter.exists(path5);
-      if (!exists) return {};
-      const raw = await this.app.vault.adapter.read(path5);
-      return JSON.parse(raw);
-    } catch (e) {
-      console.error("Elton Reader: could not load highlights file", e);
-      return {};
+    const all = await this._readHighlightsFile(), was = await this._oldHome("reading-highlights.json");
+    this._hlAhead = false;
+    // Back in a folder left a while ago: what was removed since still stands in
+    // the file there.
+    if (this._homeOld && this._homeOld[this._dataFile("reading-highlights.json")]) {
+      for (const [k, list] of Object.entries(all)) {
+        const kept = this._notGone(list);
+        if (kept.length < list.length) { all[k] = kept; this._hlAhead = true; }
+      }
     }
+    for (const [name, list] of Object.entries(was)) {
+      const k = this._bookNow(name), have = new Set((all[k] || []).map((h) => h && h.id)), more = this._notGone(list).filter((h) => !have.has(h.id));
+      if (!more.length) continue;
+      all[k] = (all[k] || []).concat(more);
+      for (const h of more) if (!this._hlJoined.has(h.id)) this._hlJoined.set(h.id, { path: k, at: Date.now() });
+      this._hlAhead = true;
+    }
+    return all;
+  }
+  async _readHighlightsFile() {
+    await this._followDataFolder();
+    return this._readDataFile(this._dataFile("reading-highlights.json"), this.highlights, () => {
+      const out = {};
+      for (const [k, list] of Object.entries(this.highlightsBackups || {})) {
+        const last = Array.isArray(list) ? list[list.length - 1] : null;
+        if (last && Array.isArray(last.items) && last.items.length) out[k] = JSON.parse(JSON.stringify(last.items));
+      }
+      return out;
+    });
   }
   async _saveHighlightsToVault() {
     try {
-      const path5 = this._highlightsFilePath();
-      const folder = path5.substring(0, path5.lastIndexOf("/"));
-      if (folder) {
-        const folderExists = await this.app.vault.adapter.exists(folder);
-        if (!folderExists) await this.app.vault.createFolder(folder).catch(() => {});
-      }
-      await this.app.vault.adapter.write(path5, JSON.stringify(this.highlights, null, 2));
+      const path5 = await this._homeReady("reading-highlights.json");
+      if (!path5) return false;
+      // The first time after the wait: the file may have come after the memory
+      // was put together, and would be written over without a look inside.
+      if (this._awaited(path5)) this.highlights = this._withHlEdits(await this._loadHighlightsFromVault());
+      await this._writeDataFile(path5, this.highlights, [...this._hlEdits].some((e) => e.clear));
       this._writeRescue(true);
+      return true;
     } catch (e) {
       console.error("Elton Reader: could not save highlights file", e);
+      this._homeLater(2e4);
+      return false;
     }
   }
+  // The file as it is now, plus the edits still on their way into it. Reads wait
+  // their turn behind the writes: a read that began a moment before an edit used
+  // to put the older copy back, and a highlight just removed stood in the text
+  // again, while one just made was gone from it until the book was reopened.
+  // Чтение файла не затирает правку, которая ещё не записана.
+  _freshHighlights() {
+    const read = (this._hlChain || Promise.resolve()).then(async () => this._withHlEdits(await this._loadHighlightsFromVault()));
+    this._hlChain = read.then(() => {}, () => {});
+    return read;
+  }
+  _withHlEdits(all) {
+    for (const edit of this._hlEdits) edit(all);
+    if (this._hlDeleted && this._hlDeleted.size) {
+      for (const k of Object.keys(all)) if (Array.isArray(all[k])) all[k] = all[k].filter((h) => !this._hlDeleted.has(h.id));
+    }
+    return all;
+  }
   async refreshHighlights() {
-    this.highlights = await this._loadHighlightsFromVault();
+    this.highlights = await this._freshHighlights();
     // A book opened from a new place after a move outside Obsidian: bring its
     // data over before the reader looks it up.
     await this._adoptOrphanedBooks();
@@ -4978,7 +6105,154 @@ const EltonReader = class extends Plugin {
     this._persistHighlights(path5, (disk) => {
       if (!disk[path5]) disk[path5] = [];
       if (!disk[path5].some((x) => x.id === hl.id)) disk[path5].push(hl);
+    }, [hl.id]);
+  }
+  // Many at once, in one write: highlights brought from another reader, and
+  // the same ones taken back.
+  addHighlights(path5, list) {
+    // Made long ago in another program, here since now (see _notGone).
+    for (const h of list) h.added = Date.now();
+    this.highlights[path5] = (this.highlights[path5] || []).concat(list);
+    this._persistHighlights(path5, (disk) => {
+      const at = disk[path5] || (disk[path5] = []);
+      for (const hl of list) if (!at.some((x) => x.id === hl.id)) at.push(hl);
+    }, list.map((h) => h.id));
+    this._syncProgressFrontmatter(path5);
+  }
+  dropHighlights(path5, ids) {
+    const gone = new Set(ids);
+    if (!this._hlDeleted) this._hlDeleted = new Set();
+    for (const x of gone) this._hlDeleted.add(x);
+    this._markGone(gone);
+    if (this.highlights[path5]) this.highlights[path5] = this.highlights[path5].filter((h) => !gone.has(h.id));
+    this._persistHighlights(path5, (disk) => {
+      if (disk[path5]) disk[path5] = disk[path5].filter((h) => !gone.has(h.id));
+    }, gone);
+    this._syncProgressFrontmatter(path5);
+  }
+  // The highlights of one book from KOReader or Kindle (an entry of readClips),
+  // each put where its words stand in this book. Done again, it adds only what
+  // is new. `how`: auto — by itself, as the book opens; then a mark taken away
+  // here stays away; after — only what was made there later than this; title —
+  // the book was found by its title: "sure" or "like".
+  // → { added: [ids], had, missing: [{ text, note, many }], set } or { wrong }
+  async importClips(file, book, how = {}) {
+    const path5 = file.path, texts = await erBookParagraphs(this, file), ix = clipIndex(texts);
+    const key = (block, text) => block + "|" + letters(text || "").out;
+    const own = this.getHighlights(path5), have = new Set(own.map((h) => key(h.block, h.text)));
+    // Named after what it is and the date written beside it there, which no time
+    // zone changes: two devices that bring the same file over before they have
+    // heard of each other make one highlight of it, not two. Of the words only the
+    // first letters count: one made longer there later is still the same. One taken
+    // back and brought again is a new one, with an "r" at the end.
+    const base = (it, n) => "h" + erHash([it.mark || it.time || it.order || "", it.mark || it.time ? letters(it.text || "").out.slice(0, 12) : it.text, n].join("|"));
+    const taken = new Set(own.map((h) => h.id)), roots = new Set(own.map((h) => String(h.id).replace(/r+$/, "")));
+    // Without a date: as many of the same words as the book has already.
+    const spare = new Map();
+    for (const q of this.getHighlightQuotes(path5)) { const w = letters(q.text || "").out; spare.set(w, (spare.get(w) || 0) + 1); }
+    const items = book.items.slice().sort((a, b) => (a.order || 0) - (b.order || 0)), places = placeClips(ix, items);
+    const made = [], missing = [];
+    let had = 0;
+    items.forEach((it, i) => {
+      if (how.after != null && !((it.time || 0) > how.after)) return;
+      const same = letters(it.text || "").out, dated = it.mark || it.time;
+      if (dated ? roots.has(base(it, 0)) : spare.get(same) > 0) {
+        if (!dated) spare.set(same, spare.get(same) - 1);
+        had++;
+        return;
+      }
+      const parts = places[i];
+      if (!Array.isArray(parts)) { missing.push({ text: it.text, note: it.note, many: !!parts }); return; }
+      if (parts.every((p) => have.has(key(p.block, p.text)))) { had++; return; }
+      const created = it.time || Date.now();
+      if (dated) roots.add(base(it, 0));
+      const name = (n) => {
+        let id = base(it, n);
+        while (taken.has(id) || (this.settings.hlGone || {})[id] || this._hlDeleted && this._hlDeleted.has(id)) id += "r";
+        return id;
+      };
+      const group = parts.length > 1 ? "g" + name(0) : null;
+      parts.forEach((p, n) => {
+        const t = texts[p.block];
+        const hl = {
+          id: name(n), color: it.color || "yellow", text: p.text, block: p.block,
+          occ: countOccurrencesBefore(t, p.text, p.from), pre: t.slice(Math.max(0, p.from - 32), p.from), post: t.slice(p.to, p.to + 32), created
+        };
+        if (group) hl.group = group;
+        if (!n && it.note) hl.comment = it.note;
+        have.add(key(p.block, p.text));
+        taken.add(hl.id);
+        made.push(hl);
+      });
     });
+    // Found by its title alone: the words must bear it out. Two volumes of one
+    // series are told apart by the end of the title only.
+    const lost = missing.filter((x) => !x.many).length, fits = !how.title || (items.length ? lost * 2 <= items.length : how.title === "sure");
+    if (!fits && how.title !== "sure") return { wrong: true };
+    if (made.length) this.addHighlights(path5, made);
+    const set = {};
+    // A book never opened here goes on from the place reached there.
+    if (fits && book.percent > 0 && !this.progress[path5] && ix.s.length) {
+      const block = ix.block[Math.min(ix.s.length - 1, Math.floor(book.percent * ix.s.length))];
+      const at = items.reduce((m, x) => Math.max(m, x.time || 0), 0) || Date.now();
+      this.progress[path5] = this._prOwed[path5] = { pct: book.percent, percent: Math.round(book.percent * 100), lastRead: at, block, nb: texts.length };
+      this._prGone.delete(path5);
+      set.place = at;
+      this._saveProgressToVault();
+      // Open already, on its first page: the way there is offered.
+      for (const r of this._readers()) if (r.file && r.file.path === path5) erOfferPlace(r, this.progress[path5]);
+    }
+    const free = (kind, is) => { const m = (this.settings[kind] || {})[path5]; return fits && (!m || m.d || !how.auto && !m[is]); };
+    // Not over a mark made here.
+    if (book.rating && free("bookRatings", "n")) { set.rating = true; await this.setBookRating(path5, book.rating); }
+    if (book.status === "done" && free("bookShelf", "s")) { set.shelf = true; await this.setBookShelf(path5, "done"); }
+    if (made.length) this._repaintHighlights(path5);
+    return { added: made.map((h) => h.id), quotes: erMergeHlGroups(made).length, had, missing, set };
+  }
+  // All of that taken back: the place, the stars and the shelf too.
+  async undoClips(file, { added, set }) {
+    const path5 = file.path, place = this.progress[path5];
+    if (added.length) {
+      this.dropHighlights(path5, added);
+      this._repaintHighlights(path5);
+    }
+    if (set.place && place && place.lastRead === set.place) {
+      delete this.progress[path5];
+      delete this._prOwed[path5];
+      this._prGone.add(path5);
+      await this._saveProgressToVault();
+      for (const r of this._readers()) if (r.file && r.file.path === path5) hideFootnoteReturn(r);
+    }
+    if (set.rating) await this.setBookRating(path5, 0);
+    if (set.shelf) await this.setBookShelf(path5, "");
+  }
+  _repaintHighlights(path5) {
+    for (const r of this._readers()) {
+      if (!r.file || r.file.path !== path5 || !r.pager || !r.pager.flow) continue;
+      erRenderFlowHighlights(r);
+      const redraw = r.buildHlPanel || r._buildHlPanel;
+      if (r.panelOpen === "highlights" && redraw) redraw.call(r);
+    }
+  }
+  // What KOReader has added since the last time, when the book is opened here.
+  // Only for those who asked for it in the import window.
+  async koreaderNews(file) {
+    const s = this.settings, lua = s.koAuto && file ? erKoreaderFile(this.app, file) : null;
+    if (!lua) return;
+    const seen = s.koSeen || (s.koSeen = {}), was = seen[file.path];
+    if (was && lua.stat.mtime <= was.m) return;
+    try {
+      const book = readClips(await this.app.vault.read(lua))[0];
+      if (!book) return;
+      // By the time it was made: one deleted here is not brought back. The old
+      // ones go along to show where a word met many times belongs.
+      const fresh = book.items.some((x) => !was || (x.time || 0) > was.t);
+      const done = fresh ? await this.importClips(file, book, { auto: true, after: was ? was.t : null }) : null;
+      erKoSeen(this, file, lua, book);
+      await this.saveAll();
+      const lost = done ? done.missing.length : 0;
+      if (done && (done.quotes || lost)) new Notice(__ertr("Из KOReader перенесено выделений: {0}", done.quotes) + (lost ? ", " + __ertr("не перенеслись: {0}", lost) : ""));
+    } catch (e) { console.warn("Book Reader: KOReader data could not be read", e); }
   }
   // Every stored part of the quote `id` belongs to (one paragraph -> just itself).
   hlGroupIds(path5, id) {
@@ -4999,12 +6273,13 @@ const EltonReader = class extends Plugin {
     // were deleted in quick succession).
     if (!this._hlDeleted) this._hlDeleted = new Set();
     for (const x of ids) this._hlDeleted.add(x);
+    this._markGone(ids);
     const list = this.highlights[path5];
     if (list) erRemoveQuoteFromBookNote(this, path5, list.filter((h) => ids.has(h.id)));
     if (list) this.highlights[path5] = list.filter((h) => !ids.has(h.id));
     this._persistHighlights(path5, (disk) => {
       if (disk[path5]) disk[path5] = disk[path5].filter((h) => !ids.has(h.id));
-    });
+    }, ids);
   }
   // Attach (or clear) the margin note on a highlight. `id` may be null when the
   // reader commented on a plain selection that was never saved — in that case the
@@ -5026,7 +6301,7 @@ const EltonReader = class extends Plugin {
     this._persistHighlights(path5, (disk) => {
       const d = (disk[path5] || []).find((x) => x.id === target.id);
       if (d) { if (value) d.comment = value; else delete d.comment; }
-    });
+    }, [target.id]);
     new Notice(value ? __ertr("Комментарий сохранён") : __ertr("Комментарий удалён"));
     erSyncQuoteInBookNote(this, path5, target.id);
     return true;
@@ -5037,7 +6312,7 @@ const EltonReader = class extends Plugin {
     if (list) for (const h of list) if (ids.has(h.id)) h.color = color;
     this._persistHighlights(path5, (disk) => {
       if (disk[path5]) for (const h of disk[path5]) if (ids.has(h.id)) h.color = color;
-    });
+    }, ids);
     erSyncQuoteInBookNote(this, path5, id);
   }
   // Crash-/sync-safe persistence for incremental highlight edits.
@@ -5045,24 +6320,17 @@ const EltonReader = class extends Plugin {
   // ANOTHER device that this session never loaded) and merges our single change
   // INTO it, so a stale in-memory copy can never clobber newer data via Obsidian
   // Sync. Mutations are serialized through a promise chain to avoid lost updates.
-  _persistHighlights(path5, applyFn) {
+  // `ids`: the highlights the change is about, for _keepOwed.
+  _persistHighlights(path5, applyFn, ids) {
+    this._syncProgressFrontmatter(path5);
     this._lastBookPath = path5;
+    const edits = this._hlEdits;
+    if (ids) applyFn.what = { path: path5, ids: [...ids] };
+    edits.add(applyFn);
     this._hlChain = (this._hlChain || Promise.resolve()).then(async () => {
-      let disk = {};
-      try {
-        const fp = this._highlightsFilePath();
-        if (await this.app.vault.adapter.exists(fp)) {
-          disk = JSON.parse(await this.app.vault.adapter.read(fp));
-        }
-      } catch (e) {
-        console.error("Elton Reader: could not re-read highlights, falling back to memory", e);
-        disk = JSON.parse(JSON.stringify(this.highlights || {}));
-      }
-      if (!disk || typeof disk !== "object") disk = {};
-      applyFn(disk);
-      if (this._hlDeleted && this._hlDeleted.size) {
-        for (const k of Object.keys(disk)) if (Array.isArray(disk[k])) disk[k] = disk[k].filter((h) => !this._hlDeleted.has(h.id));
-      }
+      // With every edit made since, not only this one: each is written in its
+      // own turn, and until then it must not disappear from the memory.
+      const disk = this._withHlEdits(await this._loadHighlightsFromVault()), done = [...edits];
       // Re-add any local highlights the disk copy doesn't have yet (protects
       // rapid successive edits and concurrent local adds from being dropped).
       if (Array.isArray(this.highlights[path5])) {
@@ -5072,8 +6340,29 @@ const EltonReader = class extends Plugin {
       }
       this.highlights = disk;
       this._backupHighlights(path5, disk[path5] || []);
-      await this._saveHighlightsToVault();
+      // Not written: the edits stay, and go into the file with the next write.
+      if (await this._saveHighlightsToVault()) for (const e of done) edits.delete(e);
+      this._keepOwed();
       await this._saveLocalData();
+    }).catch((e) => console.error("Elton Reader: highlight persist failed", e));
+    return this._hlChain;
+  }
+  // Edits that could not be written in their turn.
+  _flushHighlights() {
+    this._hlChain = (this._hlChain || Promise.resolve()).then(async () => {
+      const edits = this._hlEdits, name = "reading-highlights.json";
+      if (!edits.size) {
+        if (!(this._homeOld && this._homeOld[this._dataFile(name)])) return;
+        const path5 = await this._homeReady(name);
+        if (!path5 || await this._homeLate(path5)) return;
+        this.highlights = this._withHlEdits(await this._loadHighlightsFromVault());
+        // Nothing of ours is missing there: the other device's file stays the newest.
+        if (!this._hlAhead) { this._homeSettled(path5); return; }
+      }
+      const disk = this._withHlEdits(await this._loadHighlightsFromVault()), done = [...edits];
+      this.highlights = disk;
+      if (await this._saveHighlightsToVault()) for (const e of done) edits.delete(e);
+      this._keepOwed();
     }).catch((e) => console.error("Elton Reader: highlight persist failed", e));
     return this._hlChain;
   }
@@ -5090,6 +6379,55 @@ const EltonReader = class extends Plugin {
     while (arr.length > 12) arr.shift();
   }
 };
+// What a data file holds, by book: lists of highlights, or places. Null when it
+// is something else. A list with a hole in it kept the book from opening, and a
+// time written as text made two devices send the file to each other for ever.
+function erBooksIn(v, lists) {
+  if (!v || typeof v !== "object" || Array.isArray(v)) return null;
+  for (const k of Object.keys(v)) {
+    const b = v[k];
+    if (lists && Array.isArray(b)) v[k] = b.filter((h) => h && typeof h === "object");
+    else if (lists || !b || typeof b !== "object" || Array.isArray(b)) delete v[k];
+    else if (b.lastRead !== undefined && typeof b.lastRead !== "number") b.lastRead = Date.parse(b.lastRead) || 0;
+  }
+  return v;
+}
+// Is it all in that text already? The order of the books does not count.
+function erSameBooks(text, data) {
+  try {
+    const v = JSON.parse(text), ks = Object.keys(v);
+    return !Array.isArray(v) && ks.length === Object.keys(data).length && ks.every((k) => JSON.stringify(v[k]) === JSON.stringify(data[k]));
+  } catch { return false; }
+}
+// Two sets of reading data for one book: highlights from both, the later place.
+function erJoinHighlights(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b)) return Array.isArray(b) ? b : a;
+  const ids = new Set(a.map((h) => h && h.id));
+  return a.concat(b.filter((h) => h && !ids.has(h.id)));
+}
+// Pairs [id, seconds]: the last five hundred of two months.
+function erGoneList(pairs) {
+  const old = Date.now() / 1e3 - 60 * 86400, all = new Map(pairs.filter(([, t]) => t > old));
+  return Object.fromEntries([...all].sort((a, b) => a[1] - b[1]).slice(-500));
+}
+// What is kept for each book in the settings, and which of two devices is right
+// about one: the later mark; of two days a book was finished on, the earlier. A
+// look at the last pages (minus the time) takes back only the day just noted.
+// На двух устройствах отметили разные книги: остаются обе отметки.
+const erLaterMark = (a, b) => ((a && a.t) || 0) > ((b && b.t) || 0) ? a : b;
+const ER_BY_BOOK = {
+  bookShelf: erLaterMark,
+  bookRatings: erLaterMark,
+  finishedAt: (a, b) => {
+    if (a > 0 === b > 0) return Math.min(a, b);
+    const day = Math.max(a, b), look = -Math.min(a, b);
+    return look >= day && look - day < 6e5 ? -look : day;
+  },
+  cardCaptions: (a, b) => b
+};
+function erLaterPlace(a, b) {
+  return ((b && b.lastRead) || 0) > ((a && a.lastRead) || 0) ? b : (a || b);
+}
 // The exact start of the page last asked for by currentBlockIndex(): the
 // paragraph it falls in and the letter inside it. saveProgress/saveNow pick it
 // up when the block they are handed is the one it was computed for.
@@ -5105,6 +6443,7 @@ function erPutAnchor(entry, block) {
     entry.block = a.block;
     if (a.off > 0) entry.off = a.off;
     entry.nb = a.nb;
+    if (a.pic >= 0) { entry.pic = a.pic; entry.np = a.np; if (a.pf > 0) entry.pf = a.pf; if (a.own) entry.own = 1; }
   } else entry.block = block;
 }
 // Where a saved place (progress entry or history snapshot) lands in the book as
@@ -5116,9 +6455,22 @@ function erSavedSpread(pager, saved, bookPath) {
   const total = pager.total || 1;
   const byPct = () => Math.round((typeof saved.pct === "number" ? saved.pct : (saved.percent || 0) / 100) * Math.max(0, total - 1));
   if (!saved || typeof saved.block !== "number" || saved.block < 0) return { spread: saved ? byPct() : 0, block: null };
+  // A scan has no paragraphs. "Paragraph 0" was saved on every page of it, and
+  // it opened at the first page each time.
+  if (saved.pic >= 0) {
+    const at = pager.spreadForPic(saved.pic, saved.np);
+    if (at != null) return { spread: at, block: null, pic: saved };
+    if (!saved.own) return { spread: byPct(), block: null };
+  }
   const nb = pager._blocks().length;
-  if (saved.nb ? saved.nb !== nb : erRelaidBooks.has(bookPath)) return { spread: byPct(), block: null };
+  if (!nb || (saved.nb ? saved.nb !== nb : erRelaidBooks.has(bookPath))) return { spread: byPct(), block: null };
   return { spread: pager.spreadForBlock(saved.block, saved.off), block: saved.block };
+}
+// The PDF page an element stands on when that page is shown as a picture of
+// itself, with its text kept unseen under it; else null.
+function erOrigPage(el) {
+  const page = el && el.closest ? el.closest(".er-pdf-page-break") : null;
+  return page && page.querySelector(":scope > .er-pdf-orig-text") ? page : null;
 }
 function erAnchorFor(block) {
   const a = erLastAnchor;
@@ -5133,6 +6485,11 @@ const Paginator = class {
   }
   /** Build the paginator. Returns [currentSpread, totalSpreads]. */
   async build(container, html, settings, savedSpread) {
+    this.building = true;
+    try { return await this._build(container, html, settings, savedSpread); }
+    finally { this.building = false; }
+  }
+  async _build(container, html, settings, savedSpread) {
     // Книга уже стоит в этом контейнере и текст тот же — значит перекладка, а не
     // открытие: узлы (и отрисованные страницы PDF вместе с ними) остаются на
     // месте, меняются только геометрия и стили потока.
@@ -5155,10 +6512,18 @@ const Paginator = class {
     // reads a position — progress, the contents list, highlights, search —
     // speaks in spreads and block indices, so the scrolling mode presents the
     // same surface. A "spread" here is one screenful.
-    this.scrollMode = (settings.readMode || "pages") === "scroll";
+    const setScroll = (on) => {
+      this.scrollMode = on;
+      container.toggleClass("er-area-scroll", on);
+      if (this.clip) this.clip.toggleClass("er-clip-scroll", on);
+    };
+    if (!переклад) this.clip = null;
+    setScroll((settings.readMode || "pages") === "scroll");
     // Remembered here so applyTransform can honour it on every turn without
     // reaching back into the plugin's settings.
     this.animate = settings.pageTurnAnimation !== false;
+    this.eink = settings.einkMode === true;
+    this._turnTo = null;
 
     // A font file from the vault has to be in place before anything is
     // measured — a late font re-wraps every line and every page moves.
@@ -5177,12 +6542,22 @@ const Paginator = class {
     // decided in the stylesheet: hidden on .er-clip, auto on .er-clip-scroll.
     this.clip.style.cssText = `flex:1;align-self:stretch;position:relative;min-width:0;min-height:0;`;
     if (this.scrollMode) this.clip.addClass("er-clip-scroll");
+    // A PDF shown as its original pages reads one page at a time: two pictures
+    // of pages side by side came out too small to read.
+    const origPdf = html.indexOf('class="er-pdf-figure er-pdf-orig"') !== -1;
     await new Promise(r => window.requestAnimationFrame(r));
     await new Promise(r => window.requestAnimationFrame(r));
     // On mobile the view may not have final dimensions yet — wait an extra tick
     if (!container.offsetWidth) await new Promise(r => window.setTimeout(r, 80));
-    const aW   = this.clip.offsetWidth  || container.offsetWidth || 390;
-    const aH   = this.clip.offsetHeight || container.offsetHeight || 700;
+    const boxW = () => this.clip.offsetWidth  || container.offsetWidth || 390;
+    const boxH = () => this.clip.offsetHeight || container.offsetHeight || 700;
+    // Such a page on a phone lying on its side, fitted into some 300 px of
+    // height, cannot be read. There it takes the whole width and is scrolled, as
+    // in any PDF reader; upright again, the pages are turned as before.
+    // Телефон на боку: страница PDF или комикса во всю ширину, прокруткой.
+    const wide = origPdf && boxH() < 480 && boxW() > boxH() * 1.3;
+    if (wide && !this.scrollMode) setScroll(true);
+    const aW = boxW(), aH = boxH();
     // The width this layout is ACTUALLY valid for. build() waits a couple of
     // frames before measuring, so by now the area may be a different size than it
     // was when the caller decided to rebuild — during a sidebar animation it
@@ -5191,17 +6566,19 @@ const Paginator = class {
     // concludes nothing needs rebuilding, leaving the page laid out for one width
     // and displayed at another (columns then sit off to the side).
     this.builtWidth = aW;
-    // A PDF shown as its original pages reads one page at a time: two pictures
-    // of pages side by side came out too small to read.
-    const origPdf = html.indexOf('class="er-pdf-figure er-pdf-orig"') !== -1;
+    this.builtHeight = aH;
     const cols  = settings.columns === "2" && aW > 700 && !origPdf ? 2 : 1;
     const gap   = cols === 2 ? 48 : 0;
     // Side padding scales with width: a phone (≤600px) gets a comfortable 26px
     // margin instead of the desktop 60px, so the reading column isn't squeezed.
     const marginK = { narrow: 0.6, normal: 1, wide: 1.5 }[settings.pageMargin] || 1;
-    const basePad = Math.round((cols === 2 ? 48 : (aW <= 600 ? 26 : aW <= 820 ? 42 : 60)) * marginK);
-    const padVt = Math.min(basePad, 40);
-    const padVtBot = padVt;
+    const basePad = wide ? 10 : Math.round((cols === 2 ? 48 : (aW <= 600 ? 26 : aW <= 820 ? 42 : 60)) * marginK);
+    // A phone lying on its side has some 270 px for the page: margins of 40 px
+    // above and below left five lines of text on it.
+    const padVt = Math.min(basePad, aH < 420 ? 16 : 40);
+    // No bar under the book: the way back from a note (24 px) and the page
+    // number stand in this margin and must not lie on the last line.
+    const padVtBot = container.closest(".er-fs, .er-loc-top") ? Math.max(padVt, 26) : padVt;
     // Reduce aH by vertical padding so content fits within column height
     const aHinner = aH - padVt - padVtBot;
 
@@ -5239,8 +6616,12 @@ const Paginator = class {
       if (target > 0 && target < colW - basePad * 2) pad = Math.round((colW - target) / 2);
     }
 
-    /* 3. Flow element */
+    /* 3. Flow element. Laid out again, it must not slide while it is measured:
+       the pages were counted on the way back to the first one, one too many came
+       out, and the page then stood ten points to the side.
+       Перекладка: пока лист ехал, выходила лишняя страница в конце книги. */
     this.flow = переклад ? this.flow : this.clip.createDiv("er-flow");
+    this.flow.removeClass("er-flow-anim");
     this.flow.style.cssText = `
       width:${flowW}px;
       /* Scrolling: the text is as tall as it needs to be and the clip scrolls,
@@ -5311,6 +6692,9 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
 .er-flow p,.er-flow h1,.er-flow h2,.er-flow h3,.er-flow h4{
   padding-left:${pad}px;padding-right:${pad}px;margin:0 0 ${Math.max(0, Math.min(2, Number(settings.paraSpacing) || 0.75))}em}
 .er-flow h1,.er-flow h2,.er-flow h3,.er-flow h4{margin-top:1.1em}
+/* The smallest headings carry no block number, but they are text like any other:
+   without the side margin they lay on the very edge of the screen. */
+.er-flow h5,.er-flow h6{padding-left:${pad}px;padding-right:${pad}px;margin:1.1em 0 ${Math.max(0, Math.min(2, Number(settings.paraSpacing) || 0.75))}em;font-size:1em;font-weight:700;line-height:1.25;color:inherit;break-after:avoid-column}
 /* Paragraphs of a quote split up (nodeToHtml, .er-quote) keep the gap after the last one. */
 .er-flow .er-quote p:last-child{margin-bottom:${Math.max(0, Math.min(2, Number(settings.paraSpacing) || 0.75))}em}
 /* Titles and quotes marked by class (see erRoleAttr). */
@@ -5326,7 +6710,13 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
 .er-flow .er-section:first-child>h3:first-child{padding-top:${padVt}px}
 .er-flow img{max-width:calc(100% - ${pad*2}px);max-height:${aHinner - 12}px;height:auto;width:auto;object-fit:contain;display:block;margin:8px auto;break-inside:avoid;page-break-inside:avoid;-webkit-column-break-inside:avoid}
 .er-flow figure{break-inside:avoid;-webkit-column-break-inside:avoid;margin:8px auto}
-.er-flow .er-pdf-figure{margin:0 0 .9em;padding:0 ${pad}px;break-inside:avoid;-webkit-column-break-inside:avoid;text-align:center;position:relative}
+.er-flow .er-pdf-lost{margin-left:${pad}px;margin-right:${pad}px;break-inside:avoid;-webkit-column-break-inside:avoid}
+/* The picture inside is what must not be cut. The frame around it says "auto" on
+   purpose: a frame that is itself unsplittable and opens its page's block is lost
+   by Safari on every second layout, and on an iPhone the pictures of a comic were
+   cut in half between two screens. The places come out the same either way.
+   На iPhone рисунок резался пополам, если неделимой была и его рамка. */
+.er-flow .er-pdf-figure{margin:0 0 .9em;padding:0 ${pad}px;break-inside:auto;-webkit-column-break-inside:auto;text-align:center;position:relative}
 /* One-click "note from this page" on image/scan pages, where there is no text to
    select and the usual highlight → note route simply doesn't exist. */
 .er-flow .er-pdf-note-btn{position:absolute;top:8px;right:${pad + 8}px;width:34px;height:34px;
@@ -5335,7 +6725,7 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
   opacity:.55;transition:opacity .15s,transform .15s;z-index:2}
 .er-flow .er-pdf-note-btn:hover{opacity:1;transform:scale(1.06)}
 .er-flow .er-pdf-note-btn svg{width:18px;height:18px}
-.er-flow .er-pdf-page-img{max-width:100%;max-height:${aHinner - 24}px;width:auto;height:auto;object-fit:contain;margin:4px auto;border:1px solid var(--er-border);border-radius:10px;break-inside:avoid;-webkit-column-break-inside:avoid}
+.er-flow .er-pdf-page-img{max-width:100%;max-height:${wide ? "none" : aHinner - 24 + "px"};width:auto;height:auto;object-fit:contain;margin:4px auto;border:1px solid var(--er-border);border-radius:10px;break-inside:avoid;-webkit-column-break-inside:avoid}
 /* Program listings (PDF and EPUB): keep line breaks and indentation. Wraps rather
    than scrolls — a horizontal scrollbar has nowhere to live inside a paged column. */
 .er-flow pre.er-code{margin:0 0 .85em;padding:.55em .7em;box-sizing:border-box;
@@ -5399,11 +6789,7 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
     this._html = html;
     }
 
-    /* 4. Two rAF: first inserts DOM, second completes multicol layout */
-    await new Promise(r => window.requestAnimationFrame(r));
-    await new Promise(r => window.requestAnimationFrame(r));
-
-    /* 4b. Reserve the box of every lazy figure BEFORE measuring.
+    /* 4. Reserve the box of every lazy figure BEFORE measuring.
        Figures are rendered on demand. Until then the <img> has no src, and with
        `width:auto;height:auto` in the stylesheet its width/height ATTRIBUTES do
        not size it either — so it occupies literally 0×0. Pagination is therefore
@@ -5417,26 +6803,34 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
        exactly as the stylesheet would, makes loading and unloading a figure a
        purely cosmetic event. */
     const figMaxH = Math.max(40, aHinner - 24);
-    // All the widths are read first and only then written: a read after a
-    // write makes the browser lay the whole book out again, so reading and
-    // writing in turn cost one full layout per picture — seconds on a long
-    // PDF on a phone. The figure's width is its column's, whatever the
-    // pictures before it do, so the numbers are the same.
-    const sizing = [];
+    const fit = (img, aw, ah, maxW) => {
+      const scale = wide ? maxW / aw : Math.min(1, maxW / aw, figMaxH / ah);
+      img.style.width = `${Math.round(aw * scale)}px`;
+      img.style.height = `${Math.round(ah * scale)}px`;
+    };
+    // A figure of a PDF page is as wide as its column, and that is known without
+    // asking the browser: sized before the first layout, the pictures cost none
+    // of their own (a second one took half a second on a phone, on a PDF of a
+    // thousand pages). Any other figure is asked, once the text is laid out.
+    const asked = [];
     for (const img of this.flow.querySelectorAll("img.er-pdf-lazy")) {
       const aw = parseFloat(img.getAttribute("width")) || 0;
       const ah = parseFloat(img.getAttribute("height")) || 0;
       if (!aw || !ah) continue;
-      const host = img.parentElement;
-      const hostW = host ? host.getBoundingClientRect().width - pad * 2 : colW - pad * 2;
-      sizing.push([img, aw, ah, Math.max(40, hostW)]);
+      const host = img.parentElement, up = host && host.parentElement;
+      if (host && host.classList.contains("er-pdf-figure") && up && (up === this.flow || up.classList.contains("er-pdf-page-break") && up.parentElement === this.flow)) fit(img, aw, ah, Math.max(40, colW - pad * 2));
+      else asked.push([img, aw, ah, host]);
     }
-    for (const [img, aw, ah, maxW] of sizing) {
-      const scale = Math.min(1, maxW / aw, figMaxH / ah);
-      img.style.width = `${Math.round(aw * scale)}px`;
-      img.style.height = `${Math.round(ah * scale)}px`;
-    }
+    /* Two rAF: first inserts DOM, second completes multicol layout */
     await new Promise(r => window.requestAnimationFrame(r));
+    await new Promise(r => window.requestAnimationFrame(r));
+    if (asked.length) {
+      // All the widths are read first and only then written: a read after a
+      // write makes the browser lay the whole book out again.
+      const widths = asked.map(([, , , host]) => host ? host.getBoundingClientRect().width - pad * 2 : colW - pad * 2);
+      asked.forEach(([img, aw, ah], i) => fit(img, aw, ah, Math.max(40, widths[i])));
+      await new Promise(r => window.requestAnimationFrame(r));
+    }
 
     /* 5. How many columns the book actually occupies.
           Read off ONE element: the empty marker appended after all the content,
@@ -5465,7 +6859,9 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
           if (r > lastX) lastX = r;
         }
       }
-      return Math.max(1, Math.ceil(lastX / slot));
+      /* The marker ends exactly at the edge of its column, give or take what is
+         lost in the sum: a hair over must not make another column. */
+      return Math.max(1, Math.ceil(lastX / slot - .01));
     };
 
     /* Scrolling has no columns to count: a "spread" is one screenful, and the
@@ -5488,16 +6884,40 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
       //
       // Debounced: a scroll fires continuously, and re-reading the position on
       // every frame would make the reading itself stutter.
-      this.clip.addEventListener("scroll", () => {
+      const take = (always) => {
+        this._scrollSince = 0;
+        // A new layout starts from the top of the book: not a place to save.
+        if (this.building || !this.scrollMode || this._unseen()) return;
+        const h = this.clip.clientHeight || 1, y = this.clip.scrollTop;
+        const at = this._screenAt(y);
+        // Inside one screen too: the book used to open up to a screen away.
+        if (!always && at === this.spread && Math.abs(y - (this._savedY || 0)) < h / 3) return;
+        this._savedY = y;
+        this.spread = at;
+        if (this.onSpreadChange) this.onSpreadChange(at, this.total);
+      };
+      // At rest after a turn the place is always taken: pressed on and back
+      // again, it was saved half way between.
+      const rest = () => {
+        const turned = this._turnTo != null;
+        this._turnTo = null;
+        take(turned);
+      };
+      const clip = this.clip;
+      clip.addEventListener("scroll", () => {
         window.clearTimeout(this._scrollT);
-        this._scrollT = window.setTimeout(() => {
-          const h = this.clip.clientHeight || 1;
-          const at = Math.max(0, Math.min(Math.round(this.clip.scrollTop / h), this.total - 1));
-          if (at === this.spread) return;
-          this.spread = at;
-          if (this.onSpreadChange) this.onSpreadChange(at, this.total);
-        }, 140);
+        this._scrollT = window.setTimeout(rest, 140);
+        if (!this._scrollSince) this._scrollSince = Date.now();
+        // A book that scrolls by itself never comes to rest: its place is taken,
+        // and the pictures ahead are drawn, on the way. A page being turned knows
+        // its place already.
+        if (Date.now() - this._scrollSince > 2e3 && (this._turnTo == null || this._byLines)) take(false);
       }, { passive: true });
+      // Scrolled by hand on the way: the turn is over, the next one starts from here.
+      const byHand = () => { this._turnTo = null; };
+      clip.addEventListener("wheel", byHand, { passive: true });
+      clip.addEventListener("touchmove", byHand, { passive: true });
+      clip.addEventListener("pointerdown", (e) => { if (e.target === clip && e.offsetX >= clip.clientWidth) byHand(); }, { passive: true });
       return [this.spread, this.total];
     }
 
@@ -5634,7 +7054,11 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
       // Ничего не сдвигаем: прокручивает сам браузер (раньше это держал
       // transform:none !important в стилях).
       this.flow.style.removeProperty("transform");
-      this.clip.scrollTo({ top: this.spread * viewH, behavior: animate ? "smooth" : "auto" });
+      this.clip.scrollTo({ top: this.spread * viewH, behavior: animate ? this.glide() : "auto" });
+      this._turnTo = null;
+      // A jump has landed, and whoever asked for it saves the place. A page turn
+      // is still on its way: the place is taken once more when it gets there.
+      if (!animate) this._savedY = this.clip.scrollTop;
       return;
     }
     // Horizontal paging and vertical placement are deliberately carried by two
@@ -5661,12 +7085,43 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
     }
   }
   next() {
+    if (this.scrollMode) return this._scrollTurn(1);
     if (this.spread < this.total - 1)
       this.spread++;
     this.applyTransform();
     return [this.spread, this.total];
   }
+  // While scrolling a turn is one screen on from the line at the top, not the
+  // next screen counted from the start of the book: the place is kept to the
+  // line, so that one could be half a screen further, and nobody saw the lines
+  // between. Pressed again on the way, it goes on from where the first one ends.
+  // Прокрутка: пробел и свайп листают ровно на экран от строки наверху.
+  _scrollTurn(by) {
+    this.spread = this._screenAt(this.scrollOn(by * (this.clip.clientHeight || 1)));
+    return [this.spread, this.total];
+  }
+  // So many pixels on from where the last press is still going. Returns where to.
+  scrollOn(px, byLines = false) {
+    const end = Math.max(0, this.clip.scrollHeight - (this.clip.clientHeight || 1));
+    const to = Math.max(0, Math.min((this._turnTo == null ? this.clip.scrollTop : this._turnTo) + px, end));
+    this._byLines = byLines;
+    // There already: nothing will move, and nothing would say it is over.
+    this._turnTo = Math.abs(to - this.clip.scrollTop) < 1 ? null : to;
+    this.clip.scrollTo({ top: to, behavior: this.glide() });
+    return to;
+  }
+  // The number of the screen the scroller stands at. At the very bottom it is
+  // the last one: a short note read to its end used to stop at 2 of 3.
+  _screenAt(y) {
+    const h = this.clip.clientHeight || 1;
+    if (y > 0 && y + h >= this.clip.scrollHeight - 2) return this.total - 1;
+    return Math.max(0, Math.min(Math.round(y / h), this.total - 1));
+  }
+  // Whether a turned screen slides: not on e-ink, and not with «Анимация
+  // листания» switched off.
+  glide() { return this.animate === false || this.eink ? "auto" : "smooth"; }
   prev() {
+    if (this.scrollMode) return this._scrollTurn(-1);
     if (this.spread > 0)
       this.spread--;
     this.applyTransform();
@@ -5701,17 +7156,37 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
       const mid = (lo + hi) >> 1;
       if (topAt(mid) >= want) { ans = mid; hi = mid - 1; } else lo = mid + 1;
     }
+    // A page shown as in the original keeps its text, unseen, at its foot: level
+    // with the top of the next page, which was then counted as this one.
+    const page = erOrigPage(blocks[ans]);
+    if (page && page.getBoundingClientRect().bottom - fTop <= want + 26) {
+      let next = ans;
+      while (next < blocks.length && page.contains(blocks[next])) next++;
+      if (next < blocks.length) ans = next;
+    }
     return ans;
   }
   // Global index of the first block at the current spread's left edge. x grows
   // monotonically with DOM order under column-fill, so binary-search it.
   currentBlockIndex() {
+    if (this._unseen()) {
+      const was = this._seen;
+      erLastAnchor = was && was.anchor ? { ...was.anchor, t: Date.now() } : null;
+      return was ? was.block : 0;
+    }
     const ans = this._firstBlockIndex();
     // Remember where exactly the page begins, for the saved position. See
     // _anchorFor and erLastAnchor.
     try { this._anchorFor(ans); } catch { erLastAnchor = null; }
+    this._seen = { block: ans, anchor: erLastAnchor, spread: this.spread, total: this.total };
     return ans;
   }
+  // A book in a tab behind another one has no sizes: everything stands at zero.
+  // Asked where the reader was, the pager then said «the last paragraph of the
+  // book», and where a paragraph is, «on the first page». The voice reading on
+  // behind a note, or pages turning by themselves there, saved that as the
+  // reading place. Behind a tab the answer is the place last seen.
+  _unseen() { return !!this.clip && !this.clip.getClientRects().length; }
   _firstBlockIndex() {
     if (this.scrollMode) return this._blockIndexAtScroll();
     const blocks = this._blocks();
@@ -5742,7 +7217,7 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
   _anchorFor(first) {
     const blocks = this._blocks();
     erLastAnchor = null;
-    if (!blocks.length || !this.flow) return;
+    if (!this.flow) return;
     const fRect = this.flow.getBoundingClientRect();
     const scroll = this.scrollMode;
     const edge = scroll ? (this.clip ? this.clip.scrollTop : 0) - 2 : this._spreadOffset() - 2;
@@ -5784,9 +7259,36 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
       }
     }
     erLastAnchor = { pager: this, first, block, off, nb: blocks.length, t: Date.now() };
+    // A page without a line of text on it: a scan, a picture over the whole page.
+    // The next paragraph may stand many pages on, so the picture marks the place.
+    // A page shown as in the original is such a picture too: its text is there, but
+    // stands at the foot of it, and a phone turned on its side went to the foot.
+    const far = edge + (scroll ? this.clip ? this.clip.clientHeight : 0 : this.sw);
+    const orig = erOrigPage(blocks[block]);
+    if (blocks[block] && !orig && (off > 0 || posOf(blocks[block].getBoundingClientRect()) < far)) return;
+    const pics = this.flow.querySelectorAll("img");
+    for (let i = 0; i < pics.length; i++) {
+      const r = pics[i].getBoundingClientRect();
+      if (!r.width || (scroll ? r.bottom - fRect.top <= edge + 20 : posOf(r) < edge)) continue;
+      if (posOf(r) < far) {
+        erLastAnchor.pic = i;
+        erLastAnchor.np = pics.length;
+        // The text of this very page: it finds the place when the PDF is shown as
+        // text again and has other pictures.
+        const page = orig && erOrigPage(pics[i]);
+        if (page) {
+          const text = page.querySelector("p,h1,h2,h3,h4"), own = text ? Array.prototype.indexOf.call(blocks, text) : -1;
+          erLastAnchor.off = 0;
+          if (own >= 0) { erLastAnchor.block = own; erLastAnchor.own = true; }
+        }
+        // While scrolling: how much of it has gone past the top edge already.
+        if (scroll) erLastAnchor.pf = Math.max(0, Math.round((edge + 2 - posOf(r)) / (r.height || 1) * 100) / 100);
+      }
+      break;
+    }
   }
   // Spread (or screen, while scrolling) holding the letter `off` of block `idx`.
-  _spreadForOffset(el, off) {
+  _letterRect(el, off) {
     const doc = docOf(el);
     const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT, null);
     let n, base = 0, hit = null;
@@ -5800,22 +7302,64 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
     rng.setStart(hit[0], hit[1]);
     rng.setEnd(hit[0], Math.min(hit[1] + 1, hit[0].textContent.length));
     const rr = rng.getClientRects();
-    const r = rr.length ? rr[rr.length - 1] : rng.getBoundingClientRect();
+    return rr.length ? rr[rr.length - 1] : rng.getBoundingClientRect();
+  }
+  _spreadForOffset(el, off) {
+    const r = this._letterRect(el, off);
+    if (!r) return null;
     const fRect = this.flow.getBoundingClientRect();
     if (this.scrollMode) {
       const viewH = this.clip.clientHeight || 1;
       return Math.max(0, Math.min(Math.floor((r.top - fRect.top) / viewH), this.total - 1));
     }
-    const k = Math.round((r.left - fRect.left) / (this.sw / (this.cols || 1)));
+    // Down, not to the nearest: a letter may stand anywhere in its line. Rounded,
+    // every letter in the right half counted as the next column, and the book
+    // came back a page further on after a change of text size or on another device.
+    const k = Math.floor((r.left - fRect.left) / (this.sw / (this.cols || 1)) + 0.01);
     return Math.max(0, Math.min(Math.floor(k / (this.cols || 1)), this.total - 1));
+  }
+  // The page a block of its own (a PDF page, a figure) begins on.
+  spreadForEl(el) {
+    if (this._unseen()) return this.spread;
+    const r = el.getBoundingClientRect(), f = this.flow.getBoundingClientRect();
+    const n = this.scrollMode
+      ? Math.floor((r.top - f.top) / (this.clip.clientHeight || 1) + 0.01)
+      : Math.floor(Math.floor((r.left - f.left) / (this.sw / (this.cols || 1)) + 0.01) / (this.cols || 1));
+    return Math.max(0, Math.min(n, this.total - 1));
+  }
+  // The page holding picture number `i`, or null when the book has other
+  // pictures now than when the place was saved (`count`; 0 = not known).
+  spreadForPic(i, count) {
+    const pics = this.flow ? this.flow.querySelectorAll("img") : [];
+    return pics[i] && (!count || pics.length === count) ? this.spreadForEl(pics[i]) : null;
+  }
+  jumpToPic(spread, at) {
+    const pics = this.flow.querySelectorAll("img");
+    return pics[at.pic] && (!at.np || pics.length === at.np) ? this.jumpToSpot(spread, -1, 0, pics[at.pic], at.pf || 0) : this.jumpTo(spread);
+  }
+  // A jump to a paragraph and a letter in it. While scrolling, that very line is
+  // put at the top: a screen counted from the start of the book begins anywhere,
+  // and with every re-layout the book used to creep back by up to a screen.
+  // Прокрутка встаёт на ту же строку, а не на начало экрана.
+  jumpToSpot(spread, idx, off, el, share = 0) {
+    const at = this.jumpTo(spread);
+    if (!this.scrollMode || !this.clip || this._unseen()) return at;
+    const text = !el && idx >= 0 ? this.blockEl(idx) : null, page = erOrigPage(text), own = el || page || text;
+    if (!own) return at;
+    const r = (text && !page && off > 0 && this._letterRect(text, off)) || own.getBoundingClientRect();
+    this.clip.scrollTop = Math.max(0, r.top - this.flow.getBoundingClientRect().top + (share ? share * r.height : -4));
+    this._savedY = this.clip.scrollTop;
+    this.spread = this._screenAt(this._savedY);
+    return [this.spread, this.total];
   }
   // Spread that contains the block with the given global index — or, with
   // `off`, the letter that many characters into it.
   spreadForBlock(idx, off) {
+    if (this._unseen()) return this.spread;
     if (off > 0 && this.flow) {
       const blocks0 = this._blocks();
       const el0 = idx >= 0 && idx < blocks0.length ? blocks0[idx] : null;
-      if (el0) {
+      if (el0 && !erOrigPage(el0)) {
         try {
           const s = this._spreadForOffset(el0, off);
           if (s != null) return s;
@@ -5826,7 +7370,7 @@ ${!this.scrollMode && settings.chapterBreaks !== false ? `.er-flow .er-section[d
       const blocks = this._blocks();
       if (!blocks.length || idx < 0) return 0;
       const el = blocks[Math.min(idx, blocks.length - 1)];
-      const top = el.getBoundingClientRect().top - this.flow.getBoundingClientRect().top;
+      const top = (erOrigPage(el) || el).getBoundingClientRect().top - this.flow.getBoundingClientRect().top;
       const viewH = this.clip.clientHeight || 1;
       return Math.max(0, Math.min(Math.floor(top / viewH), this.total - 1));
     }
@@ -5889,9 +7433,20 @@ function erDestroyEpub(book) {
   const done = () => { try { book.destroy(); } catch { /* already gone */ } };
   Promise.race([book.opened, new Promise((r) => window.setTimeout(r, 4000))]).then(done, done);
 }
+// Whether the photograph inside a drawing is one the reader used to show alone.
+function svgToPhoto(svg) {
+  const im = svg.querySelector("image");
+  let href = "";
+  try { href = im.getAttributeNS("http://www.w3.org/1999/xlink", "href") || ""; } catch { /* attribute API missing */ }
+  return !!(href || im.getAttribute("xlink:href") || im.getAttribute("href"));
+}
+// epub.js unpacks every picture and style sheet of a book into blobs the moment
+// it is opened, for a page view of its own that is not used here. Asked not to,
+// it opens an illustrated book in a fraction of the time, and a cover too.
+const ER_EPUB_OPEN = { replacements: "none" };
 async function extractEpub(file, app) {
   const buf = await app.vault.readBinary(file);
-  const book = ePub(buf);
+  const book = ePub(buf, ER_EPUB_OPEN);
   // A damaged or half-downloaded file (a zip without its directory) never
   // finishes opening: epub.js reports it only as an "openFailed" event and
   // book.ready stays pending for ever — the reader sat on «Загружаем книгу…»
@@ -5905,6 +7460,22 @@ async function extractEpub(file, app) {
   const spineItems = book.spine.spineItems;
   const parts = [];
   const XLINK = "http://www.w3.org/1999/xlink";
+  // The style sheets a chapter names, read once per book and only when it holds
+  // a drawing: the colours and line widths of a diagram often live there.
+  const sheets = new Map();
+  const drawingRules = async (doc, here) => {
+    let css = "";
+    for (const link of Array.from(doc.querySelectorAll ? doc.querySelectorAll("link[href]") : [])) {
+      if (!/stylesheet/i.test(link.getAttribute("rel") || "")) continue;
+      const p = epubResolve(here, link.getAttribute("href"));
+      if (!p) continue;
+      if (!sheets.has(p)) { let t = ""; try { t = String(await book.archive.getText(p) || ""); } catch { /* the sheet is not in the file */ } sheets.set(p, t); }
+      css += sheets.get(p) + "\n";
+    }
+    for (const st of Array.from(doc.querySelectorAll ? doc.querySelectorAll("style") : [])) if (!st.closest || !st.closest("svg")) css += (st.textContent || "") + "\n";
+    if (!sheets.has("css:" + css)) sheets.set("css:" + css, svgCssRules(css));
+    return sheets.get("css:" + css);
+  };
   // The book's own table of contents (NCX / nav), as anchor keys. Many EPUBs
   // mark chapters with styled paragraphs rather than <h1>, and their contents
   // came out empty ("Book contents not available", issue #8) — the book knew
@@ -5937,20 +7508,37 @@ async function extractEpub(file, app) {
     erEpubNav.set(file.path, flat);
     for (const f of flat) if (!navLevel.has(f.anchor)) navLevel.set(f.anchor, f.level);
   } catch { erEpubNav.delete(file.path); }
+  // A small picture met again (an ornament, a formula) is unpacked once.
+  const unpacked = new Map();
+  const unpack = (p) => {
+    if (unpacked.has(p)) return unpacked.get(p);
+    const job = (async () => {
+      let data = "";
+      try { data = erSafeImgSrc(await book.archive.getBase64(p)); } catch { /* not in the file */ }
+      if (data.length > 30000) unpacked.delete(p);
+      return data;
+    })();
+    unpacked.set(p, job);
+    return job;
+  };
   for (const item of spineItems) {
     try {
       const doc = await item.load(book.load.bind(book));
       const body = doc.querySelector?.("body") ?? doc;
       const here = item.url || "";
+      dropOurMarks(body);
       const toData = async (ref) => {
         const p = epubResolve(here, ref);
-        if (!p) return "";
-        try { return erSafeImgSrc(await book.archive.getBase64(p)); } catch { return ""; }
+        return p ? unpack(p) : "";
       };
-      for (const img of Array.from(body.querySelectorAll?.("img") ?? [])) {
-        const src = img.getAttribute("src") || "";
-        if (src.startsWith("data:")) { img.setAttribute("src", erSafeImgSrc(src)); continue; }
-        img.setAttribute("src", await toData(src));
+      // Some at a time: one after another they took most of the opening of an
+      // illustrated book, all at once they would fill the memory of a phone.
+      const shown = Array.from(body.querySelectorAll?.("img") ?? []);
+      for (let i = 0; i < shown.length; i += 16) {
+        await Promise.all(shown.slice(i, i + 16).map(async (img) => {
+          const src = img.getAttribute("src") || "";
+          img.setAttribute("src", src.startsWith("data:") ? erSafeImgSrc(src) : await toData(src));
+        }));
       }
       // Pictures drawn through SVG — <svg><image xlink:href="…"/></svg>. That is
       // how most EPUB covers and many illustrated pages are made, and the old
@@ -5958,6 +7546,45 @@ async function extractEpub(file, app) {
       // which readers saw as "the first page with the cover disappeared".
       // Replaced by a plain <img> marked as such, so nodeToHtml can show it
       // without counting it as a paragraph (see there).
+      const drawings = Array.from(body.querySelectorAll?.("svg") ?? []).filter((x) => !(x.parentNode && x.parentNode.closest && x.parentNode.closest("svg")));
+      const rules = drawings.some((x) => svgIsDrawing(x) && !svgIsHidden(x)) ? await drawingRules(doc, here) : [];
+      const photo = async (href) => (href.startsWith("data:") ? erSafeImgSrc(href) : await toData(href));
+      const pics = [];
+      for (const svg of drawings) {
+        if (!svgIsDrawing(svg) || svgIsHidden(svg)) continue;
+        try { pics.push([svg, await svgToPicture(svg, body, rules, photo)]); }
+        catch (e) { console.warn("Book Reader: drawing skipped", here, e); }
+      }
+      // The paragraphs of a book are counted, and saved places hang on the count.
+      // So a drawing keeps the shape it had for the counter: with a photograph in
+      // it, a bare picture; otherwise its own text, which decided whether there
+      // was a paragraph here, and the picture shown instead of that text.
+      for (const [svg, pic] of pics) {
+        const own = svg.ownerDocument || body.ownerDocument;
+        const XHTML = "http://www.w3.org/1999/xhtml";
+        const withPhoto = svg.querySelector("image") && svgToPhoto(svg);
+        const el = own.createElementNS(XHTML, withPhoto ? "img" : "span");
+        if (withPhoto) { el.setAttribute("src", pic.src); el.setAttribute("data-er-svg", "1"); }
+        else { el.setAttribute("data-er-pic", pic.src); el.textContent = svg.textContent || ""; }
+        el.setAttribute("data-er-pic-css", pic.css);
+        if (pic.alt) el.setAttribute("alt", pic.alt);
+        if (svg.getAttribute("id")) el.setAttribute("id", svg.getAttribute("id"));
+        svg.replaceWith(el);
+      }
+      // A drawing kept in a file of its own and shown through <object> or <embed>.
+      for (const ob of Array.from(body.querySelectorAll?.("object[data],embed[src]") ?? [])) {
+        const ref = ob.getAttribute("data") || ob.getAttribute("src") || "";
+        if (!/svg/i.test(ob.getAttribute("type") || "") && !/\.svgz?([?#]|$)/i.test(ref)) continue;
+        if (ob.querySelector("img,p,div,table,ul,ol,svg,span")) continue;
+        const data = await photo(ref);
+        if (!data) continue;
+        const el = (ob.ownerDocument || body.ownerDocument).createElementNS("http://www.w3.org/1999/xhtml", "span");
+        el.setAttribute("data-er-pic", data);
+        el.setAttribute("data-er-pic-css", "max-width:100%;height:auto;display:block;margin:8px auto");
+        el.textContent = ob.textContent || "";
+        if (ob.getAttribute("id")) el.setAttribute("id", ob.getAttribute("id"));
+        ob.replaceWith(el);
+      }
       for (const svg of Array.from(body.querySelectorAll?.("svg") ?? [])) {
         const im = svg.querySelector("image");
         if (!im) continue;
@@ -6076,12 +7703,19 @@ const AI_PROVIDERS = {
   // Runs on the reader's own machine; nothing leaves the device.
   local:      { label: "Ollama / LM Studio", needsKey: false, base: "http://localhost:11434/v1", model: "qwen2.5:3b" },
 };
+// «192.168.1.5:1234» is how people write an address: the rest is filled in.
+function erLocalUrl(typed) {
+  let t = String(typed || "").trim().replace(/\/+$/, "");
+  if (!t) return "";
+  if (!/^https?:\/\//i.test(t)) t = "http://" + t;
+  return /^https?:\/\/[^/]+$/i.test(t) ? t + "/v1" : t;
+}
 function aiConfig(settings) {
   const id = settings.aiProvider || "eltonlabs";
   const p = AI_PROVIDERS[id] || AI_PROVIDERS.eltonlabs;
   return {
     id,
-    base: (settings.aiBase || p.base).replace(/\/+$/, ""),
+    base: (settings.aiBase || id === "local" && erLocalUrl(settings.aiLocalUrl) || p.base).replace(/\/+$/, ""),
     model: settings.aiModel || p.model,
     key: settings.aiKey || "",
     needsKey: p.needsKey,
@@ -6091,19 +7725,21 @@ function aiConfig(settings) {
 // own: it is simply the question most readers ask first, so it is described here
 // and sent as an ordinary message.
 function aiSystemChat(into) {
+  // The section titles follow the interface language. They used to be Russian words
+  // in every language, and the model repeated them to English and Chinese readers.
   return [
     `You are helping someone read a book in a language they are still learning.`,
     `They send a passage from it and then talk to you about that passage.`,
     `Answer in ${into}. Use Markdown. Be concise — this is read beside the book, not instead of it.`,
     ``,
-    `If they ask for разбор (a breakdown) of the passage, give exactly these sections:`,
-    `1. **Перевод** — a natural translation of the whole passage, not word-for-word.`,
-    `2. **По словам** — a list of only the words and phrases that are genuinely hard`,
+    `If they ask for a breakdown of the passage (“${__ertr("Разбери фрагмент")}”), give exactly these sections:`,
+    `1. **${__ertr("Перевод")}** — a natural translation of the whole passage, not word-for-word.`,
+    `2. **${__ertr("По словам")}** — a list of only the words and phrases that are genuinely hard`,
     `   (idioms, rare senses, false friends). Skip anything obvious. For each: the word,`,
     `   its meaning HERE, and its dictionary form if that differs.`,
-    `3. **Почему так сказано** — the tone, register or construction that a learner`,
+    `3. **${__ertr("Почему так сказано")}** — the tone, register or construction that a learner`,
     `   would miss: why this wording rather than the plain one. Two or three sentences.`,
-    `4. **Откуда слово** — etymology for at most two words, and only where it actually`,
+    `4. **${__ertr("Откуда слово")}** — etymology for at most two words, and only where it actually`,
     `   helps remember them. Omit this section entirely if nothing qualifies.`,
     ``,
     `For anything else, just answer what was asked — no fixed sections, and no`,
@@ -6119,7 +7755,7 @@ function aiMessages(text, settings, turns, book) {
   // Which book this is from, sent quietly with the passage: a page out of context
   // reads very differently from the same page in a book the model knows.
   const from = String(book || "").trim();
-  const head = (from ? `Из книги «${from}».\n` : "") + `Фрагмент:\n${text}`;
+  const head = (from ? __ertr("Из книги «{0}».", from) + "\n" : "") + __ertr("Фрагмент:") + "\n" + text;
   turns.forEach((turn, i) => {
     msgs.push(i === 0 && turn.role === "user"
       ? { role: "user", content: `${head}\n\n${turn.content}` }
@@ -6154,13 +7790,20 @@ async function aiExplain(text, settings, turns, book) {
     try {
       res = await Promise.race([
         requestUrl({ url: `${bases[k]}/chat/completions`, method: "POST", headers, throw: false, body }),
-        new Promise((_, rej) => window.setTimeout(() => rej(new Error("timeout")), 60000))
+        // A model on the reader's own computer may think for minutes.
+        new Promise((_, rej) => window.setTimeout(() => rej(new Error("timeout")), cfg.id === "local" ? 300000 : 60000))
       ]);
       const hi = ER_TTS_HOSTS.indexOf(bases[k]);
       if (hi >= 0) erTtsHost = hi;
     } catch (e) { netErr = e; }
   }
-  if (!res) throw netErr || new Error("network");
+  if (!res) {
+    const err = netErr || new Error("network");
+    // Ollama or LM Studio that is not running refuses the connection, and there
+    // is no answer to read a status from: people were told to check the internet.
+    if (cfg.id === "local") err.erReason = "local";
+    throw err;
+  }
   if (res.status === 401 || res.status === 403) {
     const err = new Error("auth"); err.erReason = "auth"; throw err;
   }
@@ -6286,10 +7929,16 @@ function erBlurOnTapOutside(root, field) {
     if (t === field) return;
     // Своя строка ввода (поле + кнопка отправки) не считается «мимо»: нажатие
     // на «отправить» не должно закрывать клавиатуру раньше самой отправки.
-    if (t instanceof HTMLElement && t.closest(".er-ai-bar, .er-find-bar, input, textarea")) return;
+    // The finger usually lands on the drawing inside the button, and that is an
+    // SVG element, not an HTML one: asked only about HTML elements, this closed
+    // the keyboard under the finger, the window slid down and the tap was lost.
+    if (t instanceof Element && t.closest(".er-ai-bar, .er-find-bar, input, textarea")) return;
     if (docOf(field).activeElement === field) field.blur();
   });
 }
+// Enter that ends a word in a Chinese or Japanese keyboard is not «send»: on a Mac
+// it arrives as Enter with the code 229 while the word is still being chosen.
+const erEnter = (e) => e.key === "Enter" && e.keyCode !== 229;
 function erAutoFocus(el, delayMs) {
   if (!el || erIsMobile()) return;
   // preventScroll: the field is already on screen; letting focus scroll would
@@ -6433,7 +8082,7 @@ async function createNoteFromPdfPage(view, pageNo, btn) {
     const body = `${quote}\n\n${__ertr("— из [[{0}]], стр. {1}", linkName, pageNo)}${back}\n`;
     await resolveNotesFolder(app, folderOverride);
     const path5 = inboxNotePath(app, filename, folderOverride);
-    const note = await app.vault.create(path5, body);
+    const note = await erNewFile(app, path5, body);
     if (note instanceof TFile) {
       await appendLinkToBookNote(app, plugin, file, note);
       new Notice(__ertr("Заметка создана: {0}", note.basename));
@@ -6449,16 +8098,183 @@ async function createNoteFromPdfPage(view, pageNo, btn) {
 // A note you can reach but not return from is worse than no link at all: the
 // reader ends up in the endnotes with no idea which page they left. So the
 // origin spread is remembered and offered as a pill until it is used.
-function followFootnote(view, ref) {
+// ── A footnote in a small window ────────────────────────────────────────────
+// Tapping a note's number used to carry the reader to the end of the book and
+// back. Now the note is shown right there; the jump is one button away.
+//
+// What a note is: the link looks like a note number (12, [3], *, a raised
+// letter), it stands inside a paragraph and not at the start of one (there it is
+// the way back from the note), and it leads to the beginning of a short text.
+// Everything else — contents, "see chapter 4" — is followed as before.
+const ER_NOTE_NO = /^[[({<]?\s*(?:(?:прим(?:ечание)?|сн(?:оска)?|note|n|fn)\.?\s*|注\s*)?(?:\d{1,4}|[*†‡§¶#]{1,4}|[a-zа-яё]|[ivxlc]{1,6}|[①-⑳])\s*[\])}>.:]?$/i;
+function erFootnoteOf(view, ref, refEl) {
+  const flow = view.pager.flow;
+  const label = (refEl.textContent || "").replace(/\s+/g, " ").trim();
+  if (!ER_NOTE_NO.test(label) && !(label.length <= 6 && (refEl.closest("sup") || refEl.querySelector("sup")))) return null;
+  const home = refEl.closest("p,h1,h2,h3,h4,td,li");
+  if (home) {
+    const r = docOf(home).createRange();
+    r.setStart(home, 0);
+    r.setEndBefore(refEl);
+    if (!r.toString().replace(/[[({<\s]/g, "")) return null;
+  }
+  const target = flow.querySelector(`[data-er-id="${CSS.escape(ref)}"]`);
+  if (!target) return null;
+  const blocks = Array.from(view.pager._blocks());
+  const long = (el) => (el.textContent || "").trim().length;
+  let list = [], more = false, sum = 0;
+  // As much as a small window can hold; the rest is behind the button.
+  const take = (b) => {
+    if (list.length >= 8 || sum > 2400) { more = true; return false; }
+    list.push(b);
+    sum += long(b);
+    return true;
+  };
+  const inside = target.querySelector && target.matches("div,section") ? Array.from(target.querySelectorAll("p,h1,h2,h3,h4")) : [];
+  if (inside.length) {
+    // FB2, and books that keep every note in a box of its own. Under a number it
+    // is a note of any length; under a title, a long text is a chapter.
+    const no = /^H/.test(inside[0].tagName) && (long(inside[0]) <= 6 || ER_NOTE_NO.test((inside[0].textContent || "").trim()));
+    if (!no && long(target) > 4000) return null;
+    for (const b of no ? inside.slice(1) : inside) if (!take(b)) break;
+  } else {
+    const own = target.closest("p,h1,h2,h3,h4") || blocks.find((b) => target.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (!own || /^H/.test(own.tagName) || own === home) return null;
+    if (own.contains(target) && target !== own) {
+      const r = docOf(own).createRange();
+      r.setStart(own, 0);
+      r.setEndBefore(target);
+      if (r.toString().replace(/[^\p{L}\p{N}]/gu, "").length > 6) return null;
+    }
+    // Its paragraphs up to the next note, a heading or the end of the chapter.
+    const sect = own.closest(".er-section");
+    const starts = (b) => {
+      if (b.hasAttribute("data-er-id")) return true;
+      const f = b.firstElementChild;
+      if (f && (f.matches("[data-er-id],[data-er-ref]") || f.querySelector("[data-er-id],[data-er-ref]")) && !(b.textContent || "").trim().indexOf((f.textContent || "").trim())) return true;
+      const prev = b.previousElementSibling;
+      return !!(prev && prev.matches("span[data-er-id]"));
+    };
+    for (let i = blocks.indexOf(own); i >= 0 && i < blocks.length; i++) {
+      const b = blocks[i];
+      if (b !== own && (/^H/.test(b.tagName) || b.closest(".er-section") !== sect || starts(b))) break;
+      if (!take(b)) break;
+    }
+  }
+  return list.some((b) => long(b) || b.querySelector("img")) ? { list, more, label } : null;
+}
+function erFootnoteClose(view) {
+  const p = view._fnPop;
+  if (!p) return;
+  view._fnPop = null;
+  p.drop();
+}
+function erFootnoteShow(view, ref, refEl) {
+  if (view.plugin.settings.footnotePopup === false || !refEl || !refEl.isConnected) return false;
+  const note = erFootnoteOf(view, ref, refEl);
+  if (!note) return false;
+  erFootnoteClose(view);
+  const root = view.contentEl, doc = docOf(root), s = view.plugin.settings;
+  const shade = root.createDiv("er-fn-shade");
+  const box = root.createDiv("er-fn");
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", __ertr("Сноска"));
+  box.tabIndex = -1;
+  const body = box.createDiv("er-fn-body");
+  body.style.fontFamily = erFontFamily(s);
+  body.style.fontSize = Math.max(14, Math.min(20, Math.round((Number(s.fontSize) || 18) * 0.9))) + "px";
+  for (const b of note.list) {
+    const c = b.cloneNode(true);
+    c.removeAttribute("data-er-id");
+    // The highlights of the page and the marks of notes stay on the page.
+    for (const m of Array.from(c.querySelectorAll(".er-bl-mark,.er-hl-note"))) m.remove();
+    for (const m of Array.from(c.querySelectorAll("[data-er-id]"))) m.removeAttribute("data-er-id");
+    body.appendChild(c);
+  }
+  // The note's own number is the way back to the text: here it is only a number.
+  const first = body.querySelector("[data-er-ref]");
+  if (first && ER_NOTE_NO.test((first.textContent || "").trim()) && (body.textContent || "").trim().indexOf((first.textContent || "").trim()) === 0) {
+    first.removeAttribute("data-er-ref");
+    first.className = "er-fn-no";
+  }
+  if (note.more) body.createDiv({ cls: "er-fn-more", text: "…" });
+  const foot = box.createDiv("er-fn-foot");
+  const go = foot.createEl("button", { cls: "er-fn-go" });
+  go.createSpan({ text: __ertr("Перейти к сноске") });
+  svgIcon(go.createSpan("er-fn-ic"), "chevron-right");
+  const x = foot.createEl("button", { cls: "er-fn-x" });
+  svgIcon(x, "x");
+  x.setAttribute("aria-label", __ertr("Закрыть"));
+  const close = () => erFootnoteClose(view);
+  const jump = (to, el) => { close(); followFootnote(view, to, el, true); };
+  go.addEventListener("click", () => jump(ref, refEl));
+  x.addEventListener("click", close);
+  shade.addEventListener("click", (e) => { e.stopPropagation(); close(); });
+  shade.addEventListener("wheel", close, { passive: true });
+  body.addEventListener("click", (e) => {
+    const t = e.target instanceof HTMLElement ? e.target : null;
+    const l = t && t.closest("[data-er-ref]");
+    if (l) { e.preventDefault(); jump(l.getAttribute("data-er-ref"), refEl); return; }
+    const im = t && t.closest("img");
+    if (im && im.src) openImageLightbox(im.src, view.app, im);
+  });
+  // Esc closes the note and nothing behind it (see openImageLightbox).
+  let scope = null;
+  if (view.app.keymap && Scope) {
+    try {
+      // On top of the keys that work without it: the hotkeys of Obsidian were dead
+      // for as long as a note stood open.
+      scope = new Scope(view.scope || view.app.scope);
+      scope.register([], "Escape", () => { close(); return false; });
+      view.app.keymap.pushScope(scope);
+    } catch { scope = null; }
+  }
+  const onKey = (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || !/^(Arrow|Page|Home|End)|^[ jkhl]$/.test(e.key)) return;
+    // The keys that turn the page: with the page the window goes. On a button of
+    // the window, or in its text, they are for the window.
+    if (doc.activeElement !== box && box.contains(doc.activeElement)) e.stopPropagation(); else close();
+  };
+  doc.addEventListener("keydown", onKey, true);
+  view._fnPop = { box, ref, drop: () => {
+    if (scope) { try { view.app.keymap.popScope(scope); } catch { /* already gone */ } }
+    doc.removeEventListener("keydown", onKey, true);
+    box.remove();
+    shade.remove();
+  } };
+  erFootnotePlace(view, box, refEl);
+  box.focus({ preventScroll: true });
+  return true;
+}
+// Under the number, above it when there is no room below, and on a phone along
+// the foot of the screen, where the thumb is.
+function erFootnotePlace(view, box, refEl) {
+  const root = view.contentEl.getBoundingClientRect(), area = view.areaEl.getBoundingClientRect(), at = refEl.getBoundingClientRect();
+  if (root.width < 560) { box.addClass("er-fn-low"); return; }
+  const w = Math.min(460, root.width - 32);
+  box.style.width = w + "px";
+  box.style.left = Math.round(Math.max(16, Math.min(at.left + at.width / 2 - root.left - w / 2, root.width - w - 16))) + "px";
+  const h = box.offsetHeight, below = area.bottom - at.bottom - 12, above = at.top - area.top - 12;
+  if (h <= below || below >= above) {
+    box.style.top = Math.round(at.bottom - root.top + 8) + "px";
+    box.style.maxHeight = Math.max(140, Math.round(below)) + "px";
+  } else {
+    box.style.bottom = Math.round(root.bottom - at.top + 8) + "px";
+    box.style.maxHeight = Math.max(140, Math.round(above)) + "px";
+  }
+}
+function followFootnote(view, ref, refEl, jump) {
   const flow = view.pager && view.pager.flow;
   if (!flow || !ref) return false;
+  if (!jump && erFootnoteShow(view, ref, refEl)) return true;
   // An EPUB link may name an id that the walker could not keep (it sat on an
   // element that produced no text); the chapter it lives in is still a far
   // better landing than nothing.
   const target = flow.querySelector(`[data-er-id="${CSS.escape(ref)}"]`)
     || (ref.includes("#") ? flow.querySelector(`[data-er-id="${CSS.escape(ref.split("#")[0])}"]`) : null);
   if (!target) return false;
-  const from = view.pager.currentSpread;
+  const from = erSpotOf(view, refEl) || erReadingSpot(view);
   // Прыжок считается по номеру абзаца, а не по координате на экране.
   //
   // Раньше место сноски мерилось сдвигом слева — это верно, только пока текст
@@ -6477,33 +8293,159 @@ function followFootnote(view, ref) {
   // Абзац не нашёлся — лучше не делать ничего, чем увозить читателя на первую
   // страницу: клик просто останется без последствий.
   if (idx < 0) return false;
-  const spread = view.pager.spreadForBlock(idx);
-  const [cur, tot] = view.pager.jumpTo(spread);
+  const [cur, tot] = view.pager.jumpToSpot(view.pager.spreadForBlock(idx), idx, 0);
   (view.updateUI || view._updateUI).call(view, cur, tot);
+  erLeapKeep(view, from);
   showFootnoteReturn(view, from);
   return true;
 }
-function showFootnoteReturn(view, spread) {
+// ── The way back after a jump ───────────────────────────────────────────────
+// A chapter from the contents, a search hit, a highlight from the list, a page
+// number, a link in a note: the place the reader left is remembered, and the way
+// back to it stands in the bar for the next few pages. Later the command brings
+// it back. Jumps made one after another, without a page read in between (going
+// through the search hits), lead back to where the reading was.
+// Прыгнул по книге: одним касанием назад, туда, где читал.
+const ER_LEAPS = 20;
+function erLeapKeep(view, spot) {
+  const list = view._leaps || (view._leaps = []);
+  list.push(spot);
+  if (list.length > ER_LEAPS) list.shift();
+}
+function erLeap(view, go) {
+  const pg = view.pager, at = view._leapAt, was = pg.spread;
+  view._goesTo = null;
+  const y = () => pg.scrollMode && pg.clip ? pg.clip.scrollTop : 0, y0 = y();
+  const { block, anchor, pct } = erReadingSpot(view);
+  const from = { block, anchor, pct, shown: erShown(view, was, pg.total).pct, start: was === 0 && y0 < 3 };
+  const walking = !!at && at.flow === pg.flow && Math.abs(at.y - y0) < 3 && !!(view._leaps && view._leaps.length);
+  go();
+  if (pg.spread === was && Math.abs(y() - y0) < 3) return;
+  if (!walking) erLeapKeep(view, from);
+  view._leapAt = { flow: pg.flow, spread: pg.spread, y: y() };
+  const back = view._leaps[view._leaps.length - 1];
+  // From the first page of a book nobody has read yet there is no way back.
+  if (back.start) hideFootnoteReturn(view);
+  else showFootnoteReturn(view, back, back.shown ? __ertr("Назад, {0}%", back.shown) : "");
+}
+function erGoBack(view) {
+  const list = view._leaps;
+  if (!list || !list.length || !view.bookHtml) return false;
+  erWhenLaidOut(view, () => {
+    const pg = view.pager;
+    let spot = null, to = 0;
+    while (list.length) {
+      spot = list.pop();
+      to = erSpotSpread(pg, spot, pg.total);
+      if (to !== pg.spread || pg.scrollMode) break;
+      spot = null;   // back there already, on one's own
+    }
+    hideFootnoteReturn(view);
+    view._leapAt = null;
+    if (!spot) return;
+    const [cur, tot] = erJumpToSpot(pg, to, spot);
+    // Scrolling: the line stands where it stood, not somewhere on that screen.
+    if (pg.scrollMode && pg.clip && spot.el && spot.el.isConnected) {
+      pg.clip.scrollTop += spot.el.getBoundingClientRect().top - view.areaEl.getBoundingClientRect().top - spot.dy;
+    }
+    (view.updateUI || view._updateUI).call(view, cur, tot);
+    if (view.file) view.plugin.saveProgress(view.file.path, cur, tot, pg.currentBlockIndex());
+  });
+  return true;
+}
+function erBackMenuItem(view, menu) {
+  if (view._leaps && view._leaps.length) menu.addItem((it) => it.setTitle(__ertr("Назад к прежнему месту")).setIcon("undo-2").onClick(() => erGoBack(view)));
+}
+// ── The screen stays on while a book is being read ──────────────────────────
+// A phone puts its screen out half a minute after the last touch, and a page
+// takes longer than that. It stays on for five minutes after each page, and all
+// the while the pages turn themselves. The system takes this back whenever the
+// app is hidden; the next page asks for it again.
+// Экран телефона не гаснет, пока читают.
+const ER_AWAKE_MS = 3e5;
+const erAwake = { lock: null, want: false, asking: false, t: 0 };
+function erStayAwake(view) {
+  const s = view.plugin.settings;
+  if (s.keepAwake === false || !(Platform.isMobile || view._auto) || !navigator.wakeLock || view.pager._unseen()) return;
+  erAwake.want = true;
+  window.clearTimeout(erAwake.t);
+  erAwake.t = window.setTimeout(() => { if (view._auto) erStayAwake(view); else erLetSleep(); }, ER_AWAKE_MS);
+  if (erAwake.lock || erAwake.asking) return;
+  erAwake.asking = true;
+  navigator.wakeLock.request("screen").then((lock) => {
+    erAwake.lock = lock;
+    lock.addEventListener("release", () => { if (erAwake.lock === lock) erAwake.lock = null; });
+    if (!erAwake.want) erLetSleep();
+  }).catch(() => { /* the battery is low, or the app is hidden */ }).then(() => { erAwake.asking = false; });
+}
+function erLetSleep() {
+  window.clearTimeout(erAwake.t);
+  erAwake.want = false;
+  const lock = erAwake.lock;
+  erAwake.lock = null;
+  if (lock) void Promise.resolve(lock.release()).catch(() => { /* gone already */ });
+}
+// The way back stands in the bar under the book, where the page number is. It
+// used to float over the page and covered the very note the reader had come to
+// read ("кнопка закрывает часть текста примечания", 17.12.2026). Without that
+// bar it takes the empty margin at the foot of the page.
+// Кнопка возврата стоит на месте номера страницы и текст не закрывает.
+function showFootnoteReturn(view, spot, label, ahead) {
   hideFootnoteReturn(view);
-  const host = view.areaEl;
+  const host = view.contentEl;
   if (!host) return;
   const pill = host.createDiv("er-note-back");
-  iconLabel(pill, "arrow-left", __ertr("Вернуться к тексту"));
+  iconLabel(pill, ahead ? "arrow-right" : "arrow-left", label || __ertr("Вернуться к тексту"));
   pill.setAttribute("role", "button");
   pill.setAttribute("tabindex", "0");
-  const go = () => {
-    const [cur, tot] = view.pager.jumpTo(spread);
-    (view.updateUI || view._updateUI).call(view, cur, tot);
-    hideFootnoteReturn(view);
-  };
+  // Whoever jumped to a page wants to see its number too: on a wide screen
+  // there is room for both.
+  if (label && host.clientWidth >= 640) {
+    pill.addClass("er-back-side");
+    const edge = pill.getBoundingClientRect().right + 12;
+    if (Array.from(host.querySelectorAll(".er-bot-center > *")).some((e) => e.offsetWidth && e.getBoundingClientRect().left < edge)) pill.removeClass("er-back-side");
+  }
+  if (!pill.hasClass("er-back-side")) host.addClass("er-has-back");
+  view._noteBackSpot = spot;
+  view._noteBackAt = { block: view.pager.currentBlockIndex(), turns: 0, spread: view.pager.spread };
+  const go = ahead || (() => erGoBack(view));
   pill.addEventListener("click", go);
   pill.addEventListener("keydown", (e) => {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
   });
   view._noteBackEl = pill;
 }
+// The book was read on, on another device, while it stands open here. The way to
+// that place is offered and not taken: the page may be in the middle of being read.
+// Читали дальше на другом устройстве: предлагаем перейти, сами не листаем.
+function erOfferPlace(view, place) {
+  const pg = view.pager;
+  if (!view.bookHtml || !place || typeof place.pct !== "number" || view._earlyFile || view._tts && view._tts.playing) return;
+  if (Math.abs(place.pct * Math.max(1, pg.total - 1) - pg.spread) < 1) return;   // the same page
+  showFootnoteReturn(view, null, __ertr("На другом устройстве: {0}%", place.percent), () => {
+    hideFootnoteReturn(view);
+    erWhenLaidOut(view, () => erLeap(view, () => {
+      const to = erSavedSpread(pg, place, view.file.path);
+      const [cur, tot] = to.pic ? pg.jumpToPic(to.spread, to.pic) : pg.jumpToSpot(to.spread, to.block != null ? to.block : -1, to.block != null && place.off || 0);
+      (view.updateUI || view._updateUI).call(view, cur, tot);
+      view.plugin.saveProgress(view.file.path, cur, tot, pg.currentBlockIndex());
+    }));
+  });
+}
 function hideFootnoteReturn(view) {
   if (view._noteBackEl) { view._noteBackEl.remove(); view._noteBackEl = null; }
+  if (view.contentEl) view.contentEl.removeClass("er-has-back");
+  view._noteBackSpot = null;
+}
+// Whoever went back on their own, or read on from there, has no use for it any
+// more, and the page number returns to its place.
+function erNoteBackCheck(view, cur) {
+  if (view._leapAt && view._leapAt.spread !== cur) view._leapAt = null;
+  const at = view._noteBackAt;
+  if (!view._noteBackEl || !at || cur === at.spread) return;
+  at.spread = cur;
+  at.turns++;
+  if (at.turns > 3 || view._noteBackSpot && cur === erSpotSpread(view.pager, view._noteBackSpot, view.pager.total)) hideFootnoteReturn(view);
 }
 function addAiBtn(view, pop) {
   if (!view.plugin.settings.aiEnabled) return;
@@ -7133,6 +9075,9 @@ function addMoreBtn(view, pop) {
       const ok = md && await copyToClipboard(md);
       new Notice(ok ? __ertr("Цитата скопирована ✓ — вставьте в любую заметку") : __ertr("Не удалось скопировать"));
     }));
+    menu.addItem((it) => it.setTitle(__ertr("Цитата картинкой…")).setIcon("image").onClick(() => {
+      if (view.file) new ErCardModal(view, cur).open();
+    }));
     menu.addItem((it) => it.setTitle(__ertr("Остановился здесь")).setIcon("bookmark").onClick(() => {
       if (!view.file) return;
       const pct = view.plugin.saveNow(view.file.path, view.pager.spread, view.pager.total, cur.block);
@@ -7273,7 +9218,7 @@ const AiExplainModal = class extends Modal {
     };
     send.addEventListener("click", fire);
     input.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); fire(); }
+      if (erEnter(e)) { e.preventDefault(); fire(); }
     });
     erAutoFocus(input);
     erBlurOnTapOutside(c, input);
@@ -7390,6 +9335,7 @@ const AiExplainModal = class extends Modal {
     let answer = "";
     try {
       answer = await aiExplain(this.text, this.plugin.settings, this.turns, this.book);
+      if (aiConfig(this.plugin.settings).id === "eltonlabs") erUnlimNotice(this.plugin);
     } catch (e) {
       console.error("Book Reader: AI chat failed", e);
       // The unanswered message leaves the thread: keeping it would send the same
@@ -7421,7 +9367,10 @@ const AiExplainModal = class extends Modal {
     this.answer = answer;
     bubble.empty();
     // Rendered as Markdown so the sections and lists read as sections and lists.
-    await MarkdownRenderer.render(this.app, answer, bubble, this.bookFile ? this.bookFile.path : "", this);
+    // Rendered under a component of its own: a dialog is not one, and whatever the
+    // Markdown brought with it (embeds, their listeners) outlived the window.
+    if (!this._md) { this._md = new Component(); this._md.load(); }
+    await MarkdownRenderer.render(this.app, answer, bubble, this.bookFile ? this.bookFile.path : "", this._md);
     this._actions(group, answer);
     this._scroll();
     this.busy = false;
@@ -7433,6 +9382,7 @@ const AiExplainModal = class extends Modal {
       window.removeEventListener("keyboardDidShow", this._kbShow);
     }
     if (this._kbHide) window.removeEventListener("keyboardWillHide", this._kbHide);
+    if (this._md) { this._md.unload(); this._md = null; }
     this.contentEl.empty();
   }
 };
@@ -7663,6 +9613,15 @@ async function extractMarkdown(file, app) {
     // Controls that belong to the editor, not to the text.
     host.querySelectorAll("button, .copy-code-button, .edit-block-button, .collapse-indicator, .frontmatter, .frontmatter-container, .markdown-embed-link").forEach((el) => el.remove());
     host.querySelectorAll("input[type=checkbox]").forEach((el) => el.setAttribute("disabled", ""));
+    // Listings and tables look as they do in a book. The colours Obsidian gives
+    // to code belong to its own theme: on the reader's light page over a dark
+    // Obsidian they were too pale to read.
+    host.querySelectorAll("pre").forEach((el) => {
+      const code = el.querySelector("code");
+      if (code) code.textContent = code.textContent.replace(/\n+$/, "");
+      el.addClass("er-code");
+    });
+    host.querySelectorAll("table").forEach((el) => el.addClass("er-table"));
     return host.innerHTML;
   } finally {
     comp.unload();
@@ -7713,49 +9672,284 @@ async function extractFb2(file, app) {
   if (!parts.length) throw new Error("FB2 has no readable text");
   return parts.join("\n");
 }
+const erPicCss = "max-width:100%;height:auto;display:block;margin:8px auto";
+// Why a file did not open, in words for the reader.
+function erFormatSays(reason) {
+  switch (reason) {
+    case "drm": return __ertr("Книга защищена от копирования (DRM): её открывает только приложение Kindle.");
+    case "mobi": return __ertr("Файл повреждён или это не книга Kindle.");
+    case "docx": return __ertr("Файл повреждён или это не документ Word (.docx).");
+    case "cbz": return __ertr("В архиве нет картинок.");
+    case "zip": return __ertr("Архив повреждён или скачан не до конца.");
+    default: return __ertr("В файле нет текста.");
+  }
+}
+function erToBase64(bytes) {
+  let raw = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) raw += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(raw);
+}
+// The first bytes of a packed picture, as many as its size takes to find.
+function erZipPicSize(entry) {
+  return new Promise((resolve) => {
+    let seen = new Uint8Array(0), done = false;
+    const end = (s) => { if (!done) { done = true; resolve(s); } };
+    try {
+      const st = entry.internalStream("uint8array");
+      st.on("data", (chunk) => {
+        if (done) return;
+        const next = new Uint8Array(seen.length + chunk.length);
+        next.set(seen);
+        next.set(chunk, seen.length);
+        seen = next;
+        const s = imageSize(seen);
+        if (s[0] && s[1] || seen.length > 1 << 20) { end(s); st.pause(); }
+      });
+      st.on("error", () => end([0, 0]));
+      st.on("end", () => end(imageSize(seen)));
+      st.resume();
+    } catch { end([0, 0]); }
+  });
+}
+async function erOpenZip(buf, reason) {
+  try { return await JSZip.loadAsync(buf); } catch { throw new FormatError(reason); }
+}
+// A Kindle book goes the way of an EPUB: its chapters through nodeToHtml.
+function extractMobi(buf, file) {
+  const book = mobiOpen(buf), { chapters, nav } = mobiChapters(book, erToBase64), parts = [];
+  chapters.forEach((body, i) => {
+    const html = nodeToHtml(body);
+    if (html.trim()) parts.push(`<div class="er-section" data-er-id="mobi:part${i}">${html}</div>`);
+  });
+  // The cover is kept apart from the text in the older kind.
+  const cover = book.coverPic();
+  if (cover && parts.length && !/^[^]{0,400}<img/.test(parts[0])) parts.unshift(`<div class="er-section">${erImgHtml(`data:${imageType(cover)};base64,${erToBase64(cover)}`, erPicCss)}</div>`);
+  if (!parts.length) throw new FormatError("empty");
+  return { html: parts.join("\n"), lazy: null, outline: nav };
+}
+// Comics: every page a picture, unpacked when its turn comes, as the pages of a
+// scanned PDF are.
+async function extractCbz(buf, onProgress) {
+  const pages = comicPages(await erOpenZip(buf, "zip")), parts = [];
+  if (!pages.length) throw new FormatError("cbz");
+  for (let i = 0; i < pages.length; i++) {
+    if (onProgress && i % 8 === 0) onProgress(i, pages.length);
+    const [w, h] = await erZipPicSize(pages[i]);
+    parts.push(`<div class="er-pdf-page-break" data-pdf-page-no="${i + 1}"><figure class="er-pdf-figure er-pdf-orig"><img class="er-pdf-page-img er-pdf-lazy" data-pdf-page="${i + 1}" width="${w || 1000}" height="${h || 1500}" alt=""></figure></div>`);
+  }
+  const lazy = {
+    async render(n) {
+      const f = pages[n - 1];
+      if (!f) return "";
+      const bytes = await f.async("uint8array");
+      return `data:${imageType(bytes) || "image/jpeg"};base64,${erToBase64(bytes)}`;
+    },
+    destroy() { pages.length = 0; }
+  };
+  return { html: parts.join("\n"), lazy, outline: null };
+}
+// Every kind of book comes in here: its text, the pictures drawn only when their
+// page comes up, its own table of contents.
+async function extractBook(file, app, settings, onProgress, early) {
+  const text = (html, outline) => ({ html, lazy: null, outline: outline || null });
+  switch (erKind(file)) {
+    case "epub": { const html = await extractEpub(file, app); return text(html, erEpubNav.get(file.path)); }
+    case "fb2": return text(await extractFb2(file, app));
+    case "md": return text(await extractMarkdown(file, app));
+    case "pdf": return extractPdf(file, app, settings, onProgress, early);
+  }
+  const buf = await app.vault.readBinary(file);
+  try {
+    switch (erKind(file)) {
+      case "txt": return text(textToHtml(decodeText(buf)));
+      case "docx": return text(await docxToHtml(await erOpenZip(buf, "docx"), (src) => erImgHtml(src, erPicCss)));
+      case "mobi": return extractMobi(buf, file);
+      default: return await extractCbz(buf, onProgress);
+    }
+  } catch (e) {
+    // Damaged in a way the parser did not expect: said in the same words.
+    const reason = e instanceof FormatError ? e.reason : { mobi: "mobi", docx: "docx", cbz: "zip" }[erKind(file)];
+    if (!reason) throw e;
+    if (!(e instanceof FormatError)) console.warn("Book Reader:", file.path, e);
+    throw Object.assign(new Error(erFormatSays(reason)), { told: true });
+  }
+}
+// A book that could not be opened: said on the page itself, on a computer and on
+// a phone alike. A file that is simply damaged or protected is no error of ours.
+function erLoadFailed(view, e) {
+  (e && e.told ? console.warn : console.error)("Book Reader: could not open the book:", e);
+  // Chosen again, it is opened again, even if a first part had been shown.
+  view.bookHtml = "";
+  view._earlyFile = null;
+  if (!view.areaEl) return;
+  view.areaEl.empty();
+  const box = view.areaEl.createDiv("er-load-error");
+  box.createDiv().setText(__ertr("Не удалось открыть книгу."));
+  box.createDiv().setText(String((e && e.message) || e));
+}
 // `early`: { from: saved fraction, onEarly(html) } — big PDFs only (300+ pages):
 // once the pages up to a little past the saved place are ready, the book so far
 // is handed over to be shown, and the rest keeps loading behind it.
 // Большие PDF — начинать читать сразу (NocoDB 66: словарь на 1000+ страниц).
 // Show the first part of a big PDF while the rest loads (both readers).
 function erPdfEarly(view, file, stale) {
-  if (view.plugin.settings.pdfProgressive !== true) return null;
+  if (view.plugin.settings.pdfProgressive === false) return null;
   const sv = view.plugin.getProgress(file.path);
   return {
     from: sv && typeof sv.pct === "number" ? sv.pct : 0,
-    onEarly: async (html) => {
+    // Until the saved paragraph is there too, or the picture, in a scan: pages
+    // with more text take more screens, and the share alone fell short.
+    // As it is known by then: a later one may come from the other device meanwhile.
+    ready: (blocks, pics) => { const at = view.plugin.getProgress(file.path); return !at || (at.pic >= 0 ? at.pic < pics : !(at.block >= blocks)); },
+    onEarly: async (html, lazy, outline, pages) => {
       if (stale()) return;
       const p = view.plugin;
-      (p._partialPaths || (p._partialPaths = new Set())).add(file.path);
       view._earlyFile = file;
+      view._earlyPages = pages;
       view.bookHtml = html;
-      view.tocItems = buildTocItems(html, null);
+      // The pages themselves too: a scan stood blank until all of it was loaded.
+      view._pdfLazy = lazy;
+      view.tocItems = buildTocItems(html, outline);
       if (typeof view.buildTocPanel === "function") view.buildTocPanel(); else if (typeof view._buildTocPanel === "function") view._buildTocPanel();
       await p.refreshProgress();
       await p.refreshHighlights();
+      if (stale()) return;
       const s2 = p.getProgress(file.path);
+      // The first part has fewer paragraphs and pages than the book the place was
+      // saved in. Counted from the start they are the same ones, so only the
+      // totals are left out.
+      const at = s2 ? { ...s2, nb: 0, np: 0 } : null;
       if (typeof view.paginate === "function") {
-        await view.paginate(s2 && typeof s2.pct === "number" ? s2.pct : 0, s2 ? s2.block : null);
+        await view.paginate(s2 && typeof s2.pct === "number" ? s2.pct : 0, at ? at.block : null, at);
       } else {
-        await view.pager.build(view.areaEl, html, p.settings, 0);
-        const b = s2 && typeof s2.block === "number" && s2.block >= 0 ? s2.block : null;
-        const [c, t] = view.pager.jumpTo(b != null ? view.pager.spreadForBlock(b) : 0);
-        view._renderFlowHighlights();
-        view._updateUI(c, t);
-        erRevealWhenSettled(view);
+        await erLayoutTurn(view, async () => {
+          await view.pager.build(view.areaEl, html, p.settings, 0);
+          if (!stale()) view._laid = true;
+          const to = at ? erSavedSpread(view.pager, at, file.path) : { spread: 0, block: null };
+          const [c, t] = to.pic ? view.pager.jumpToPic(to.spread, to.pic) : view.pager.jumpToSpot(to.spread, to.block != null ? to.block : -1, to.block != null && at.off || 0);
+          view._renderFlowHighlights();
+          view._updateUI(c, t);
+          erRevealWhenSettled(view);
+        });
       }
+      view._earlyAt = erPageMark(view.pager);
       new Notice(__ertr("Большая книга ещё загружается — оглавление и поиск дополнятся сами"), 6e3);
     }
   };
 }
-// After the full load: the paragraph to stay on, if the early part was shown.
+// The whole of a big book takes the place of its first part. Not while words are
+// being selected on the page: the selection and its bar would go with the page.
+async function erWhenQuiet(view, stale) {
+  if (!view._earlyFile) return;
+  const busy = () => {
+    if (view.hlPopup && view.hlPopup.classList.contains("er-hl-popup-on")) return true;
+    const sel = view.areaEl && docOf(view.areaEl).getSelection();
+    return !!(sel && !sel.isCollapsed && sel.anchorNode && view.areaEl.contains(sel.anchorNode));
+  };
+  for (let i = 0; i < 360 && !stale() && busy(); i++) await new Promise((r) => window.setTimeout(r, 500));
+}
+// How far into the book a page of its first part is: by the pages of the PDF, of
+// which the number is known from the start. `at` is a place read off the part.
+function erEarlyShare(view, at) {
+  if (!view._earlyFile || !(view._earlyPages > 1) || !view.pager.flow) return null;
+  const page = at && !(at.pic >= 0) && at.block >= 0 ? pageForBlock(view.pager.flow, at.block) : currentBookPage(view);
+  return page ? (page - 1) / (view._earlyPages - 1) : null;
+}
+// What the bar says of a page: the percent, and out of how many.
+function erShown(view, cur, total) {
+  const part = erEarlyShare(view);
+  return part != null ? { pct: Math.round(part * 100), of: "…" } : { pct: total > 0 ? Math.round((cur + 1) / total * 100) : 0, of: total };
+}
+// Something that needs a place further on, or the whole book: a quote opened from
+// a note, a row in the list of highlights, a return point, an export. The book may
+// still be being opened, and a big PDF is on screen long before the end of it is
+// there: the last page loaded was shown instead, and became the reading place.
+// `there` tells whether the first part will do. Of the jumps the last one counts.
+// Книга ещё грузится: дождаться нужного места, а не вставать на ближайшее.
+function erWhenThere(view, there, go, jump = true) {
+  if (!jump && !view._earlyFile) { go(); return; }
+  const file = view.file, mine = {}, until = Date.now() + 6e5;
+  let told = false;
+  if (jump) view._goesTo = mine;
+  const tick = () => {
+    if (view.file !== file || view._closing || jump && view._goesTo !== mine || Date.now() > until) return;
+    const busy = erLayoutOf(view);
+    if (busy) { busy.then(tick); return; }
+    const here = erHasPages(view);
+    if (here && (!view._earlyFile || there())) { go(); return; }
+    if (view.areaEl.querySelector(".er-load-error")) return;
+    if (here && !told) {
+      told = true;
+      new Notice(__ertr("Книга ещё загружается. Продолжу, как только она загрузится целиком."), 6e3);
+    }
+    window.setTimeout(tick, 100);
+  };
+  tick();
+}
+const erNever = () => false;
+// The paragraph is further on than the part of a big PDF loaded so far.
+const erBeyond = (view, block) => !!view._earlyFile && block >= view.pager._blocks().length;
+// Pages are marked in the flow, so this is a lookup and not a guess. A page with
+// nothing on it is not there: then the one after it.
+function erGoToPdfPage(view, pageNo) {
+  const find = () => Array.from(view.pager.flow.querySelectorAll("[data-pdf-page-no]")).find((el) => Number(el.getAttribute("data-pdf-page-no")) >= pageNo);
+  erWhenThere(view, find, () => {
+    const el = find();
+    // Scrolling: from the top of that page, not from somewhere above it.
+    if (el) erLeap(view, () => {
+      const [cur, tot] = view.pager.jumpToSpot(view.pager.spreadForEl(el), -1, 0, el);
+      (view.updateUI || view._updateUI).call(view, cur, tot);
+    });
+  });
+}
+function erGoToBlock(view, idx) {
+  erWhenThere(view, () => !erBeyond(view, idx), () => {
+    erLeap(view, () => {
+      const [cur, tot] = view.pager.jumpToSpot(view.pager.spreadForBlock(idx), idx, 0);
+      (view.updateUI || view._updateUI).call(view, cur, tot);
+    });
+    view._flashBlock(idx);
+  });
+}
+// Both readers, once the whole book is on screen: the place saved in its first
+// part is saved anew, now that the share is known to the page.
+function erEarlyLoaded(view, file) {
+  if (view.file !== file) return;
+  // What was looked for is looked for in all of it.
+  if (view._findAgain) view._findAgain();
+  // Behind another tab: when the book is shown again (_afterHidden).
+  if (!view._savedEarly || view.pager._unseen() || !view.pager.flow) return;
+  view._savedEarly = false;
+  view.plugin.saveProgress(file.path, view.pager.spread, view.pager.total, view.pager.currentBlockIndex());
+}
+// Which page is on screen, to tell whether the reader has moved since.
+function erPageMark(pager) { return pager.scrollMode ? `y${Math.round(pager.clip.scrollTop / 4)}` : `p${pager.spread}/${pager.total}`; }
+// After the full load: the place to stay at (shaped like a saved one), if the
+// early part was shown and the reader has turned a page in it.
+// A scan has no paragraphs. Asked for one, it answered «the first», and a big
+// scan went back to its cover as soon as it was loaded to the end.
 function erPdfEarlyDone(view, file) {
   if (view._earlyFile !== file) return null;
   view._earlyFile = null;
-  if (view.plugin._partialPaths) view.plugin._partialPaths.delete(file.path);
-  try { const b = view.pager.currentBlockIndex(); return typeof b === "number" && b >= 0 ? b : null; } catch { return null; }
+  // The whole book has more pictures: counted from the start they are the same.
+  for (const l of view._leaps || []) if (l.anchor) l.anchor = { ...l.anchor, np: 0 };
+  // Its first part was never laid out: there is no page to stay on.
+  if (view._owedPlace || !view.pager.flow || !view.pager.total) return null;
+  try {
+    if (view._earlyAt === erPageMark(view.pager)) return null;
+    const { block, anchor: a } = erReadingSpot(view), text = view.pager._blocks().length > 0;
+    if (a && (text || a.pic >= 0)) return { block: a.block, off: a.off, pic: a.pic, pf: a.pf };
+    return text && block >= 0 ? { block } : null;
+  } catch { return null; }
 }
+// Not opened after all: the document is closed. Left open, it kept the file of a
+// big book in memory until Obsidian was restarted.
 async function extractPdf(file, app, settings = {}, onProgress, early) {
+  const open = {};
+  try { return await erPdfPages(file, app, settings, onProgress, early, open); }
+  catch (e) { if (open.lazy) open.lazy.destroy(); throw e; }
+}
+async function erPdfPages(file, app, settings, onProgress, early, open) {
   await setupWorker(app);
   const alsoFigOnText = settings.pdfShowFiguresOnTextPages === true;
   // "As in the original": every page is shown as the page itself — formulas,
@@ -7773,10 +9967,7 @@ async function extractPdf(file, app, settings = {}, onProgress, early) {
   const buf = await app.vault.readBinary(file);
   const doc = await pdfjsLib.getDocument({
       data: buf,
-      // Книга — чужой файл. У pdf.js есть известная дыра, где специально
-      // собранный шрифт выполняет свой код через eval; отключение eval —
-      // штатное лечение от неё (CVE-2024-4367). На вёрстку не влияет.
-      isEvalSupported: false,
+      ...ER_PDF_OPEN,
     }).promise;
   const total = doc.numPages;
   const parts = [];
@@ -7785,9 +9976,126 @@ async function extractPdf(file, app, settings = {}, onProgress, early) {
   const cached = cacheKey ? await erPdfCacheGet(cacheKey) : null;
   if (cached && cached.figRects) Object.assign(figRects, cached.figRects);
   if (cached && onProgress) onProgress(total, total);
+  const lazy = {
+    _doc: doc,
+    _rects: figRects,
+    // Painting a page has to be given a deadline. pdf.js will happily spend
+    // minutes on one pathological page — measured at over 90 seconds on a page
+    // whose neighbours needed five — and while it does, the figure loader is
+    // holding its "busy" flag, so every other picture in the book waits behind
+    // that one page and the reader looks as though images simply stopped
+    // appearing. Racing the deadline is not enough on its own: the abandoned
+    // render must be CANCELLED, or it keeps burning the same CPU it was taken
+    // off. The task's own rejection is swallowed here, since by then the caller
+    // has already been told by the deadline.
+    async _paint(task, ms) {
+      task.promise.catch(() => {
+      });
+      let timer = null;
+      try {
+        await Promise.race([
+          task.promise,
+          new Promise((_, rej) => {
+            timer = window.setTimeout(() => {
+              // First the reason, then the cancelling: a cancelled task rejects
+              // at once with an error of its own, and that one used to win, so
+              // the second, smaller attempt below never happened.
+              rej(new Error("er-render-budget"));
+              try {
+                task.cancel();
+              } catch { /* optional step; a failure here must not interrupt reading */ }
+            }, ms);
+          })
+        ]);
+      } finally {
+        window.clearTimeout(timer);
+      }
+    },
+    // rectIdx === null → the whole page (a scan: the page IS the content).
+    // Otherwise crop to one picture: the canvas is sized to the FIGURE and the
+    // context shifted, so only that region lands on it — the reader sees the
+    // illustration itself rather than a screenshot of the page around it.
+    // Drawn, the page is let go: pdf.js keeps every picture of it unpacked, 35 MB
+    // for a scanned sheet, and a phone closed Obsidian after some dozens of them.
+    // Closing the document answers whoever still waits for a page: pdf.js never
+    // does, and the tab then waited for ever and drew no more pictures.
+    _waits: new Set(),
+    // `px`: how many dots of the screen the page takes across, for a page wider
+    // than usual (a phone on its side).
+    render(pageNum, rectIdx, px) {
+      return new Promise((ok, no) => {
+        this._waits.add(no);
+        this._render(pageNum, rectIdx, px).then(ok, no).finally(() => this._waits.delete(no));
+      });
+    },
+    async _render(pageNum, rectIdx, px) {
+      const page = await doc.getPage(pageNum);
+      try {
+        return await this._draw(page, pageNum, rectIdx, px);
+      } finally {
+        try { page.cleanup(); } catch { /* optional: memory only */ }
+      }
+    },
+    async _draw(page, pageNum, rectIdx, px) {
+      const base = page.getViewport({ scale: 1 });
+      const r = rectIdx == null ? null : (this._rects[pageNum] || [])[rectIdx] || null;
+      if (!r) {
+        const most = Math.max(base.width, base.height, 1);
+        const full = Math.max(1, Math.min(2, 1600 / most), Math.min(3, 2400 / most, (px || 0) / Math.max(1, base.width)));
+        for (const [scale2, budget] of [[full, 15e3], [full / 2, 8e3]]) {
+          const vp2 = page.getViewport({ scale: scale2 });
+          const cv2 = document.createElement("canvas");
+          cv2.width = Math.ceil(vp2.width);
+          cv2.height = Math.ceil(vp2.height);
+          const ctx2 = cv2.getContext("2d");
+          ctx2.fillStyle = "#ffffff";
+          ctx2.fillRect(0, 0, cv2.width, cv2.height);
+          try {
+            await this._paint(page.render({ canvasContext: ctx2, viewport: vp2 }), budget);
+            return cv2.toDataURL("image/jpeg", 0.78);
+          } catch (e) {
+            if (String(e && e.message) !== "er-render-budget") throw e;
+          }
+        }
+        throw new Error("er-render-too-heavy");
+      }
+      const rw = Math.max(1, r.x1 - r.x0), rh = Math.max(1, r.y1 - r.y0);
+      const scale = Math.max(1, Math.min(3, 1400 / Math.max(rw, rh)));
+      const vp = page.getViewport({ scale });
+      const [ax, ay] = vp.convertToViewportPoint(r.x0, r.y0);
+      const [bx, by] = vp.convertToViewportPoint(r.x1, r.y1);
+      const left = Math.min(ax, bx), top = Math.min(ay, by);
+      const cw = Math.max(1, Math.round(Math.abs(bx - ax)));
+      const ch = Math.max(1, Math.round(Math.abs(by - ay)));
+      const cv = document.createElement("canvas");
+      cv.width = cw;
+      cv.height = ch;
+      const ctx = cv.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cw, ch);
+      ctx.translate(-left, -top);
+      try {
+        await this._paint(page.render({ canvasContext: ctx, viewport: vp }), 15e3);
+      } catch (e) {
+        throw String(e && e.message) === "er-render-budget" ? new Error("er-render-too-heavy") : e;
+      }
+      return cv.toDataURL("image/jpeg", 0.85);
+    },
+    answer() {
+      for (const no of this._waits) no(new Error("the document is closed"));
+      this._waits.clear();
+    },
+    destroy() {
+      this.answer();
+      try {
+        void Promise.resolve(doc.loadingTask.destroy()).catch(() => { /* already gone */ });
+      } catch { /* optional step; a failure here must not interrupt reading */ }
+    }
+  };
+  open.lazy = lazy;
+  let nBlocks = 0, nPics = 0;
   let earlyAt = !cached && early && total >= 300 ? Math.min(total, Math.max(30, Math.ceil((Number(early.from) || 0) * total) + 15)) : 0;
-  for (let i = 1; i <= (cached ? 0 : total); i++) {
-    if (onProgress && (i === 1 || i % 4 === 0 || i === total)) onProgress(i, total);
+  const readPage = async (i) => {
     const page = await doc.getPage(i);
     const tc = await page.getTextContent();
     pdfFixShiftedCyrillic(tc.items);
@@ -7851,20 +10159,17 @@ async function extractPdf(file, app, settings = {}, onProgress, early) {
           + (textHtml && !brokenText ? `<div class="er-pdf-orig-text">${textHtml}</div>` : "");
       }
     }
-    if (html) parts.push(`<div class="er-pdf-page-break" data-pdf-page-no="${i}">${html}</div>`);
     // Let pdf.js drop the page's fonts and drawing data now: a book of a
     // thousand pages otherwise keeps all of them until the end (PR #19,
     // T-Damer: 65 MB instead of 112–136 MB on a 1208-page PDF). Pictures are
     // drawn later from the document itself, which loads the page again.
     try { page.cleanup(); } catch { /* optional: memory only */ }
-    if (earlyAt && i >= earlyAt && i < total) {
-      earlyAt = 0;
-      try { await early.onEarly(erMarkPdfFolios(parts.slice()).join("\n")); }
-      catch (e) { console.warn("Book Reader: early PDF view failed", e); }
-    }
-  }
+    return html;
+  };
+  // The contents are read beside the pages: the first part of a big book has its
+  // chapters too, and a quote made there goes under the right one.
   const outline = cached && Array.isArray(cached.outline) ? cached.outline : [];
-  if (!cached) try {
+  const contents = cached ? null : (async () => {
     const walk2 = async (nodes, level) => {
       for (const n of nodes || []) {
         let page = null;
@@ -7878,96 +10183,37 @@ async function extractPdf(file, app, settings = {}, onProgress, early) {
       }
     };
     await walk2(await doc.getOutline(), 0);
-  } catch (e) {
-    console.warn("Book Reader: PDF outline unavailable", e);
-  }
-  const lazy = {
-    _doc: doc,
-    _rects: figRects,
-    // Painting a page has to be given a deadline. pdf.js will happily spend
-    // minutes on one pathological page — measured at over 90 seconds on a page
-    // whose neighbours needed five — and while it does, the figure loader is
-    // holding its "busy" flag, so every other picture in the book waits behind
-    // that one page and the reader looks as though images simply stopped
-    // appearing. Racing the deadline is not enough on its own: the abandoned
-    // render must be CANCELLED, or it keeps burning the same CPU it was taken
-    // off. The task's own rejection is swallowed here, since by then the caller
-    // has already been told by the deadline.
-    async _paint(task, ms) {
-      task.promise.catch(() => {
-      });
-      let timer = null;
+  })().catch((e) => console.warn("Book Reader: PDF outline unavailable", e));
+  const lost = [];
+  for (let i = 1; i <= (cached ? 0 : total); i++) {
+    if (onProgress && (i === 1 || i % 4 === 0 || i === total)) onProgress(i, total);
+    let html = "";
+    try {
+      html = await readPage(i);
+    } catch {
+      // One damaged page used to cost the whole book. Asked for once more, it is
+      // left out with a word about it. Many of them mean that the file is broken.
       try {
-        await Promise.race([
-          task.promise,
-          new Promise((_, rej) => {
-            timer = window.setTimeout(() => {
-              try {
-                task.cancel();
-              } catch { /* optional step; a failure here must not interrupt reading */ }
-              rej(new Error("er-render-budget"));
-            }, ms);
-          })
-        ]);
-      } finally {
-        window.clearTimeout(timer);
-      }
-    },
-    // rectIdx === null → the whole page (a scan: the page IS the content).
-    // Otherwise crop to one picture: the canvas is sized to the FIGURE and the
-    // context shifted, so only that region lands on it — the reader sees the
-    // illustration itself rather than a screenshot of the page around it.
-    async render(pageNum, rectIdx) {
-      const page = await doc.getPage(pageNum);
-      const base = page.getViewport({ scale: 1 });
-      const r = rectIdx == null ? null : (this._rects[pageNum] || [])[rectIdx] || null;
-      if (!r) {
-        const full = Math.max(1, Math.min(2, 1600 / Math.max(base.width, base.height, 1)));
-        for (const [scale2, budget] of [[full, 15e3], [full / 2, 8e3]]) {
-          const vp2 = page.getViewport({ scale: scale2 });
-          const cv2 = document.createElement("canvas");
-          cv2.width = Math.ceil(vp2.width);
-          cv2.height = Math.ceil(vp2.height);
-          const ctx2 = cv2.getContext("2d");
-          ctx2.fillStyle = "#ffffff";
-          ctx2.fillRect(0, 0, cv2.width, cv2.height);
-          try {
-            await this._paint(page.render({ canvasContext: ctx2, viewport: vp2 }), budget);
-            return cv2.toDataURL("image/jpeg", 0.78);
-          } catch (e) {
-            if (String(e && e.message) !== "er-render-budget") throw e;
-          }
-        }
-        throw new Error("er-render-too-heavy");
-      }
-      const rw = Math.max(1, r.x1 - r.x0), rh = Math.max(1, r.y1 - r.y0);
-      const scale = Math.max(1, Math.min(3, 1400 / Math.max(rw, rh)));
-      const vp = page.getViewport({ scale });
-      const [ax, ay] = vp.convertToViewportPoint(r.x0, r.y0);
-      const [bx, by] = vp.convertToViewportPoint(r.x1, r.y1);
-      const left = Math.min(ax, bx), top = Math.min(ay, by);
-      const cw = Math.max(1, Math.round(Math.abs(bx - ax)));
-      const ch = Math.max(1, Math.round(Math.abs(by - ay)));
-      const cv = document.createElement("canvas");
-      cv.width = cw;
-      cv.height = ch;
-      const ctx = cv.getContext("2d");
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, cw, ch);
-      ctx.translate(-left, -top);
-      try {
-        await this._paint(page.render({ canvasContext: ctx, viewport: vp }), 15e3);
+        html = await readPage(i);
       } catch (e) {
-        throw String(e && e.message) === "er-render-budget" ? new Error("er-render-too-heavy") : e;
+        lost.push(i);
+        if (lost.length > Math.min(20, Math.max(1, Math.floor(total / 10)))) throw e;
+        console.warn("Book Reader: a page of the PDF cannot be read", i, e);
+        html = `<div class="er-pdf-lost">${escHtml(__ertr("Страница {0} повреждена в самом файле.", i))}</div>`;
       }
-      return cv.toDataURL("image/jpeg", 0.85);
-    },
-    destroy() {
-      try {
-        doc.destroy();
-      } catch { /* optional step; a failure here must not interrupt reading */ }
     }
-  };
+    if (html) parts.push(`<div class="er-pdf-page-break" data-pdf-page-no="${i}">${html}</div>`);
+    if (earlyAt) { nBlocks += (html.match(/<(?:p|h[1-4])[\s>]/g) || []).length; nPics += (html.match(/<img[\s>]/g) || []).length; }
+    if (earlyAt && i >= earlyAt && i < total && early.ready(nBlocks, nPics)) {
+      earlyAt = 0;
+      // Its pages are drawn meanwhile. The document stays open when the reader
+      // leaves: it is still being read here, and closed at the end of it.
+      try { await early.onEarly(erMarkPdfFolios(parts.slice()).join("\n"), { render: (n, k, px) => lazy.render(n, k, px), destroy() { lazy.answer(); } }, outline.slice(), total); }
+      catch (e) { console.warn("Book Reader: early PDF view failed", e); }
+    }
+  }
+  if (lost.length) new Notice(__ertr("В этом PDF повреждено страниц: {0}. Остальные открыты.", lost.length), 8000);
+  await contents;
   const html = cached ? cached.html : erMarkPdfFolios(parts).join("\n");
   if (!cached && cacheKey) erPdfCachePut(cacheKey, { html, outline, figRects });
   return { html, lazy, outline };
@@ -8038,8 +10284,14 @@ function clearFoundIn(view) {
 }
 function buildFindPanelFor(view, p, { close, jump }) {
   p.empty();
-  p.createDiv("er-pan-title").setText(__ertr("Поиск по книге"));
-  const box = p.createDiv("er-toc-find");
+  view._findCorpus = null;
+  // The title and the field stay put while the list scrolls under them. Besides
+  // being handy, the old Android engine (WebView 113) scrolls a list back to its
+  // field the moment the field loses focus: the first tap on a found place then
+  // landed on another row, or on nothing at all.
+  const head = p.createDiv("er-pan-head");
+  head.createDiv("er-pan-title").setText(__ertr("Поиск по книге"));
+  const box = head.createDiv("er-toc-find");
   const inp = box.createEl("input", { type: "text" });
   inp.addClass("er-toc-find-input");
   inp.placeholder = __ertr("Что найти в книге…");
@@ -8062,8 +10314,10 @@ function buildFindPanelFor(view, p, { close, jump }) {
       clearFoundIn(view);
       return;
     }
-    if (!view._findCorpus) view._findCorpus = blockTexts(view.pager && view.pager.flow);
-    const hits = searchBookBlocks(view._findCorpus, q);
+    // Of the text on screen now: the first part of a big PDF gives way to all of it.
+    const flow = view.pager && view.pager.flow;
+    if (!view._findCorpus || view._findCorpus.flow !== flow) view._findCorpus = { flow, texts: blockTexts(flow) };
+    const hits = searchBookBlocks(view._findCorpus.texts, q);
     if (!hits.length) {
       info.setText(__ertr("Ничего не найдено"));
       clearFoundIn(view);
@@ -8087,12 +10341,17 @@ function buildFindPanelFor(view, p, { close, jump }) {
     }
   };
   let timer = null;
+  view._findAgain = () => {
+    if (inp.value.trim().length < 2) return;
+    if (view.panelOpen === "find") run();
+    else buildFindPanelFor(view, p, { close, jump });
+  };
   inp.addEventListener("input", () => {
     window.clearTimeout(timer);
     timer = window.setTimeout(run, 180);
   });
   inp.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") {
+    if (erEnter(e)) {
       e.preventDefault();
       window.clearTimeout(timer);
       run();
@@ -8101,7 +10360,8 @@ function buildFindPanelFor(view, p, { close, jump }) {
 }
 function buildTocPanelFor(view, p, { close, jump, docked }) {
   p.empty();
-  const title = p.createDiv("er-pan-title");
+  const head = p.createDiv("er-pan-head");
+  const title = head.createDiv("er-pan-title");
   title.setText(__ertr("Содержание"));
   if (!docked && !Platform.isMobile && view.plugin && typeof view.plugin.openTocSide === "function") {
     const dock = title.createSpan({ cls: "er-toc-dock", text: __ertr("в боковую панель") });
@@ -8116,7 +10376,7 @@ function buildTocPanelFor(view, p, { close, jump, docked }) {
   }
   let filter = "";
   if (items.length > 12) {
-    const box = p.createDiv("er-toc-find");
+    const box = head.createDiv("er-toc-find");
     const inp = box.createEl("input", { type: "text" });
     inp.addClass("er-toc-find-input");
     inp.placeholder = __ertr("Фильтр по названию…");
@@ -8126,9 +10386,35 @@ function buildTocPanelFor(view, p, { close, jump, docked }) {
     });
   }
   const list = p.createDiv("er-toc-list");
-  const render = () => {
+  let rows = [], drawn = null, centred = null;
+  // The list is made once and then only marked. Made anew each time, it lost the
+  // first click in the sidebar: the press makes that panel the active one, this
+  // drew the list again, and the chapter was gone before the button went up.
+  const make = () => {
+    drawn = filter;
+    centred = null;
+    rows = [];
     list.empty();
+    for (const item of items) {
+      if (filter && !item.label.toLowerCase().includes(filter)) continue;
+      const el = list.createDiv("er-toc-item");
+      const row = el.createDiv("er-toc-row");
+      row.createSpan({ cls: "er-toc-label", text: item.label });
+      if (item.level) el.style.paddingLeft = `${8 + item.level * 12}px`;
+      el.addEventListener("click", () => {
+        close();
+        jump(item.block);
+      });
+      rows.push({ item, el, where: row.createSpan({ cls: "er-toc-where" }) });
+    }
+    if (!rows.length) list.createDiv("er-toc-empty").setText(__ertr("Ничего не найдено"));
+  };
+  const render = () => {
+    if (drawn !== filter) make();
     const cur = view.pager ? view.pager.spread : 0;
+    // Behind another tab the book has no pages to count: every chapter said
+    // «разв. 1». Then the names alone.
+    const seen = !!(view.pager && view.pager.flow && !view.pager._unseen());
     // The chapter being read: the last entry that starts at or before the
     // paragraph on screen, not only an entry that starts on this very page.
     let curBlock = -1;
@@ -8139,38 +10425,31 @@ function buildTocPanelFor(view, p, { close, jump, docked }) {
     // when the page opens with the last lines of the one before (chapters do
     // not start a new page by default): picking it in the list and coming back
     // must not show the previous chapter as current.
-    if (view.pager && view.pager.spreadForBlock && !view.pager.scrollMode) {
+    if (seen && !view.pager.scrollMode) {
       for (const it of items) {
         if (typeof it.block === "number" && it.block > curBlock && view.pager.spreadForBlock(it.block) === cur) here = it;
       }
     }
     let hereEl = null;
-    let shown = 0;
-    for (const item of items) {
-      if (filter && !item.label.toLowerCase().includes(filter)) continue;
-      shown++;
-      const el = list.createDiv("er-toc-item");
-      const row = el.createDiv("er-toc-row");
-      row.createSpan({ cls: "er-toc-label", text: item.label });
-      const spread = view.pager && view.pager.spreadForBlock ? view.pager.spreadForBlock(item.block) : null;
+    for (const { item, el, where } of rows) {
+      const spread = seen ? view.pager.spreadForBlock(item.block) : null;
       const bits = [];
       if (item.page) bits.push(__ertr("стр. {0}", item.page));
       if (typeof spread === "number") bits.push(__ertr("разв. {0}", spread + 1));
-      if (bits.length) row.createSpan({ cls: "er-toc-where", text: bits.join(" \xB7 ") });
-      if (item.level) el.style.paddingLeft = `${8 + item.level * 12}px`;
-      if (item === here || (!here && typeof spread === "number" && spread === cur)) { el.addClass("active"); hereEl = el; }
-      el.addEventListener("click", () => {
-        close();
-        jump(item.block);
-      });
+      const text = bits.join(" \xB7 ");
+      if (where.textContent !== text) where.setText(text);
+      where.toggleClass("er-hidden", !text);
+      const on = item === here || (!here && typeof spread === "number" && spread === cur);
+      el.toggleClass("active", on);
+      if (on) hereEl = el;
     }
-    if (!shown) list.createDiv("er-toc-empty").setText(__ertr("Ничего не найдено"));
     // Centre the current chapter by scrolling the list itself. scrollIntoView
     // would also scroll every box around it — the reader included, which made
     // the book jerk while the panel slid in.
-    if (hereEl && !filter) window.requestAnimationFrame(() => {
+    if (hereEl && !filter && hereEl !== centred) window.requestAnimationFrame(() => {
       try {
         let box = hereEl.parentElement;
+        if (box && box.clientHeight) centred = hereEl;
         while (box && box.scrollHeight <= box.clientHeight + 1) box = box.parentElement;
         if (!box || !box.classList.contains("er-panel") && !box.closest(".er-panel, .er-toc-side")) return;
         const off = hereEl.getBoundingClientRect().top - box.getBoundingClientRect().top;
@@ -8247,7 +10526,8 @@ function enrichHighlights(view, list) {
   const toc = view && view.tocItems || [];
   const wantCtx = !!(view && view.plugin && (view.plugin.settings.quoteContext === true || /\{(before|after)\}/.test((view.plugin.settings.quoteTemplate || "") + (view.plugin.settings.bookNoteQuoteTemplate || ""))));
   return (list || []).map((hl) => {
-    if (typeof hl.block !== "number") return hl;
+    // Its chapter is not known before that part of the book is loaded.
+    if (typeof hl.block !== "number" || view && erBeyond(view, hl.block)) return hl;
     const ctx = wantCtx && !hl.before && !hl.after ? erQuoteContext(flow, hl) : null;
     return {
       ...hl,
@@ -8287,7 +10567,7 @@ function erCharCum(view) {
   return view._cc.cum;
 }
 function erVirtualPage(view, block) {
-  if (!view || view.ext === "pdf" || (view.plugin && view.plugin.settings.virtualPages === false)) return null;
+  if (!view || view.ext === "pdf" || view.ext === "cbz" || (view.plugin && view.plugin.settings.virtualPages === false)) return null;
   const cum = erCharCum(view);
   if (!cum || typeof block !== "number" || block < 0) return null;
   const b = Math.min(block, cum.length - 1);
@@ -8298,6 +10578,13 @@ function currentBookPage(view) {
     const flow = view && view.pager ? view.pager.flow : null;
     if (!flow) return null;
     const block = view.pager.currentBlockIndex();
+    // A page that is only a picture (a scan, a comic) has no paragraph to go by:
+    // its number was never shown, and the goal in pages did not count it.
+    const a = erLastAnchor;
+    if (a && a.pager === view.pager && a.pic >= 0) {
+      const im = flow.querySelectorAll("img")[a.pic], at = im && im.closest("[data-pdf-page-no]");
+      if (at) return parseInt(at.getAttribute("data-pdf-page-no"), 10) || null;
+    }
     if (typeof block !== "number" || block < 0) return null;
     return pageForBlock(flow, block);
   } catch {
@@ -8343,8 +10630,10 @@ function erTrackPages(view) {
 }
 function sendQuoteToBookNote(view, hl, quiet) {
   if (!hl || !hl.text) return;
-  const [full] = enrichHighlights(view, [hl]);
-  exportHighlightsToBookNote(view.app, view.plugin, view.file, [full], { quiet });
+  erWhenThere(view, () => !erBeyond(view, hl.block), () => {
+    const [full] = enrichHighlights(view, [hl]);
+    exportHighlightsToBookNote(view.app, view.plugin, view.file, [full], { quiet });
+  }, false);
 }
 function pdfTextLooksUnreadable(items) {
   const text = (items || []).map((it) => typeof it.str === "string" ? it.str : "").join(" ");
@@ -8438,6 +10727,7 @@ function buildTocItems(html, outline) {
     // EPUB navigation: entries point at anchors (see extractEpub).
     if (outline && outline.length && outline[0].anchor !== void 0) {
       const index = new Map(all.map((el, i) => [el, i]));
+      const walk = doc.createTreeWalker(doc.body, NodeFilter.SHOW_ELEMENT, { acceptNode: (n) => index.has(n) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
       const blockOf = (el) => {
         if (!el) return -1;
         if (index.has(el)) return index.get(el);
@@ -8445,7 +10735,12 @@ function buildTocItems(html, outline) {
         if (up && index.has(up)) return index.get(up);
         const inner = el.querySelector && el.querySelector("p,h1,h2,h3,h4");
         if (inner && index.has(inner)) return index.get(inner);
-        return all.findIndex((b) => el.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+        // The next paragraph on from there. Every paragraph of the book used to
+        // be compared with the anchor in turn, for each line of the contents:
+        // four of the six seconds «War and Peace» took to open.
+        walk.currentNode = el;
+        const next = walk.nextNode();
+        return next && index.has(next) ? index.get(next) : -1;
       };
       const items2 = [];
       const sel = (k) => doc.body.querySelector(`[data-er-id="${CSS.escape(k)}"]`);
@@ -8602,20 +10897,26 @@ async function renderVisibleFigures(view) {
     const cur = view.pager.spread;
     const fRect = flow.getBoundingClientRect();
     const scrolling = view.pager.scrollMode;
+    const seen = scrolling && view.pager.clip ? view.pager.clip.getBoundingClientRect() : null;
     const distOf = (img) => {
       const r = img.getBoundingClientRect();
-      const at = scrolling ? r.top - fRect.top : r.left - fRect.left;
-      return Math.abs(Math.floor(at / sw + 0.01) - cur);
+      // Scrolling: in screens from what is seen, by the nearer edge. A page may be
+      // several screens tall, and its top alone stood too far off for it to be drawn.
+      if (seen) return Math.max(0, r.top - seen.bottom, seen.top - r.bottom) / sw;
+      return Math.abs(Math.floor((r.left - fRect.left) / sw + 0.01) - cur);
     };
     const imgs = [...flow.querySelectorAll("img.er-pdf-lazy")];
     for (const img of imgs) {
+      // The book was changed for another while a page was being drawn: these are
+      // no longer on screen, and a closed PDF gives no answer when asked for more.
+      if (view._pdfLazy !== lazy) break;
       const dist = distOf(img);
       const loaded = img.dataset.loaded === "1";
       const gaveUp = img.dataset.loaded === "skip";
       if (dist <= 2 && !loaded && !gaveUp) {
         const ri = img.dataset.pdfRect;
         try {
-          img.src = await lazy.render(parseInt(img.dataset.pdfPage), ri == null ? null : parseInt(ri));
+          img.src = await lazy.render(parseInt(img.dataset.pdfPage), ri == null ? null : parseInt(ri), img.clientWidth * (winOf(img).devicePixelRatio || 1));
           img.dataset.loaded = "1";
         } catch (e) {
           if (String(e && e.message) === "er-render-too-heavy") {
@@ -8800,9 +11101,37 @@ function erAnchorAttr(el) {
 // failed to load keeps an empty, invisible placeholder rather than vanishing —
 // a paragraph holding nothing but that picture must still be a paragraph, or
 // every saved position after it would shift by one.
-function erImgHtml(src, style) {
+function erImgHtml(src, style, alt) {
   const safe = erSafeImgSrc(src);
-  return safe ? `<img src="${escHtml(safe)}" style="${style}">` : `<img class="er-img-missing" alt="">`;
+  if (!safe) return `<img class="er-img-missing" alt="">`;
+  const cls = /^data:image\/svg/i.test(safe) ? ` class="er-svg-pic${erSvgPicMono(safe) ? " er-svg-mono" : ""}"` : "";
+  return `<img${cls} src="${escHtml(safe)}"${alt ? ` alt="${escHtml(alt)}"` : ""} style="${style}">`;
+}
+// Whether a drawing is black lines on nothing: on a dark page it is turned light.
+function erSvgPicMono(src) {
+  if (src.length > 400000) return false;
+  try {
+    const at = src.indexOf(",");
+    const raw = src.slice(at + 1);
+    return svgIsMono(/;base64/i.test(src.slice(0, at)) ? atob(raw) : decodeURIComponent(raw));
+  } catch { return false; }
+}
+// A drawing that stands for an <svg> or <object> of the book (see extractEpub).
+const ER_PIC = "[data-er-pic]";
+function erPicHtml(el) {
+  const own = el.getAttribute("data-er-pic"), src = own || el.getAttribute("src");
+  const html = erImgHtml(src, escHtml(el.getAttribute("data-er-pic-css") || "max-width:100%;height:auto;display:block;margin:8px auto"), el.getAttribute("alt") || "");
+  return own ? html.replace("<img", `<img ${ER_DRAWN}`) : html;
+}
+// Nothing here but link targets (when `marks`) and drawings that were not shown
+// before 5.1. The text beside them then becomes a paragraph, as it always did.
+const ER_DRAWN = 'data-er-drawn="1"';
+function erBareHtml(html, marks) {
+  const re = marks ? /\s*(?:<span data-er-id="[^"]*"><\/span>|<img data-er-drawn="1"[^>]*>)/y : /\s*<img data-er-drawn="1"[^>]*>/y, rest = /\S/g;
+  let at = 0;
+  for (re.lastIndex = 0; re.exec(html); re.lastIndex = at) at = re.lastIndex;
+  rest.lastIndex = at;
+  return !rest.test(html);
 }
 // Titles, subtitles, quotes and epigraphs that a book marks with a class instead
 // of a tag: <div class="title1"><p>…</p></div>, <p class="subtitle">. That is how
@@ -8838,15 +11167,18 @@ function nodeToHtml(el) {
     return "";
   const tag = (_b = (_a = el.tagName) == null ? void 0 : _a.toLowerCase()) != null ? _b : "";
   const text = (_d = (_c = el.textContent) == null ? void 0 : _c.trim()) != null ? _d : "";
-  if (!text && !["br", "hr", "img"].includes(tag) && !((_a2 = el.querySelector) == null ? void 0 : _a2.call(el, "img")))
+  if (tag === "span" && el.getAttribute("data-er-pic")) {
+    const pic = erPicHtml(el);
+    return text ? `<p${erAnchorAttr(el)}>${pic}</p>` : (erAnchorAttr(el) ? `<span${erAnchorAttr(el)}></span>` : "") + pic;
+  }
+  if (!text && !["br", "hr", "img"].includes(tag) && !((_a2 = el.querySelector) == null ? void 0 : _a2.call(el, "img," + ER_PIC)))
     return erAnchorAttr(el) ? `<span${erAnchorAttr(el)}></span>` : "";
   // Pictures that used to be drawn through SVG and were dropped (see
   // extractEpub). Shown now, but bare, not wrapped in a paragraph: reading
   // positions and highlights are counted in paragraphs, and a paragraph that
   // did not exist before would move every one of them after it.
-  if (!text && tag !== "img" && el.querySelector && el.querySelector("img[data-er-svg]") && !el.querySelector("img:not([data-er-svg])")) {
-    return Array.from(el.querySelectorAll("img[data-er-svg]"))
-      .map((im) => erImgHtml(im.getAttribute("src"), "max-width:100%;height:auto;display:block;margin:8px auto")).join("\n");
+  if (!text && tag !== "img" && el.querySelector && el.querySelector("img[data-er-svg]," + ER_PIC) && !el.querySelector("img:not([data-er-svg])")) {
+    return Array.from(el.querySelectorAll("img[data-er-svg]," + ER_PIC)).map((im) => erPicHtml(im)).join("\n");
   }
   if (/^h[1-6]$/.test(tag))
     return `<${tag}${erAnchorAttr(el) || erAnchorAttr(el.querySelector && el.querySelector("[data-er-anchor]"))}>${escHtml(text)}</${tag}>`;
@@ -8857,6 +11189,7 @@ function nodeToHtml(el) {
   if (tag === "img") {
     const src = (_c2 = (_b2 = el.getAttribute) == null ? void 0 : _b2.call(el, "src")) != null ? _c2 : "";
     if (!src) return "";
+    if (el.getAttribute("data-er-svg")) return erPicHtml(el);
     return erImgHtml(src, "max-width:100%;height:auto;display:block;margin:8px auto");
   }
   if (tag === "pre") {
@@ -8865,8 +11198,16 @@ function nodeToHtml(el) {
   }
   if (tag === "table") return tableToHtml(el);
   if (tag === "aside") {
-    const inner = Array.from(el.children).map((c) => nodeToHtml(c)).filter(Boolean).join("\n") || (inlineHtml(el).trim() ? `<p>${inlineHtml(el)}</p>` : "");
-    return inner ? `<div class="er-side-notes">${inner}</div>` : "";
+    const own = Array.from(el.children).map((c) => nodeToHtml(c)).filter(Boolean).join("\n");
+    const loose = !!directText(el).trim();
+    let inner = own;
+    if (loose && !Array.from(el.children).some((c) => BLOCK_TAGS.test(c.tagName || "") || erHasBlockInside(c))) {
+      // Words beside <b>, <i> or a link: only those pieces used to be shown.
+      inner = `<p>${inlineHtml(el)}</p>`;
+      if (!erBareHtml(own) || el.querySelector("[data-er-anchor]")) erNodeRelaid++;
+    } else if (loose && erLooseText(el) >= 40) inner = erMixedBlock(el);
+    else if (erBareHtml(own) && inlineHtml(el).trim()) inner = `<p>${inlineHtml(el)}</p>`;
+    return inner ? `<div class="er-side-notes"${erAnchorAttr(el)}>${inner}</div>` : "";
   }
   if (["div", "section", "article", "body", "main", "aside", "figure"].includes(tag)) {
     const hasBlockChild = Array.from(el.children).some((c) => BLOCK_TAGS.test(c.tagName || ""));
@@ -8887,7 +11228,7 @@ function nodeToHtml(el) {
     const childHtml = Array.from(el.children).map((c) => nodeToHtml(c)).filter(Boolean).join("\n");
     // Bare link-target markers are not content: judge emptiness without them,
     // exactly as before they existed, so the paragraph count stays the same.
-    if (!childHtml.replace(/<span data-er-id="[^"]*"><\/span>/g, "").trim()) {
+    if (erBareHtml(childHtml, true)) {
       const direct = directText(el).trim();
       return direct ? `<p${erAnchorAttr(el)}>${childHtml}${escHtml(direct)}</p>` : childHtml;
     }
@@ -9012,7 +11353,7 @@ function erSplitBrParas(el) {
     for (const n of nodes) box.appendChild(n.cloneNode(true));
     const inner = inlineHtml(box);
     if (box.textContent.trim()) out.push(`<p>${inner.trim()}</p>`);
-    else if (box.querySelector("img")) out.push(inner);
+    else if (box.querySelector("img," + ER_PIC)) out.push(inner);
   };
   for (const n of kids) {
     if (n.nodeType === Node.ELEMENT_NODE && n.tagName.toLowerCase() === "br") flush();
@@ -9045,7 +11386,7 @@ function erMixedBlock(el) {
     if (split != null) { if (split) out.push(split); return; }
     const inner = inlineHtml(box);
     if (box.textContent.trim()) out.push(`<p>${inner.trim()}</p>`);
-    else if (box.querySelector("img")) out.push(inner);
+    else if (box.querySelector("img," + ER_PIC)) out.push(inner);
   };
   for (const n of Array.from(el.childNodes)) {
     if (n.nodeType === Node.ELEMENT_NODE && (BLOCK_TAGS.test(n.tagName || "") || erHasBlockInside(n))) {
@@ -9087,7 +11428,7 @@ function erOpenWrapper(el) {
     run = [];
     const inner = inlineHtml(box);
     if (box.textContent.trim()) out.push(`<p>${inner}</p>`);
-    else if (box.querySelector("img")) out.push(inner);
+    else if (box.querySelector("img," + ER_PIC)) out.push(inner);
   };
   for (const n of Array.from(el.childNodes)) {
     if (n.nodeType === Node.ELEMENT_NODE && erHasBlockInside(n)) {
@@ -9112,6 +11453,10 @@ function inlineHtml(el) {
       out += escHtml((_a = node.textContent) != null ? _a : "");
     } else if (node.nodeType === Node.ELEMENT_NODE) {
       const t = (_c = (_b = node.tagName) == null ? void 0 : _b.toLowerCase()) != null ? _c : "";
+      if (t === "span" && node.getAttribute("data-er-pic")) {
+        out += (erAnchorAttr(node) ? `<span${erAnchorAttr(node)}></span>` : "") + erPicHtml(node);
+        continue;
+      }
       const inner = inlineHtml(node);
       // An element in the middle of a paragraph can itself be a link target
       // (<a id="note5"/>, <span id="p12">) — an empty marker keeps its place.
@@ -9778,6 +12123,23 @@ function inboxNotePath(app, name, override) {
   const f = typeof override === "string" && override !== "" ? erPath(override) : notesFolderPath(app);
   return erPath(f ? `${f}/${name}.md` : `${name}.md`);
 }
+// A phone now and then leaves a new file empty though the write said it was done:
+// two in a hundred on Android, notes, pictures and books alike (Obsidian 1.15).
+// The quote went with its note. So what was just made is looked at and, if there
+// is nothing in it, written again; over a file that is there it always works.
+// Новый файл на телефоне изредка остаётся пустым: смотрим и пишем ещё раз.
+async function erNewFile(app, path, data) {
+  const v = app.vault, text = typeof data === "string";
+  const f = text ? await v.create(path, data) : await v.createBinary(path, data);
+  if (f instanceof TFile && (text ? data.length : data.byteLength) && await erLeftEmpty(app, f.path)) {
+    await (text ? v.modify(f, data) : v.modifyBinary(f, data));
+  }
+  return f;
+}
+async function erLeftEmpty(app, path) {
+  if (!Platform.isMobile) return false;
+  try { return (await app.vault.adapter.stat(path)).size === 0; } catch { return false; /* gone, or cannot be told */ }
+}
 async function resolveNotesFolder(app, override) {
   const f = typeof override === "string" && override !== "" ? erPath(override) : notesFolderPath(app);
   if (!f) return app.vault.getRoot();
@@ -9916,7 +12278,7 @@ function attachPathInput(app, textComp, commit) {
   el.addEventListener("blur", flush);
   el.addEventListener("er-path-pick", flush);
   el.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter") return;
+    if (!erEnter(e)) return;
     e.preventDefault();
     flush();
   });
@@ -9991,22 +12353,14 @@ const ReadSettingsModal = class extends Modal {
     // это только цвета, а книга пересобиралась целиком, и на большом PDF это
     // те самые 10–20 секунд ожидания.
     if (нуженПересчёт && v.bookHtml) {
-      // Абзац, на котором стоит читатель, снимается ДО пересборки и
-      // восстанавливается ПОСЛЕ. Любая новая раскладка — это другая нарезка на
-      // развороты, и попытка пересчитать позицию внутри самой пересборки
-      // регулярно выбрасывала книгу в самый конец.
-      let block = null;
-      try { block = v.pager ? v.pager.currentBlockIndex() : null; } catch { /* optional step; a failure here must not interrupt reading */ }
-      if (v.file && v.pager && typeof block === "number" && block >= 0) {
-        v.plugin.saveNow(v.file.path, v.pager.spread, v.pager.total, block, true);
-      }
+      // Место держит сама пересборка (erReadingSpot). Раньше после неё книга
+      // ещё раз прыгала к первому абзацу, который НАЧИНАЕТСЯ на странице, — а
+      // страница часто открывается серединой абзаца, и несколько нажатий в
+      // этом окне уводили книгу на страницу вперёд.
       if (typeof v.repaginate === "function") await v.repaginate();
       else if (typeof v._repaginate === "function") await v._repaginate();
-      if (v.pager && typeof block === "number" && block >= 0) {
-        const [cur, tot] = v.pager.jumpTo(v.pager.spreadForBlock(block));
-        const ui = v.updateUI || v._updateUI;
-        if (typeof ui === "function") ui.call(v, cur, tot);
-        if (v.file) v.plugin.saveNow(v.file.path, cur, tot, block, true);
+      if (erHasPages(v)) {
+        v.plugin.saveNow(v.file.path, v.pager.spread, v.pager.total, v.pager.currentBlockIndex(), true);
       }
     }
     this._paintPreview();
@@ -10196,7 +12550,7 @@ const ReadSettingsModal = class extends Modal {
         // стоит, и открываем книгу заново — тем же путём, что и при обычном
         // открытии, где место восстанавливается годами без нареканий.
         try {
-          if (v.file && v.pager) {
+          if (erHasPages(v)) {
             v.plugin.saveNow(v.file.path, v.pager.spread, v.pager.total, v.pager.currentBlockIndex(), true);
           }
         } catch { /* optional step; a failure here must not interrupt reading */ }
@@ -10358,7 +12712,7 @@ const HighlightCommentModal = class extends Modal {
     ok.addEventListener("click", submit);
     cancel.addEventListener("click", () => this.close());
     ta.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      if (erEnter(e) && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
         submit();
       }
@@ -10470,7 +12824,7 @@ const NoteTitleModal = class extends Modal {
     cancel.addEventListener("click", () => this.close());
     for (const el of [input, folderInput, tagsInput]) {
       el.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
+        if (erEnter(e)) {
           e.preventDefault();
           submit();
         }
@@ -10615,7 +12969,7 @@ ${quote}
           body = processTemplateManually(await app.vault.read(templateFile), filename);
         } catch { /* optional step; a failure here must not interrupt reading */ }
       }
-      newFile = await app.vault.create(inboxNotePath(app, filename, chosenFolder), `${body}
+      newFile = await erNewFile(app, inboxNotePath(app, filename, chosenFolder), `${body}
 
 ${quote}
 `);
@@ -10692,13 +13046,23 @@ function deleteBookFromVault(app, plugin, file, after) {
     onYes: async () => {
       try {
         await app.fileManager.trashFile(file);
-        const path5 = file.path;
-        if (plugin.progress) delete plugin.progress[path5];
+        const path5 = file.path, done = erFinishedOn(plugin, path5);
+        // Read, and then deleted to save room: it was read this year all the same.
+        if (done) (plugin.settings.finishedAt || (plugin.settings.finishedAt = {}))[path5] = done;
+        delete plugin.progress[path5];
+        delete plugin._prOwed[path5];
+        plugin._prGone.add(path5);
         if (plugin.progressBackups) delete plugin.progressBackups[path5];
-        if (plugin.highlights) delete plugin.highlights[path5];
+        // From the file too: its highlights came back with the next one made, and
+        // stood in a book of the same name put there later.
+        const ids = (plugin.highlights[path5] || []).map((h) => h.id);
+        plugin._markGone(ids);
+        delete plugin.highlights[path5];
+        await plugin._persistHighlights(path5, (all) => { delete all[path5]; }, ids);
         if (plugin.settings && plugin.settings.coverFits) delete plugin.settings.coverFits[path5];
         if (plugin.settings && plugin.settings.bookCovers) delete plugin.settings.bookCovers[path5];
-        if (plugin.settings && plugin.settings.stopMarks) delete plugin.settings.stopMarks[path5];
+        for (const k of ["stopMarks", "paperBooks", "koSeen", "cardCaptions"]) if (plugin.settings && plugin.settings[k]) delete plugin.settings[k][path5];
+        for (const k of ["bookShelf", "bookRatings"]) if ((plugin.settings[k] || {})[path5]) plugin._mark(k, path5, { d: 1 });
         await plugin.saveAll();
         new Notice(__ertr("Книга удалена: {0}", file.basename));
         if (typeof after === "function") after();
@@ -10744,6 +13108,28 @@ function quoteMarkdown(plugin, hl, bookFile) {
     }
   }
   return erFillQuoteFields(tpl.split("{text}").join(clean + comment).split("{book}").join(bookName).split("{page}").join(page).split("{link}").join(link).split("{comment}").join(comment.replace(/^\n>\n> /, "")), hl).trim();
+}
+// Out of the book with the mouse: a highlight from the list, or the text that is
+// selected, onto a canvas, into a note or onto an Excalidraw drawing. The same
+// text as when a quote is copied. A drawing shows the marks of a quote as they
+// are typed, so while one is on the screen the text goes plain, with the link.
+// Выделение можно перетащить мышью в заметку, на Canvas и на рисунок Excalidraw.
+function erDragOut(view, e, hl) {
+  const { app, plugin, file } = view, dt = e.dataTransfer;
+  if (!file || !dt || !hl || !hl.text) return;
+  const full = enrichHighlights(view, [hl])[0];
+  const drawing = app.workspace.getLeavesOfType("excalidraw").some((l) => l.view && l.view.containerEl && l.view.containerEl.offsetParent);
+  let text = quoteMarkdown(plugin, full, file);
+  if (drawing) {
+    const words = String(hl.text).split(/\n\s*\n/).map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean).join("\n\n");
+    const link = plugin.settings.quoteBacklinks !== false && typeof hl.block === "number" && hl.block >= 0
+      ? ` [${backlinkLabel(plugin)}](obsidian://elton-reader?book=${encodeURIComponent(file.path)}&block=${hl.block})` : "";
+    text = `${words}\n— ${erBookTitle(file)}${full.page ? __ertr(", стр. {0}", full.page) : ""}${link}`;
+  }
+  dt.clearData();
+  dt.setData("text/plain", text);
+  // The bar over the selection would lie in the way.
+  if (view.hlPopup) window.setTimeout(() => view.hlPopup.classList.remove("er-hl-popup-on"), 0);
 }
 // Fields every quote format understands besides the basic ones: the chapter,
 // today's date, the colour's name.
@@ -10875,7 +13261,7 @@ const ErCoverModal = class extends Modal {
         const dir = this.file.parent && this.file.parent.path !== "/" ? this.file.parent.path + "/" : "";
         let path = erPath(`${dir}${this.file.basename} - cover.${ext}`);
         for (let i = 2; this.app.vault.getAbstractFileByPath(path); i++) path = erPath(`${dir}${this.file.basename} - cover ${i}.${ext}`);
-        const made = await this.app.vault.createBinary(path, await f.arrayBuffer());
+        const made = await erNewFile(this.app, path, await f.arrayBuffer());
         await this._set(made.path, true);
       } catch (e) {
         console.error("Elton Reader: cover upload failed", e);
@@ -11004,12 +13390,12 @@ const GoToPageModal = class extends Modal {
     modalEl.addClass("er-confirm-modal");
     contentEl.empty();
     contentEl.createDiv("er-confirm-title").setText(__ertr("Перейти к странице"));
-    const input = contentEl.createEl("input", { cls: "er-gotopage-input", attr: { type: "number", min: "1", max: String(this.total), placeholder: `1–${this.total}` } });
+    const input = contentEl.createEl("input", { cls: "er-gotopage-input", attr: { type: "number", min: "1", max: this.total > 0 ? String(this.total) : "", placeholder: `1–${this.total}` } });
     input.value = String(this.current + 1);
     const submit = () => {
       const n = parseInt(input.value, 10);
       this.close();
-      if (!isNaN(n)) this.onSubmit(Math.max(1, Math.min(this.total, n)));
+      if (!isNaN(n)) this.onSubmit(Math.max(1, this.total > 0 ? Math.min(this.total, n) : n));
     };
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
@@ -11219,7 +13605,7 @@ async function erPickColorNote(view, color) {
       file = view.app.vault.getAbstractFileByPath(path);
       if (!(file instanceof TFile)) {
         await resolveNotesFolder(view.app, null);
-        file = await view.app.vault.create(path, `${__ertr("Цитаты цвета «{0}» из книги [[{1}]]", c ? c.name : color, view.file.basename)}\n\n`);
+        file = await erNewFile(view.app, path, `${__ertr("Цитаты цвета «{0}» из книги [[{1}]]", c ? c.name : color, view.file.basename)}\n\n`);
       }
     }
     if (!(file instanceof TFile)) return;
@@ -11624,7 +14010,7 @@ const ONBOARD_QUICK = [
     emoji: "\u{1F4D6}",
     title: "Добро пожаловать в Book Reader",
     body: [
-      "Читалка EPUB, FB2 и PDF прямо в Obsidian: читаете, выделяете важное, и цитаты сами собираются в заметку.",
+      "Читалка книг прямо в Obsidian: EPUB, FB2, PDF, книги Kindle, комиксы, Word и простой текст. Читаете, выделяете важное, и цитаты сами собираются в заметку.",
       "Чтобы открыть книгу, положите её файл в хранилище и нажмите на него. Все книги с обложками — в библиотеке, значок 📖 на левой панели."
     ],
     actions: [{ label: "Открыть библиотеку", run: (m) => { m.plugin && m.plugin.openLibrary(); } }]
@@ -11673,7 +14059,7 @@ const ONBOARD_SLIDES = [
     emoji: "\u{1F4DA}",
     title: __ertr("Какие форматы и как открыть книгу"),
     body: [
-      __ertr("Читалка открывает три формата: EPUB (.epub), FB2 (.fb2) и PDF (.pdf)."),
+      __ertr("Читалка открывает EPUB, FB2 и PDF, книги Kindle без защиты (.mobi, .azw3), комиксы (.cbz), документы Word (.docx) и простой текст (.txt)."),
       __ertr("Чтобы читать книгу, положите её файл в своё хранилище Obsidian и просто кликните по нему — она откроется в читалке."),
       __ertr("На левой панели есть значок \u{1F4D6} \xABБиблиотека\xBB — там все ваши книги с обложками в одном месте.")
     ]
@@ -11729,7 +14115,7 @@ const ONBOARD_SLIDES = [
     emoji: "\u{1F9ED}",
     title: __ertr("Пример: как это всё работает"),
     body: [
-      __ertr("1. Кладёте файл книги (.epub, .fb2 или .pdf) в хранилище и открываете его кликом."),
+      __ertr("1. Кладёте файл книги в хранилище и открываете его кликом."),
       __ertr("2. Читаете. Позиция сохраняется сама при каждом перелистывании — ничего нажимать не нужно."),
       __ertr("3. Понравилась мысль — выделяете её и выбираете цвет. Выделение сохранилось."),
       __ertr("4. (по желанию) Нажимаете ⓘ вверху и привязываете \xABзаметку книги\xBB — свою страницу для этой книги. Это можно сделать и потом."),
@@ -12894,7 +15280,623 @@ Object.assign(__erZH, {
   "Спрашивать ли про заметку при открытии книги": "打开书籍时是否询问笔记",
   "Справка и все настройки плагина": "帮助和所有插件设置",
 });
+// 5.1.0
+Object.assign(__erEN, {
+  "PDF из отсканированных страниц: вместо белых листов видны сами страницы": "Scanned PDFs: the pages themselves are shown instead of blank white sheets",
+  "Сноски: кнопка «Вернуться к тексту» стоит в нижней полосе, не закрывает сноску и возвращает ровно к её номеру": "Footnotes: the “Back to the text” button sits in the bottom bar, does not cover the note and takes you back right to its number",
+  "Заметки в читалке видны на любой бумаге: ссылки, код и таблицы. Открыть: меню заметки → «Читать в Book Reader»": "Notes in the reader are legible on any paper: links, code and tables. To open one: the note’s menu → “Read in Book Reader”",
+  "Режим для e-ink читалок работает целиком и на телефоне, и на планшете, и в библиотеке": "E-ink reader mode works in full on phones, on tablets and in the library too",
+  "Книга открывается на той же странице и с другим размером букв, и на другом устройстве": "The book opens on the same page with another text size and on another device",
+  "Своя модель ИИ: понятное сообщение, если Ollama или LM Studio не запущены, и время подумать для долгих ответов": "Your own AI model: a clear message when Ollama or LM Studio is not running, and time to think for long answers",
+  "Сканы в PDF видны": "Scanned PDFs are visible",
+  "Библиотека на узком телефоне: две обложки в ряд, а не одна во весь экран; на лежащем на боку шапка в одну строку, и книги видны": "The library on a narrow phone: two covers in a row instead of one across the whole screen; on a phone on its side the header takes one row, so the books are visible",
+  "Большой PDF, открытый до конца загрузки: место чтения сохраняется, а у сканов сразу видны страницы": "A big PDF opened before it has loaded to the end: your place is saved, and the pages of a scan are visible at once",
+  "Режим прокрутки: книга открывается на той же строке, а пробел, свайп и стрелки листают ровно на экран": "Scrolling mode: a book opens at the very same line, and Space, a swipe or the arrows move exactly one screen",
+  "Не получается сохранить данные чтения в папку «{0}». Пока они остаются в прежней папке.": "Reading data cannot be saved to the folder “{0}”. For now it stays in the previous folder.",
+  "Страницы вместо белых листов.": "Pages instead of blank sheets.",
+  "PDF из отсканированных страниц открывался пустым: после обложки шли белые листы. Теперь страницы видны на компьютере, телефоне и планшете.": "A PDF made of scanned pages opened empty: blank white sheets after the cover. Now its pages are shown on the computer, the phone and the tablet.",
+  "На телефонах со старым Android или iOS страницы и картинки PDF больше не серые.": "On phones with an older Android or iOS, PDF pages and pictures are no longer grey.",
+  "С другим размером букв и на другом устройстве книга открывается на той же странице, а не на следующей.": "With another text size and on another device the book opens on the same page, not on the next one.",
+  "По словам": "Word by word",
+  "Почему так сказано": "Why it is said this way",
+  "Откуда слово": "Where the word comes from",
+  "Фрагмент:": "Passage:",
+  "Из книги «{0}».": "From the book “{0}”.",
+  "iPhone с темой Cupertino и похожими: верхняя полоса читалки больше не прячется под часами, и стрелка «←» снова нажимается": "iPhone with Cupertino and similar themes: the reader’s top bar no longer hides under the clock, and the “←” arrow can be tapped again",
+  "Заметка, открытая или закрытая рядом с книгой, больше не сбивает страницу: книга остаётся там, где вы читаете": "A note opened or closed beside the book no longer throws the page off: the book stays where you are reading",
+  "Сменили папку с книгами — выделения и место чтения остаются с вами. Если они пропали раньше, выберите прежнюю папку: они появятся снова": "Change the books folder and your highlights and reading place stay with you. If they went missing earlier, choose the previous folder and they come back",
+  "Файл с выделениями, который облако не успело докачать, больше не считается пустым: читалка берёт свою копию": "A highlights file the cloud has not finished downloading is no longer taken for an empty one: the reader uses its own copy",
+  "Книга, перенесённая туда, где у неё уже были выделения, сохраняет и старые, и новые": "A book moved to a place where it already had highlights keeps both the old and the new ones",
+  "Настройки чтения можно менять сколько угодно раз подряд: книга больше не уходит на страницу вперёд": "Change the reading settings as many times in a row as you like: the book no longer slips a page ahead",
+  "Английский и китайский: переведены оставшиеся строки, ИИ отвечает на языке читалки": "English and Chinese: the lines still in Russian are translated, and the AI answers in the reader’s language",
+  "Чтение вслух: слово подсвечивается и после смены шрифта или ширины окна": "Reading aloud: the spoken word stays lit after you change the font or the width of the window",
+  "Невысокое окно, половина экрана, телефон на боку, режим прокрутки: текст и нижняя строка видны целиком": "A low window, half a phone screen, a phone on its side, scrolling mode: the text and the bottom line are fully visible",
+  "Компьютер и телефон вместе: дочитанное на одном устройстве не затирается старым местом с другого, даже если часы на них расходятся": "A computer and a phone together: what you read on one is no longer overwritten by an older place from the other, even when their clocks differ",
+  "Настройка, которую вы только что поменяли, больше не возвращается назад сама": "A setting you have just changed no longer goes back by itself",
+  "PDF на китайском, японском и корейском без своего шрифта внутри: текст виден, а не пустые страницы": "Chinese, Japanese and Korean PDFs with no font of their own inside: the text shows instead of blank pages",
+  "Время до конца книги округляется верно, без «14 ч 60 мин»": "The time left in the book is rounded correctly, with no more “14 h 60 min”",
+  "Удалённое выделение больше не возвращается, а новое не пропадает со страницы, если в эту секунду обновлялся файл с выделениями": "A deleted highlight no longer comes back, and a new one no longer vanishes from the page, if the highlights file was being updated that very second",
+  "Удалённое выделение больше не возвращается, а новое не пропадает со страницы, если в эту секунду обновлялся файл с выделениями.": "A deleted highlight no longer comes back, and a new one no longer vanishes from the page, if the highlights file was being updated that very second.",
+  "PDF на телефонах со старым Android или iOS: страницы и картинки снова видны, а не серые": "PDF on phones with an older Android or iOS: pages and pictures are visible again instead of staying grey",
+  "Книга за другой вкладкой держит место чтения: озвучка и автолистание его больше не сбивают": "A book behind another tab keeps its reading place: reading aloud and automatic paging no longer spoil it",
+  "Содержание в боковой панели: глава открывается с первого нажатия, даже если книга спрятана за заметкой": "Contents in the side panel: a chapter opens at the first click, even when the book is hidden behind a note",
+  "Библиотека остаётся на том же месте после смены обложки, переноса или удаления книги": "The library stays where it was after you change a cover, move a book or delete one",
+  "Тёмная и сепийная страница в светлом Obsidian стоит без белой рамки": "A dark or sepia page in a light Obsidian no longer stands in a white frame",
+  "Книга за другой вкладкой тоже помнит место, даже если она в это время читается вслух.": "A book behind another tab keeps its place too, even while it is being read aloud.",
+  "Страница не убегает": "The page stays put",
+  "Заметка рядом с книгой больше её не сбивает.": "A note beside the book no longer throws it off.",
+  "Если рядом с книгой открыть или закрыть заметку, книга могла показать пустую страницу или прыгнуть в самый конец. Теперь она остаётся там, где вы читаете.": "When a note was opened or closed beside the book, the book could show a blank page or jump to the very end. Now it stays where you are reading.",
+  "То же с настройками чтения: шрифт и поля можно менять сколько угодно раз подряд.": "The same goes for the reading settings: change the font and margins as many times in a row as you like.",
+  "Выделения на месте": "Highlights stay put",
+  "Папку с книгами можно менять спокойно.": "Change the books folder without worry.",
+  "Выделения и место чтения лежат файлами в папке с книгами. Раньше после смены папки читалка заводила новые файлы, и всё сделанное пропадало из виду. Теперь оно переходит в новую папку вместе с вами.": "Your highlights and reading place are kept as files in the books folder. Before, once the folder was changed, the reader started new files and everything you had made dropped out of sight. Now it moves to the new folder with you.",
+  "Если это уже случилось, выберите прежнюю папку: старые выделения вернутся, а новые останутся.": "If this has already happened, choose the previous folder: the old highlights come back and the new ones stay.",
+  "Настройки → Данные → «Папка с книгами»": "Settings → Data → “Books folder”",
+  "iPhone: из книги снова можно выйти": "iPhone: the way out is back",
+  "Стрелка ← больше не прячется под часами.": "The ← arrow no longer hides under the clock.",
+  "С некоторыми темами, например Cupertino, верхняя полоса читалки на iPhone уезжала под часы. Стрелка ← не нажималась, и закрыть книгу было нечем. Теперь полоса стоит ниже часов, и книга закрывается как обычно.": "With some themes, Cupertino for one, the reader’s top bar on an iPhone slid under the clock. The ← arrow could not be tapped, and there was no way to close the book. The bar now sits below the clock, and the book closes as usual."
+});
+Object.assign(__erZH, {
+  "PDF из отсканированных страниц: вместо белых листов видны сами страницы": "扫描版 PDF：不再是空白页，页面内容可以正常显示",
+  "Сноски: кнопка «Вернуться к тексту» стоит в нижней полосе, не закрывает сноску и возвращает ровно к её номеру": "脚注：“返回正文”按钮位于底部栏，不再遮住注释，并准确回到脚注编号处",
+  "Заметки в читалке видны на любой бумаге: ссылки, код и таблицы. Открыть: меню заметки → «Читать в Book Reader»": "在阅读器中打开的笔记，在任何纸张颜色下都清晰可读：链接、代码和表格。打开方法：笔记菜单 →“在 Book Reader 中阅读”",
+  "Режим для e-ink читалок работает целиком и на телефоне, и на планшете, и в библиотеке": "电子墨水屏模式现在在手机、平板和书库中也完整生效",
+  "Книга открывается на той же странице и с другим размером букв, и на другом устройстве": "更改字号或换一台设备后，书籍仍在同一页打开",
+  "Своя модель ИИ: понятное сообщение, если Ollama или LM Studio не запущены, и время подумать для долгих ответов": "本地 AI 模型：Ollama 或 LM Studio 未运行时会给出清楚的提示，长回答也有足够的思考时间",
+  "Сканы в PDF видны": "扫描版 PDF 正常显示",
+  "Библиотека на узком телефоне: две обложки в ряд, а не одна во весь экран; на лежащем на боку шапка в одну строку, и книги видны": "窄屏手机上的书库：每行两个封面，而不是一个占满整个屏幕；手机横放时顶部只占一行，可以看到书籍",
+  "Большой PDF, открытый до конца загрузки: место чтения сохраняется, а у сканов сразу видны страницы": "在完全加载之前打开的大型 PDF：阅读位置会保存，扫描件的页面也会立即显示",
+  "Режим прокрутки: книга открывается на той же строке, а пробел, свайп и стрелки листают ровно на экран": "滚动模式：书会从同一行打开，空格、滑动和箭头每次正好翻一屏",
+  "Не получается сохранить данные чтения в папку «{0}». Пока они остаются в прежней папке.": "无法将阅读数据保存到文件夹“{0}”。目前仍保留在原来的文件夹中。",
+  "Страницы вместо белых листов.": "显示页面内容，而不是空白页。",
+  "PDF из отсканированных страниц открывался пустым: после обложки шли белые листы. Теперь страницы видны на компьютере, телефоне и планшете.": "由扫描页组成的 PDF 打开后是空的：封面之后全是白页。现在在电脑、手机和平板上都能看到页面内容。",
+  "На телефонах со старым Android или iOS страницы и картинки PDF больше не серые.": "在旧版 Android 或 iOS 手机上，PDF 的页面和图片不再是灰色。",
+  "С другим размером букв и на другом устройстве книга открывается на той же странице, а не на следующей.": "更改字号或换一台设备后，书籍会在同一页打开，而不是下一页。",
+  "По словам": "词语解释",
+  "Почему так сказано": "为什么这样说",
+  "Откуда слово": "词源",
+  "Фрагмент:": "段落：",
+  "Из книги «{0}».": "出自《{0}》。",
+  "iPhone с темой Cupertino и похожими: верхняя полоса читалки больше не прячется под часами, и стрелка «←» снова нажимается": "iPhone 使用 Cupertino 等主题时：阅读器顶部栏不再被时钟遮住，“←”箭头又可以点击了",
+  "Заметка, открытая или закрытая рядом с книгой, больше не сбивает страницу: книга остаётся там, где вы читаете": "在书旁打开或关闭笔记时，页面不再乱跳：书籍停留在您正在阅读的位置",
+  "Сменили папку с книгами — выделения и место чтения остаются с вами. Если они пропали раньше, выберите прежнюю папку: они появятся снова": "更换书籍文件夹后，高亮和阅读位置会一起保留。如果之前已经不见了，选回原来的文件夹，它们就会重新出现",
+  "Файл с выделениями, который облако не успело докачать, больше не считается пустым: читалка берёт свою копию": "云端尚未下载完整的高亮文件不再被当作空文件：阅读器会使用自己的副本",
+  "Книга, перенесённая туда, где у неё уже были выделения, сохраняет и старые, и новые": "把书移到已有高亮的位置时，新旧高亮都会保留",
+  "Настройки чтения можно менять сколько угодно раз подряд: книга больше не уходит на страницу вперёд": "可以连续多次更改阅读设置：书籍不再往后跳一页",
+  "Английский и китайский: переведены оставшиеся строки, ИИ отвечает на языке читалки": "英文和中文界面：剩余的俄语文字已翻译，AI 用阅读器的语言回答",
+  "Чтение вслух: слово подсвечивается и после смены шрифта или ширины окна": "朗读：更改字体或窗口宽度后，正在朗读的词仍会高亮",
+  "Невысокое окно, половина экрана, телефон на боку, режим прокрутки: текст и нижняя строка видны целиком": "窗口较矮、手机分屏、手机横放或滚动模式下，正文和底部信息行都完整可见",
+  "Компьютер и телефон вместе: дочитанное на одном устройстве не затирается старым местом с другого, даже если часы на них расходятся": "电脑和手机一起使用：一台设备上的新进度不再被另一台的旧位置覆盖，即使两台设备的时间不一致",
+  "Настройка, которую вы только что поменяли, больше не возвращается назад сама": "刚刚修改的设置不再自动恢复原样",
+  "PDF на китайском, японском и корейском без своего шрифта внутри: текст виден, а не пустые страницы": "没有内嵌字体的中文、日文和韩文 PDF：现在能显示文字，不再是空白页",
+  "Время до конца книги округляется верно, без «14 ч 60 мин»": "书籍剩余时间的取整已修正，不再出现“14 小时 60 分钟”",
+  "Удалённое выделение больше не возвращается, а новое не пропадает со страницы, если в эту секунду обновлялся файл с выделениями": "如果恰好在更新高亮文件，已删除的高亮不会再重新出现，新的高亮也不会从页面上消失",
+  "Удалённое выделение больше не возвращается, а новое не пропадает со страницы, если в эту секунду обновлялся файл с выделениями.": "如果恰好在更新高亮文件，已删除的高亮不会再重新出现，新的高亮也不会从页面上消失。",
+  "PDF на телефонах со старым Android или iOS: страницы и картинки снова видны, а не серые": "旧版 Android 或 iOS 手机上的 PDF：页面和图片恢复显示，不再是一片灰色",
+  "Книга за другой вкладкой держит место чтения: озвучка и автолистание его больше не сбивают": "书籍位于其他标签页后面时会保持阅读位置：朗读和自动翻页不再打乱它",
+  "Содержание в боковой панели: глава открывается с первого нажатия, даже если книга спрятана за заметкой": "侧边栏目录：第一次点击就能打开章节，即使书籍被笔记遮住",
+  "Библиотека остаётся на том же месте после смены обложки, переноса или удаления книги": "更换封面、移动或删除书籍后，书库停留在原来的位置",
+  "Тёмная и сепийная страница в светлом Obsidian стоит без белой рамки": "在浅色 Obsidian 中，深色或棕褐色页面周围不再有白框",
+  "Книга за другой вкладкой тоже помнит место, даже если она в это время читается вслух.": "书籍位于其他标签页后面时也会记住位置，即使正在朗读。",
+  "Страница не убегает": "页面不再乱跳",
+  "Заметка рядом с книгой больше её не сбивает.": "在书旁打开笔记，不会再打乱页面。",
+  "Если рядом с книгой открыть или закрыть заметку, книга могла показать пустую страницу или прыгнуть в самый конец. Теперь она остаётся там, где вы читаете.": "以前在书旁打开或关闭笔记时，书籍可能会显示空白页，或直接跳到最后。现在它会停留在您正在阅读的位置。",
+  "То же с настройками чтения: шрифт и поля можно менять сколько угодно раз подряд.": "阅读设置也一样：字体和页边距可以连续更改任意多次。",
+  "Выделения на месте": "高亮不再丢失",
+  "Папку с книгами можно менять спокойно.": "可以放心更换书籍文件夹。",
+  "Выделения и место чтения лежат файлами в папке с книгами. Раньше после смены папки читалка заводила новые файлы, и всё сделанное пропадало из виду. Теперь оно переходит в новую папку вместе с вами.": "高亮和阅读位置以文件形式保存在书籍文件夹中。以前更换文件夹后，阅读器会新建文件，之前的内容就看不到了。现在它们会随您一起转到新文件夹。",
+  "Если это уже случилось, выберите прежнюю папку: старые выделения вернутся, а новые останутся.": "如果已经发生过这种情况，请选回原来的文件夹：旧的高亮会恢复，新的也会保留。",
+  "Настройки → Данные → «Папка с книгами»": "设置 → 数据 → “书籍文件夹”",
+  "iPhone: из книги снова можно выйти": "iPhone：又能退出图书了",
+  "Стрелка ← больше не прячется под часами.": "← 箭头不再被时钟遮住。",
+  "С некоторыми темами, например Cupertino, верхняя полоса читалки на iPhone уезжала под часы. Стрелка ← не нажималась, и закрыть книгу было нечем. Теперь полоса стоит ниже часов, и книга закрывается как обычно.": "使用某些主题（例如 Cupertino）时，iPhone 上阅读器的顶部栏会被时钟遮住，← 箭头点不到，无法关闭图书。现在顶部栏显示在时钟下面，可以照常关闭图书。"
+});
+Object.assign(__erEN, {
+  "Безлимит до {0}": "Unlimited until {0}",
+  "Безлимит: {0} ₽ за {1} дней": "Unlimited: {0} ₽ for {1} days",
+  "Быстрая модель и озвучка без счётчика: около 1000 вопросов или 4 часов озвучки в месяц. Без автопродления.": "The quick model and the voice with no meter: about 1000 questions or 4 hours of reading aloud a month. No auto-renewal.",
+  "Быстрая модель и озвучка не тратят баланс.": "The quick model and the voice do not use the balance.",
+  "Лимит этого месяца закончился: до {0} ответы и озвучка идут с баланса, около {1} ₽ за час озвучки.": "This month’s limit is used up: until {0} answers and the voice take money from the balance, about {1} ₽ for an hour of reading aloud.",
+  "Использовано {0}% лимита месяца. Быстрая модель и озвучка не тратят баланс.": "{0}% of the monthly limit is used. The quick model and the voice do not use the balance.",
+  "Продлить": "Extend",
+  "Подключить": "Turn on",
+  "Лимит Безлимита на этот месяц закончился. Дальше озвучка идёт с баланса, около {0} ₽ в час.": "This month’s Unlimited limit is used up. From here on the voice takes money from the balance, about {0} ₽ an hour.",
+  "Использовано {0}% лимита Безлимита на этот месяц. Когда он закончится, озвучка пойдёт с баланса, около {1} ₽ в час.": "{0}% of this month’s Unlimited limit is used. Once it runs out, the voice takes money from the balance, about {1} ₽ an hour.",
+  "Безлимит на {0} дней": "Unlimited for {0} days",
+  "Быстрая модель ИИ и озвучка без счётчика: около 1000 вопросов или 4 часов озвучки в месяц. Разовая оплата {0} ₽ картой через Prodamus, без автопродления.": "The quick AI model and the voice with no meter: about 1000 questions or 4 hours of reading aloud a month. A one-off payment of {0} ₽ by card via Prodamus, no auto-renewal.",
+  "Перейти к оплате · {0} ₽": "Go to payment · {0} ₽",
+  "Оплачивая, вы принимаете условия": "By paying you accept the",
+  "оферты": "offer",
+  "Страница оплаты открыта в браузере. Безлимит включится сам, как только деньги придут.": "The payment page is open in the browser. Unlimited turns on by itself once the money arrives.",
+  "Безлимит включён до {0}": "Unlimited is on until {0}",
+  "Эта модель тратит баланс": "This model uses the balance",
+  "В Безлимит входит быстрая модель: {0}": "Unlimited covers the quick model: {0}",
+  "Вернуть быструю": "Back to the quick one",
+  "Сноска": "Footnote",
+  "Перейти к сноске": "Go to the footnote",
+  "Сноски в окошке": "Footnotes in a small window",
+  "Нажатие на номер сноски показывает её текст рядом, без перехода по книге.": "Tapping a footnote’s number shows its text right there, without leaving the page.",
+  "Дальше": "Up next",
+  "По оценке": "By rating",
+  "Оценка: {0} из 5": "Rating: {0} out of 5",
+  "Полка и оценка…": "Shelf and rating…",
+  "Полка и оценка": "Shelf and rating",
+  "Полка": "Shelf",
+  "Оценка": "Rating",
+  "без оценки": "not rated",
+  "Прогресс, полка, оценка и число цитат: reading-progress, reading-status, rating, quotes. Для Bases.": "Progress, shelf, rating and the number of quotes: reading-progress, reading-status, rating, quotes. For Bases.",
+  "Книга защищена от копирования (DRM): её открывает только приложение Kindle.": "This book is copy-protected (DRM): only the Kindle app can open it.",
+  "Файл повреждён или это не книга Kindle.": "The file is damaged or is not a Kindle book.",
+  "Файл повреждён или это не документ Word (.docx).": "The file is damaged or is not a Word document (.docx).",
+  "В архиве нет картинок.": "There are no pictures in the archive.",
+  "В файле нет текста.": "There is no text in the file.",
+  "Не подошли ({0}): {1}. Подходят EPUB, FB2 (и в ZIP), PDF, MOBI, AZW3, CBZ, DOCX и TXT.": "Not accepted ({0}): {1}. Supported: EPUB, FB2 (also in a ZIP), PDF, MOBI, AZW3, CBZ, DOCX and TXT.",
+  "Читалка книг прямо в Obsidian: EPUB, FB2, PDF, книги Kindle, комиксы, Word и простой текст. Читаете, выделяете важное, и цитаты сами собираются в заметку.": "A book reader right inside Obsidian: EPUB, FB2, PDF, Kindle books, comics, Word and plain text. Read, highlight what matters, and the quotes gather in a note by themselves.",
+  "Читалка открывает EPUB, FB2 и PDF, книги Kindle без защиты (.mobi, .azw3), комиксы (.cbz), документы Word (.docx) и простой текст (.txt).": "The reader opens EPUB, FB2 and PDF, Kindle books without copy protection (.mobi, .azw3), comics (.cbz), Word documents (.docx) and plain text (.txt).",
+  "1. Кладёте файл книги в хранилище и открываете его кликом.": "1. Put the book file into your vault and click it to open.",
+  "Убрать из библиотеки": "Remove from the library",
+  "Файл остался на своём месте. Вернуть его в библиотеку: меню файла → «Читать в Book Reader».": "The file stays where it is. To put it back in the library: the file's menu → “Read in Book Reader”.",
+  "Перенести выделения из KOReader или Kindle": "Bring highlights from KOReader or Kindle",
+  "Из KOReader перенесено выделений: {0}": "Highlights brought from KOReader: {0}",
+  "Какая это книга?": "Which book is it?",
+  "Выделения из KOReader и Kindle": "Highlights from KOReader and Kindle",
+  "Выделения из KOReader, Kindle…": "Highlights from KOReader, Kindle…",
+  "В хранилище есть данные KOReader для этой книги.": "The vault holds KOReader data for this book.",
+  "В хранилище есть данные KOReader. Книг: {0}.": "The vault holds KOReader data. Books: {0}.",
+  "Перенести": "Bring them in",
+  "Перенести…": "Bring them in…",
+  "Файл metadata.epub.lua из папки «Название книги.sdr»: она лежит рядом с книгой на читалке. Подойдёт и выгрузка выделений в JSON.": "The file metadata.epub.lua from the folder “Book title.sdr”, which lies next to the book on the device. A JSON export of the highlights will do too.",
+  "Файл «My Clippings.txt» из папки documents на самом Kindle.": "The file “My Clippings.txt” from the documents folder on the Kindle itself.",
+  "Выбрать файл…": "Choose a file…",
+  "Ищем места в книге…": "Finding the places in the book…",
+  "Перенесено выделений: {0}": "Highlights brought in: {0}",
+  "Файл не прочитан: это не данные KOReader и не My Clippings.txt.": "The file could not be read: it is neither KOReader data nor My Clippings.txt.",
+  "В файле нет выделений из этой книги.": "The file has no highlights from this book.",
+  "Этой книги нет в библиотеке. Выделений: {0}": "This book is not in the library. Highlights: {0}",
+  "Перенесено: {0}": "Brought in: {0}",
+  "уже были: {0}": "already here: {0}",
+  "Новые выделения из KOReader переносить самим, когда книга открывается": "Bring new KOReader highlights in by themselves when the book is opened",
+  "Отменить перенос": "Undo",
+  "Перенос отменён": "Undone",
+  "Перенести из KOReader или Kindle…": "Bring from KOReader or Kindle…",
+  "Встанут на свои места в тех же книгах.": "They land in their places in the same books.",
+  "Новое из KOReader": "New in KOReader",
+  "Переносить выделения, когда книга открывается.": "Bring the highlights in when the book is opened.",
+  "Выбрать книгу…": "Choose the book…",
+  "Адрес": "Address",
+  "Ollama: порт 11434, LM Studio: порт 1234. Пусто: Ollama на этом компьютере.": "Ollama: port 11434, LM Studio: port 1234. Empty: Ollama on this computer.",
+  "Проверить": "Test",
+  "Проверяем {0}…": "Checking {0}…",
+  "По адресу {0} никто не отвечает. Запустите Ollama или сервер в LM Studio.": "Nothing answers at {0}. Start Ollama or the server in LM Studio.",
+  "Программа отвечает, но моделей в ней нет.": "The program answers, but it has no models.",
+  "Работает. Модель: {0}": "It works. Model: {0}",
+  "Всего моделей: {0}": "Models in all: {0}",
+  "Точно очистить?": "Clear for sure?",
+  "Назад, {0}%": "Back to {0}%",
+  "Назад к прежнему месту": "Back to where I was",
+  "Не гасить экран при чтении": "Keep the screen on while reading",
+  "Экран горит ещё пять минут после каждой страницы и всё время автопрокрутки.": "The screen stays on for five more minutes after each page, and all the time during auto-scroll.",
+  "Цитата картинкой": "Quote as a picture",
+  "Цитата картинкой…": "Quote as a picture…",
+  "Как в книге": "As in the book",
+  "Светлая": "Light",
+  "Тёмная": "Dark",
+  "В цвет выделения": "Highlight colour",
+  "С обложкой": "With the cover",
+  "Квадрат": "Square",
+  "Портрет": "Portrait",
+  "Сторис": "Story",
+  "Фон": "Background",
+  "Форма": "Shape",
+  "Подпись": "Caption",
+  "Поделиться": "Share",
+  "цитата": "quote",
+  "Цитата длинная: на картинку поместилось только начало.": "The quote is long: only its beginning fits on the picture.",
+  "Картинка сохранена: {0}": "Picture saved: {0}",
+  "Здесь картинку не скопировать. Сохраните её.": "A picture cannot be copied here. Save it instead.",
+  "Не получилось поделиться. Сохраните картинку.": "Sharing did not work. Save the picture instead.",
+  "{0} из {1}": "{0} of {1}",
+  "Прочитано книг в этом году": "Books finished this year",
+  "Дней с книгой: {0}": "Days with a book: {0}",
+  "без книги": "no reading",
+  "Цель на год, книг": "Yearly goal, books",
+  "0 — без цели. Считаются дочитанные книги и книги с полки «Прочитано». Счёт виден на главной странице настроек.": "0 means no goal. Books read to the end count, and those on the shelf “Finished”. The count is shown on the home page of the settings.",
+  "Синхронизация": "Sync",
+  "Прогресс и выделения едут вместе с хранилищем, каким бы способом вы его ни синхронизировали. Настройки читалки едут, если синхронизируется и папка {0}.": "Progress and highlights travel with the vault, whichever way you sync it. The reader’s settings travel when the {0} folder is synced too.",
+  "На другом устройстве: {0}%": "On your other device: {0}%",
+  "Страница {0} повреждена в самом файле.": "Page {0} is damaged in the file itself.",
+  "В этом PDF повреждено страниц: {0}. Остальные открыты.": "Damaged pages in this PDF: {0}. The rest are open.",
+  "Выберите день — покажет, сколько прочитано": "Pick a day to see how much you read",
+  "Новые форматы: книги Kindle без защиты (MOBI, AZW3), комиксы CBZ, документы Word (DOCX) и простой текст (TXT)": "New formats: Kindle books without copy protection (MOBI, AZW3), CBZ comics, Word documents (DOCX) and plain text (TXT)",
+  "Выделения и заметки из KOReader и Kindle переносятся в книгу и встают на свои места; новое из KOReader может приходить само": "Highlights and notes from KOReader and Kindle move into the book and land where they belong; new ones from KOReader can come in by themselves",
+  "Полки «Дальше», «Читаю», «Прочитано» и оценка до пяти звёзд; полка, оценка, прогресс и число цитат пишутся в свойства заметки книги, для Bases": "Shelves “Next”, “Reading”, “Finished” and a rating of up to five stars; shelf, rating, progress and number of quotes go into the book note’s properties, for Bases",
+  "Сноска открывается в окошке, страница остаётся на месте": "A footnote opens in a small window and the page stays where it is",
+  "Цитата картинкой: квадрат, портрет или сторис, с обложкой книги и подписью": "A quote as a picture: square, portrait or story, with the book’s cover and a caption",
+  "Цитату можно перетащить мышью в заметку, на Canvas и в Excalidraw": "A quote can be dragged with the mouse into a note, onto Canvas and into Excalidraw",
+  "«Назад, 34%» после каждого прыжка по содержанию, поиску и ссылкам": "“Back to 34%” after every jump through the contents, search and links",
+  "Год с книгой в настройках: карта дней, дочитанные книги и цель на год": "Your year with books in the settings: a map of days, finished books and a yearly goal",
+  "Большой PDF показывает первые страницы сразу; сканы, книги с сотнями картинок и длинные романы открываются в два-три раза быстрее": "A big PDF shows its first pages at once; scans, books with hundreds of pictures and long novels open two to three times faster",
+  "Чтение вслух: подсвеченное слово идёт точно под голос": "Reading aloud: the lit word follows the voice exactly",
+  "Книга открыта на двух устройствах: видно, где вы остановились на другом, и можно перейти туда": "A book open on two devices: you see where you stopped on the other one and can go there",
+  "Экран телефона и планшета не гаснет, пока вы читаете": "The screen of a phone or tablet stays on while you read",
+  "Телефон на боку: страница PDF и комикса во всю ширину": "A phone on its side: a PDF or comic page takes the full width",
+  "Рисунки и схемы SVG в EPUB видны": "SVG drawings and diagrams in EPUBs are shown",
+  "PDF с повреждёнными страницами открывается: остальные страницы читаются как обычно": "A PDF with damaged pages opens: the other pages read as usual",
+  "Безлимит Elton AI виден в настройках: до какого числа и сколько уже использовано": "The Elton AI Unlimited plan is shown in the settings: its end date and how much is used",
+  "Своя модель ИИ: можно указать её адрес": "Your own AI model: you can set its address",
+  "«Очистить» в настройках сначала переспрашивает": "“Clear” in the settings asks first",
+  "Книги Kindle, комиксы и Word": "Kindle books, comics and Word",
+  "Новые форматы: MOBI, AZW3, CBZ, DOCX, TXT.": "New formats: MOBI, AZW3, CBZ, DOCX, TXT.",
+  "Раньше читалка открывала EPUB, FB2 и PDF. Теперь ещё книги Kindle, комиксы, документы Word и простой текст: положите файл в папку с книгами или перетащите его в библиотеку.": "The reader used to open EPUB, FB2 and PDF. Now it opens Kindle books, comics, Word documents and plain text too: put the file into your books folder or drop it onto the library.",
+  "Дальше всё как у любой книги: содержание, поиск, выделения, чтение вслух. Комикс открывается страницами, и тёмная тема его не перекрашивает.": "From there it is like any other book: contents, search, highlights, reading aloud. A comic opens page by page, and the dark theme leaves its colours alone.",
+  "Книги Kindle с защитой от копирования (DRM) открывает только сам Kindle.": "Kindle books with copy protection (DRM) open only in Kindle itself.",
+  "Библиотека → «Добавить книгу»": "Library → “Add a book”",
+  "Документ Word (DOCX)": "A Word document (DOCX)",
+  "Простой текст (TXT)": "Plain text (TXT)",
+  "Комикс (CBZ)": "A comic (CBZ)",
+  "Книга Kindle (AZW3 или MOBI)": "A Kindle book (AZW3 or MOBI)",
+  "Выделения с электронной книги": "Highlights from your e‑reader",
+  "Из KOReader и Kindle, сразу на свои места.": "From KOReader and Kindle, right where they belong.",
+  "Читали на электронной книге и выделяли там? Выделения и заметки переносятся в ту же книгу в хранилище и встают на свои места в тексте.": "Did you read and highlight on an e-reader? Those highlights and notes move into the same book in your vault and land on their places in the text.",
+  "KOReader: папка «….sdr» рядом с книгой. Если она лежит в хранилище, читалка найдёт её сама и может забирать новое при каждом открытии книги. Kindle: файл «My Clippings.txt».": "KOReader: the “….sdr” folder next to the book. If it is in the vault, the reader finds it by itself and can take what is new each time the book opens. Kindle: the file “My Clippings.txt”.",
+  "Перенесли не то? «Отменить перенос» уберёт всё одним нажатием.": "Brought in the wrong thing? “Undo” takes it all back in one tap.",
+  "Библиотека → «⋯» у книги → «Выделения из KOReader, Kindle…»": "Library → “⋯” on the book → “Highlights from KOReader, Kindle…”",
+  "Данные KOReader нашлись сами": "The KOReader data was found by itself",
+  "Выделение и заметка встали на своё место": "The highlight and its note are in their place",
+  "Полки и оценки": "Shelves and ratings",
+  "«Дальше», «Читаю», «Прочитано» и пять звёзд.": "“Next”, “Reading”, “Finished” and five stars.",
+  "Отметьте, что читать дальше, а что уже прочитано, и поставьте оценку. Нажмите на полку вверху библиотеки, и останутся только её книги.": "Mark what to read next and what is finished, and give it a rating. Tap a shelf at the top of the library to see only its books.",
+  "Полка, оценка, прогресс и число цитат могут записываться в свойства заметки книги. Из них легко собрать свою таблицу книг в Bases. Включить: Настройки → Заметки → «Прогресс в свойствах заметки книги».": "The shelf, rating, progress and number of quotes can be written into the book note’s properties, ready for your own table of books in Bases. Turn it on: Settings → Notes → “Progress in the book note's properties”.",
+  "Библиотека → «⋯» у книги → «Полка и оценка…»": "Library → “⋯” on the book → “Shelf and rating…”",
+  "Полки: нажмите, чтобы отобрать книги": "Shelves: tap one to see only its books",
+  "Оценка на карточке книги": "The rating on the book’s card",
+  "Полка книги. «По прогрессу»: читалка решает сама": "The book’s shelf. “By progress”: the reader decides by itself",
+  "Оценка: от одной до пяти звёзд": "The rating: one to five stars",
+  "Сноска в окошке": "Footnotes in a small window",
+  "Страница остаётся на месте.": "The page stays where it is.",
+  "Нажмите на номер сноски, и её текст откроется рядом, без прыжка в конец книги. Закрывается нажатием мимо.": "Tap a footnote number and its text opens right beside it, with no jump to the end of the book. Tap elsewhere to close it.",
+  "Длинную сноску можно открыть в самой книге, а потом вернуться ровно к её номеру.": "A long footnote can be opened in the book itself, and from there you return exactly to its number.",
+  "Само. Выключить: Настройки → Функции → «Сноски в окошке»": "Automatic. Turn off: Settings → Features → “Footnotes in a small window”",
+  "Номер сноски": "The footnote number",
+  "Открыть сноску в самой книге": "Open the footnote in the book itself",
+  "Квадрат, портрет или сторис.": "Square, portrait or story.",
+  "Сохраните понравившуюся мысль картинкой: для друзей, канала или заметки. Автор и название подставятся сами, подпись можно поменять.": "Save a thought you liked as a picture: for friends, a channel or a note. The author and title fill in by themselves, and you can change the caption.",
+  "Фон: как в книге, светлый, тёмный или в цвет выделения. Можно добавить обложку. На телефоне картинкой можно сразу поделиться.": "The background: as in the book, light, dark or the highlight’s colour. You can add the cover. On a phone the picture can be shared right away.",
+  "Нажать на выделение → «⋯» → «Цитата картинкой…»": "Tap a highlight → “⋯” → “Quote as a picture…”",
+  "Фон картинки": "The picture’s background",
+  "Форма: квадрат, портрет или сторис": "Its shape: square, portrait or story",
+  "Сохранить картинку в хранилище": "Save the picture into the vault",
+  "Цитату можно перетащить": "Drag a quote out of the book",
+  "В заметку, на Canvas и в Excalidraw.": "Into a note, onto Canvas, into Excalidraw.",
+  "Откройте рядом заметку или холст, выделите текст в книге и потяните его мышью. На новом месте окажется цитата со ссылкой обратно в книгу.": "Open a note or a canvas beside the book, select text and drag it over with the mouse. The quote lands there with a link back to the book.",
+  "Так же перетаскиваются выделения из списка сбоку.": "Highlights from the side list can be dragged the same way.",
+  "На компьютере, мышью": "On a computer, with the mouse",
+  "Выделенный текст: потяните его мышью": "The selected text: drag it with the mouse",
+  "Цитата на холсте, со ссылкой на место в книге": "The quote on the canvas, with a link to its place in the book",
+  "Назад, где читали": "Back to where you were reading",
+  "Кнопка после каждого прыжка по книге.": "A button after every jump in the book.",
+  "Заглянули в содержание, нашли слово поиском или перешли по ссылке. Кнопка «Назад, 34%» вернёт на страницу, где вы читали.": "You looked into the contents, found a word or followed a link. The “Back to 34%” button returns you to the page you were reading.",
+  "Прыжков может быть несколько подряд: читалка помнит их все и ведёт назад по одному.": "There may be several jumps in a row: the reader remembers them all and takes you back one by one.",
+  "Внизу страницы, сразу после прыжка": "At the foot of the page, right after a jump",
+  "Вернуться туда, где вы читали": "Return to where you were reading",
+  "Год с книгой": "Your year with books",
+  "Карта дней, дочитанные книги и цель.": "A map of days, finished books and a goal.",
+  "В настройках виден весь год: в какие дни вы читали и сколько. Чем темнее клетка, тем дольше. Нажмите на неё, чтобы увидеть минуты.": "The settings show the whole year: which days you read and for how long. The darker the square, the longer. Tap one to see the minutes.",
+  "Поставьте цель на год, например 24 книги, и смотрите, сколько уже прочитано.": "Set a goal for the year, say 24 books, and watch how many are done.",
+  "Настройки → Главная. Цель: Настройки → Чтение → «Цель на год, книг»": "Settings → Home. The goal: Settings → Reading → “Yearly goal, books”",
+  "Сколько книг прочитано из цели": "How many books of the goal are done",
+  "Дни с чтением: чем темнее, тем дольше": "Days with reading: the darker, the longer",
+  "Выбранный день": "The chosen day",
+  "Большие книги открываются быстрее": "Big books open faster",
+  "Первые страницы сразу, остальное догружается.": "The first pages at once, the rest loads as you read.",
+  "PDF на тысячу страниц показывает начало почти сразу, а остальное готовится, пока вы читаете.": "A thousand-page PDF shows its beginning almost at once and prepares the rest while you read.",
+  "Сканы, длинные романы и книги с сотнями картинок открываются в два-три раза быстрее, чем раньше.": "Scans, long novels and books with hundreds of pictures open two to three times faster than before.",
+  "Слово точно под голос": "The word follows the voice",
+  "Подсветка идёт вместе с голосом.": "The highlight moves with the voice.",
+  "Когда книга читается вслух, подсвечено именно то слово, которое звучит. Раньше на длинных предложениях подсветка убегала вперёд или отставала.": "When the book is read aloud, the lit word is the one being spoken. Before, in long sentences the light ran ahead or fell behind.",
+  "Компьютер и телефон вместе": "Computer and phone together",
+  "Видно, где вы остановились на другом.": "See where you stopped on the other one.",
+  "Книга открыта на компьютере, а дочитали вы на телефоне? Внизу появится «На другом устройстве: 45%». Нажмите, и книга откроется на том месте.": "The book is open on the computer, but you read on with the phone? “On your other device: 45%” appears at the bottom. Tap it and the book opens at that place.",
+  "Экран телефона и планшета не гаснет, пока вы читаете. А если положить телефон на бок, страница PDF или комикса займёт всю ширину.": "The screen of a phone or tablet stays on while you read. And with the phone on its side, a PDF or comic page takes the full width.",
+  "Само. Экран: Настройки → Чтение → «Не гасить экран при чтении»": "Automatic. The screen: Settings → Reading → “Keep the screen on while reading”",
+  "PDF, в котором часть страниц повреждена, тоже открывается: остальные читаются как обычно.": "A PDF with some damaged pages opens too: the rest read as usual.",
+  "Всё остаётся на своих местах": "Everything stays in its place",
+  "Страница, выделения и стрелка «←».": "The page, the highlights and the “←” arrow.",
+  "Заметка, открытая или закрытая рядом с книгой, больше не сбивает страницу. То же с настройками чтения и с книгой за другой вкладкой.": "A note opened or closed beside the book no longer throws the page off. The same goes for reading settings and for a book behind another tab.",
+  "Папку с книгами можно менять спокойно: выделения и место чтения переходят в новую вместе с вами. Если они пропали раньше, выберите прежнюю папку, и они вернутся.": "You can change the books folder safely: highlights and reading places move to the new one with you. If they went missing earlier, choose the previous folder and they come back.",
+  "На iPhone с темой Cupertino и похожими стрелка «←» больше не прячется под часами, и книга закрывается как обычно.": "On an iPhone with the Cupertino theme and similar ones, the “←” arrow no longer hides under the clock, and the book closes as usual.",
+  "На телефоне «Добавить книгу» даёт выбрать книгу любого формата: раньше FB2 в списке файлов был серым": "On a phone, “Add a book” lets you pick a book of any format: before, FB2 files were greyed out in the list",
+  "Книга ещё загружается. Продолжу, как только она загрузится целиком.": "The book is still loading. This will go on as soon as all of it is here.",
+  "не перенеслись: {0}": "not brought in: {0}",
+  "Что не перенеслось": "What was not brought in",
+  "Эти слова в книге не раз, место не определить.": "These words appear in the book more than once, so their place is unknown.",
+  "Этих слов нет в тексте книги.": "These words are not in the text of the book.",
+  "место чтения": "reading position",
+  "оценка": "rating",
+  "полка «Прочитано»": "the “Finished” shelf",
+  "Этой книги в файле не нашлось. Если она названа там иначе, выберите её ниже.": "This book was not found in the file. If it has another title there, pick it below.",
+  "Выделений: {0}": "Highlights: {0}",
+  "Архив повреждён или скачан не до конца.": "The archive is damaged or was not downloaded completely.",
+  "Похоже на «{0}», но слова не сходятся. Выделений: {1}": "Looks like “{0}”, but the words do not match. Highlights: {1}",
+});
+Object.assign(__erZH, {
+  "Безлимит до {0}": "无限套餐有效期至 {0}",
+  "Безлимит: {0} ₽ за {1} дней": "无限套餐：{0} ₽ / {1} 天",
+  "Быстрая модель и озвучка без счётчика: около 1000 вопросов или 4 часов озвучки в месяц. Без автопродления.": "快速模型和朗读不计费：每月约 1000 个问题或 4 小时朗读。不会自动续费。",
+  "Быстрая модель и озвучка не тратят баланс.": "快速模型和朗读不消耗余额。",
+  "Лимит этого месяца закончился: до {0} ответы и озвучка идут с баланса, около {1} ₽ за час озвучки.": "本月额度已用完：{0} 之前，回答和朗读将从余额扣费，朗读约 {1} ₽/小时。",
+  "Использовано {0}% лимита месяца. Быстрая модель и озвучка не тратят баланс.": "本月额度已使用 {0}%。快速模型和朗读不消耗余额。",
+  "Продлить": "续期",
+  "Подключить": "开通",
+  "Лимит Безлимита на этот месяц закончился. Дальше озвучка идёт с баланса, около {0} ₽ в час.": "本月无限套餐额度已用完。之后朗读将从余额扣费，约 {0} ₽/小时。",
+  "Использовано {0}% лимита Безлимита на этот месяц. Когда он закончится, озвучка пойдёт с баланса, около {1} ₽ в час.": "本月无限套餐额度已使用 {0}%。用完后，朗读将从余额扣费，约 {1} ₽/小时。",
+  "Безлимит на {0} дней": "无限套餐，{0} 天",
+  "Быстрая модель ИИ и озвучка без счётчика: около 1000 вопросов или 4 часов озвучки в месяц. Разовая оплата {0} ₽ картой через Prodamus, без автопродления.": "快速 AI 模型和朗读不计费：每月约 1000 个问题或 4 小时朗读。通过 Prodamus 银行卡一次性支付 {0} ₽，不会自动续费。",
+  "Перейти к оплате · {0} ₽": "前往付款 · {0} ₽",
+  "Оплачивая, вы принимаете условия": "付款即表示您接受",
+  "оферты": "服务条款",
+  "Страница оплаты открыта в браузере. Безлимит включится сам, как только деньги придут.": "付款页面已在浏览器中打开。到账后无限套餐会自动开通。",
+  "Безлимит включён до {0}": "无限套餐已开通，有效期至 {0}",
+  "Эта модель тратит баланс": "此模型会消耗余额",
+  "В Безлимит входит быстрая модель: {0}": "无限套餐包含快速模型：{0}",
+  "Вернуть быструю": "换回快速模型",
+  "Сноска": "脚注",
+  "Перейти к сноске": "跳转到脚注",
+  "Сноски в окошке": "脚注小窗口",
+  "Нажатие на номер сноски показывает её текст рядом, без перехода по книге.": "点击脚注编号即可在旁边显示注释内容，无需离开当前页面。",
+  "Дальше": "接下来读",
+  "По оценке": "按评分",
+  "Оценка: {0} из 5": "评分：{0}/5",
+  "Полка и оценка…": "书架与评分…",
+  "Полка и оценка": "书架与评分",
+  "Полка": "书架",
+  "Оценка": "评分",
+  "без оценки": "未评分",
+  "Прогресс, полка, оценка и число цитат: reading-progress, reading-status, rating, quotes. Для Bases.": "进度、书架、评分和引文数量：reading-progress、reading-status、rating、quotes，可用于 Bases。",
+  "Книга защищена от копирования (DRM): её открывает только приложение Kindle.": "这本书有版权保护（DRM），只能用 Kindle 应用打开。",
+  "Файл повреждён или это не книга Kindle.": "文件已损坏，或不是 Kindle 电子书。",
+  "Файл повреждён или это не документ Word (.docx).": "文件已损坏，或不是 Word 文档（.docx）。",
+  "В архиве нет картинок.": "压缩包里没有图片。",
+  "В файле нет текста.": "文件里没有文字。",
+  "Не подошли ({0}): {1}. Подходят EPUB, FB2 (и в ZIP), PDF, MOBI, AZW3, CBZ, DOCX и TXT.": "未接受（{0}）：{1}。支持 EPUB、FB2（包括 ZIP 中的）、PDF、MOBI、AZW3、CBZ、DOCX 和 TXT。",
+  "Читалка книг прямо в Obsidian: EPUB, FB2, PDF, книги Kindle, комиксы, Word и простой текст. Читаете, выделяете важное, и цитаты сами собираются в заметку.": "直接在 Obsidian 里读书：EPUB、FB2、PDF、Kindle 电子书、漫画、Word 和纯文本。边读边标注，摘录会自动汇集到笔记中。",
+  "Читалка открывает EPUB, FB2 и PDF, книги Kindle без защиты (.mobi, .azw3), комиксы (.cbz), документы Word (.docx) и простой текст (.txt).": "阅读器可以打开 EPUB、FB2 和 PDF、无版权保护的 Kindle 电子书（.mobi、.azw3）、漫画（.cbz）、Word 文档（.docx）和纯文本（.txt）。",
+  "1. Кладёте файл книги в хранилище и открываете его кликом.": "1. 把书籍文件放进仓库，点击即可打开。",
+  "Убрать из библиотеки": "从书库中移除",
+  "Файл остался на своём месте. Вернуть его в библиотеку: меню файла → «Читать в Book Reader».": "文件仍在原处。要放回书库：文件菜单 →「在 Book Reader 中阅读」。",
+  "Перенести выделения из KOReader или Kindle": "导入 KOReader 或 Kindle 的高亮",
+  "Из KOReader перенесено выделений: {0}": "已从 KOReader 导入高亮：{0}",
+  "Какая это книга?": "这是哪本书？",
+  "Выделения из KOReader и Kindle": "来自 KOReader 和 Kindle 的高亮",
+  "Выделения из KOReader, Kindle…": "导入 KOReader、Kindle 的高亮…",
+  "В хранилище есть данные KOReader для этой книги.": "库中有这本书的 KOReader 数据。",
+  "В хранилище есть данные KOReader. Книг: {0}.": "库中有 KOReader 数据。书籍数：{0}。",
+  "Перенести": "导入",
+  "Перенести…": "导入…",
+  "Файл metadata.epub.lua из папки «Название книги.sdr»: она лежит рядом с книгой на читалке. Подойдёт и выгрузка выделений в JSON.": "设备上书籍旁边的“书名.sdr”文件夹中的 metadata.epub.lua 文件。也可以使用导出的 JSON 高亮文件。",
+  "Файл «My Clippings.txt» из папки documents на самом Kindle.": "Kindle 设备 documents 文件夹中的“My Clippings.txt”文件。",
+  "Выбрать файл…": "选择文件…",
+  "Ищем места в книге…": "正在书中查找位置…",
+  "Перенесено выделений: {0}": "已导入高亮：{0}",
+  "Файл не прочитан: это не данные KOReader и не My Clippings.txt.": "无法读取该文件：它既不是 KOReader 数据，也不是 My Clippings.txt。",
+  "В файле нет выделений из этой книги.": "文件中没有这本书的高亮。",
+  "Этой книги нет в библиотеке. Выделений: {0}": "书库中没有这本书。高亮数：{0}",
+  "Перенесено: {0}": "已导入：{0}",
+  "уже были: {0}": "已存在：{0}",
+  "Новые выделения из KOReader переносить самим, когда книга открывается": "打开书籍时自动导入 KOReader 中的新高亮",
+  "Отменить перенос": "撤销导入",
+  "Перенос отменён": "已撤销导入",
+  "Перенести из KOReader или Kindle…": "从 KOReader 或 Kindle 导入…",
+  "Встанут на свои места в тех же книгах.": "会放到同一本书中的原位置。",
+  "Новое из KOReader": "KOReader 新高亮",
+  "Переносить выделения, когда книга открывается.": "打开书籍时导入高亮。",
+  "Выбрать книгу…": "选择书籍…",
+  "Адрес": "地址",
+  "Ollama: порт 11434, LM Studio: порт 1234. Пусто: Ollama на этом компьютере.": "Ollama：端口 11434，LM Studio：端口 1234。留空则使用本机的 Ollama。",
+  "Проверить": "测试",
+  "Проверяем {0}…": "正在检查 {0}…",
+  "По адресу {0} никто не отвечает. Запустите Ollama или сервер в LM Studio.": "{0} 没有响应。请启动 Ollama 或 LM Studio 中的服务器。",
+  "Программа отвечает, но моделей в ней нет.": "程序有响应，但其中没有模型。",
+  "Работает. Модель: {0}": "运行正常。模型：{0}",
+  "Всего моделей: {0}": "模型总数：{0}",
+  "Точно очистить?": "确定清除？",
+  "Назад, {0}%": "返回 {0}%",
+  "Назад к прежнему месту": "返回之前的位置",
+  "Не гасить экран при чтении": "阅读时保持屏幕常亮",
+  "Экран горит ещё пять минут после каждой страницы и всё время автопрокрутки.": "每翻一页后屏幕再保持亮起五分钟，自动滚动期间始终亮着。",
+  "Цитата картинкой": "引文图片",
+  "Цитата картинкой…": "引文图片…",
+  "Как в книге": "与书中一致",
+  "Светлая": "浅色",
+  "Тёмная": "深色",
+  "В цвет выделения": "高亮颜色",
+  "С обложкой": "用封面",
+  "Квадрат": "方形",
+  "Портрет": "竖版",
+  "Сторис": "快拍",
+  "Фон": "背景",
+  "Форма": "形状",
+  "Подпись": "署名",
+  "Поделиться": "分享",
+  "цитата": "引文",
+  "Цитата длинная: на картинку поместилось только начало.": "引文较长：图片上只放得下开头。",
+  "Картинка сохранена: {0}": "图片已保存：{0}",
+  "Здесь картинку не скопировать. Сохраните её.": "此处无法复制图片，请改为保存。",
+  "Не получилось поделиться. Сохраните картинку.": "分享失败，请改为保存图片。",
+  "{0} из {1}": "{0} / {1}",
+  "Прочитано книг в этом году": "今年读完的书",
+  "Дней с книгой: {0}": "有阅读的天数：{0}",
+  "без книги": "未阅读",
+  "Цель на год, книг": "年度目标（本）",
+  "0 — без цели. Считаются дочитанные книги и книги с полки «Прочитано». Счёт виден на главной странице настроек.": "0 表示不设目标。读到结尾的书和书架“已读完”中的书都会计入。计数显示在设置主页。",
+  "Синхронизация": "同步",
+  "Прогресс и выделения едут вместе с хранилищем, каким бы способом вы его ни синхронизировали. Настройки читалки едут, если синхронизируется и папка {0}.": "进度和高亮随库一起同步，无论您用哪种方式同步。若 {0} 文件夹也同步，阅读器的设置也会一起同步。",
+  "На другом устройстве: {0}%": "其他设备：{0}%",
+  "Страница {0} повреждена в самом файле.": "第 {0} 页在文件中已损坏。",
+  "В этом PDF повреждено страниц: {0}. Остальные открыты.": "此 PDF 中损坏的页数：{0}。其余页面已打开。",
+  "Выберите день — покажет, сколько прочитано": "选择某一天，查看当天读了多少",
+  "Новые форматы: книги Kindle без защиты (MOBI, AZW3), комиксы CBZ, документы Word (DOCX) и простой текст (TXT)": "新格式：无版权保护的 Kindle 书籍（MOBI、AZW3）、CBZ 漫画、Word 文档（DOCX）和纯文本（TXT）",
+  "Выделения и заметки из KOReader и Kindle переносятся в книгу и встают на свои места; новое из KOReader может приходить само": "KOReader 和 Kindle 的高亮与笔记可导入书中，并落在原来的位置；KOReader 的新内容可以自动导入",
+  "Полки «Дальше», «Читаю», «Прочитано» и оценка до пяти звёзд; полка, оценка, прогресс и число цитат пишутся в свойства заметки книги, для Bases": "书架“接下来读”“在读”“已读完”和最多五星的评分；书架、评分、进度和引文数量可写入书籍笔记属性，供 Bases 使用",
+  "Сноска открывается в окошке, страница остаётся на месте": "脚注在小窗口中打开，页面保持不动",
+  "Цитата картинкой: квадрат, портрет или сторис, с обложкой книги и подписью": "引文图片：方形、竖版或快拍，可带封面和署名",
+  "Цитату можно перетащить мышью в заметку, на Canvas и в Excalidraw": "可用鼠标把引文拖到笔记、Canvas 和 Excalidraw",
+  "«Назад, 34%» после каждого прыжка по содержанию, поиску и ссылкам": "通过目录、搜索或链接跳转后，都会出现“返回 34%”",
+  "Год с книгой в настройках: карта дней, дочитанные книги и цель на год": "设置中的“与书相伴的一年”：阅读日历、读完的书和年度目标",
+  "Большой PDF показывает первые страницы сразу; сканы, книги с сотнями картинок и длинные романы открываются в два-три раза быстрее": "大型 PDF 立即显示前几页；扫描版、含数百张图片的书和长篇小说的打开速度提高两到三倍",
+  "Чтение вслух: подсвеченное слово идёт точно под голос": "朗读时，高亮的词与声音准确同步",
+  "Книга открыта на двух устройствах: видно, где вы остановились на другом, и можно перейти туда": "同一本书在两台设备上打开时，可以看到另一台读到哪里，并跳转过去",
+  "Экран телефона и планшета не гаснет, пока вы читаете": "阅读时手机和平板的屏幕保持常亮",
+  "Телефон на боку: страница PDF и комикса во всю ширину": "手机横放时，PDF 和漫画页面占满整个宽度",
+  "Рисунки и схемы SVG в EPUB видны": "EPUB 中的 SVG 插图和图表可以显示",
+  "PDF с повреждёнными страницами открывается: остальные страницы читаются как обычно": "含有损坏页面的 PDF 可以打开：其余页面照常阅读",
+  "Безлимит Elton AI виден в настройках: до какого числа и сколько уже использовано": "设置中可以看到 Elton AI 无限套餐：到期日和已用额度",
+  "Своя модель ИИ: можно указать её адрес": "自有 AI 模型：可以填写地址",
+  "«Очистить» в настройках сначала переспрашивает": "设置中的“清除”会先询问",
+  "Книги Kindle, комиксы и Word": "Kindle 书籍、漫画与 Word",
+  "Новые форматы: MOBI, AZW3, CBZ, DOCX, TXT.": "新格式：MOBI、AZW3、CBZ、DOCX、TXT。",
+  "Раньше читалка открывала EPUB, FB2 и PDF. Теперь ещё книги Kindle, комиксы, документы Word и простой текст: положите файл в папку с книгами или перетащите его в библиотеку.": "以前阅读器只能打开 EPUB、FB2 和 PDF。现在还能打开 Kindle 书籍、漫画、Word 文档和纯文本：把文件放进书籍文件夹，或直接拖到书库。",
+  "Дальше всё как у любой книги: содержание, поиск, выделения, чтение вслух. Комикс открывается страницами, и тёмная тема его не перекрашивает.": "之后和其他书一样：目录、搜索、高亮、朗读。漫画按页打开，深色主题不会改变它的颜色。",
+  "Книги Kindle с защитой от копирования (DRM) открывает только сам Kindle.": "带版权保护（DRM）的 Kindle 书籍只能在 Kindle 中打开。",
+  "Библиотека → «Добавить книгу»": "书库 → “添加书籍”",
+  "Документ Word (DOCX)": "Word 文档（DOCX）",
+  "Простой текст (TXT)": "纯文本（TXT）",
+  "Комикс (CBZ)": "漫画（CBZ）",
+  "Книга Kindle (AZW3 или MOBI)": "Kindle 书籍（AZW3 或 MOBI）",
+  "Выделения с электронной книги": "来自电子书阅读器的高亮",
+  "Из KOReader и Kindle, сразу на свои места.": "从 KOReader 和 Kindle 导入，落在原来的位置。",
+  "Читали на электронной книге и выделяли там? Выделения и заметки переносятся в ту же книгу в хранилище и встают на свои места в тексте.": "在电子书阅读器上读过并做过高亮？这些高亮和笔记会移到仓库里的同一本书中，并落在正文的对应位置。",
+  "KOReader: папка «….sdr» рядом с книгой. Если она лежит в хранилище, читалка найдёт её сама и может забирать новое при каждом открытии книги. Kindle: файл «My Clippings.txt».": "KOReader：书旁边的“….sdr”文件夹。如果它在仓库里，阅读器会自动找到，并可在每次打开书时导入新内容。Kindle：文件“My Clippings.txt”。",
+  "Перенесли не то? «Отменить перенос» уберёт всё одним нажатием.": "导入错了？点“撤销导入”即可一次全部撤回。",
+  "Библиотека → «⋯» у книги → «Выделения из KOReader, Kindle…»": "书库 → 书籍上的“⋯” → “导入 KOReader、Kindle 的高亮…”",
+  "Данные KOReader нашлись сами": "自动找到了 KOReader 数据",
+  "Выделение и заметка встали на своё место": "高亮和笔记落在原来的位置",
+  "Полки и оценки": "书架与评分",
+  "«Дальше», «Читаю», «Прочитано» и пять звёзд.": "“接下来读”“在读”“已读完”和五星评分。",
+  "Отметьте, что читать дальше, а что уже прочитано, и поставьте оценку. Нажмите на полку вверху библиотеки, и останутся только её книги.": "标记接下来读什么、哪些已读完，并打上评分。点按书库顶部的书架，就只显示其中的书。",
+  "Полка, оценка, прогресс и число цитат могут записываться в свойства заметки книги. Из них легко собрать свою таблицу книг в Bases. Включить: Настройки → Заметки → «Прогресс в свойствах заметки книги».": "书架、评分、进度和引文数量可以写入书籍笔记属性，方便在 Bases 中制作自己的书单。开启方式：设置 → 笔记 → “将阅读进度写入书籍笔记属性”。",
+  "Библиотека → «⋯» у книги → «Полка и оценка…»": "书库 → 书籍上的“⋯” → “书架与评分…”",
+  "Полки: нажмите, чтобы отобрать книги": "书架：点按即可筛选",
+  "Оценка на карточке книги": "书籍卡片上的评分",
+  "Полка книги. «По прогрессу»: читалка решает сама": "书籍所在的书架。“按进度”：由阅读器自动判断",
+  "Оценка: от одной до пяти звёзд": "评分：一到五星",
+  "Сноска в окошке": "脚注小窗口",
+  "Страница остаётся на месте.": "页面保持不动。",
+  "Нажмите на номер сноски, и её текст откроется рядом, без прыжка в конец книги. Закрывается нажатием мимо.": "点按脚注编号，内容就会在旁边打开，不用跳到书末。点按其他位置即可关闭。",
+  "Длинную сноску можно открыть в самой книге, а потом вернуться ровно к её номеру.": "较长的脚注可以在书中打开，之后会准确回到它的编号处。",
+  "Само. Выключить: Настройки → Функции → «Сноски в окошке»": "自动。关闭方式：设置 → 功能 → “脚注小窗口”",
+  "Номер сноски": "脚注编号",
+  "Открыть сноску в самой книге": "在书中打开脚注",
+  "Квадрат, портрет или сторис.": "方形、竖版或快拍。",
+  "Сохраните понравившуюся мысль картинкой: для друзей, канала или заметки. Автор и название подставятся сами, подпись можно поменять.": "把喜欢的句子存成图片：发给朋友、发到频道或放进笔记。作者和书名会自动填好，署名也可以修改。",
+  "Фон: как в книге, светлый, тёмный или в цвет выделения. Можно добавить обложку. На телефоне картинкой можно сразу поделиться.": "背景：与书页相同、浅色、深色或高亮颜色。可以加上封面。在手机上可以直接分享图片。",
+  "Нажать на выделение → «⋯» → «Цитата картинкой…»": "点按高亮 → “⋯” → “引文图片…”",
+  "Фон картинки": "图片背景",
+  "Форма: квадрат, портрет или сторис": "形状：方形、竖版或快拍",
+  "Сохранить картинку в хранилище": "将图片保存到仓库",
+  "Цитату можно перетащить": "把引文拖出来",
+  "В заметку, на Canvas и в Excalidraw.": "拖到笔记、Canvas 或 Excalidraw。",
+  "Откройте рядом заметку или холст, выделите текст в книге и потяните его мышью. На новом месте окажется цитата со ссылкой обратно в книгу.": "在书旁打开笔记或画布，选中文字并用鼠标拖过去。引文会落在那里，并附有返回书中的链接。",
+  "Так же перетаскиваются выделения из списка сбоку.": "侧边列表中的高亮也可以这样拖动。",
+  "На компьютере, мышью": "在电脑上使用鼠标",
+  "Выделенный текст: потяните его мышью": "选中的文字：用鼠标拖动",
+  "Цитата на холсте, со ссылкой на место в книге": "画布上的引文，附有书中位置的链接",
+  "Назад, где читали": "回到刚才读的地方",
+  "Кнопка после каждого прыжка по книге.": "每次跳转后都有返回按钮。",
+  "Заглянули в содержание, нашли слово поиском или перешли по ссылке. Кнопка «Назад, 34%» вернёт на страницу, где вы читали.": "看了目录、搜索了词语或点了链接之后，“返回 34%”按钮会带您回到刚才阅读的页面。",
+  "Прыжков может быть несколько подряд: читалка помнит их все и ведёт назад по одному.": "可以连续跳转多次：阅读器会全部记住，并逐一返回。",
+  "Внизу страницы, сразу после прыжка": "跳转后显示在页面底部",
+  "Вернуться туда, где вы читали": "回到刚才阅读的地方",
+  "Год с книгой": "与书相伴的一年",
+  "Карта дней, дочитанные книги и цель.": "阅读日历、读完的书和目标。",
+  "В настройках виден весь год: в какие дни вы читали и сколько. Чем темнее клетка, тем дольше. Нажмите на неё, чтобы увидеть минуты.": "设置中显示整年情况：哪些天读了书、读了多久。颜色越深，时间越长。点按格子即可查看分钟数。",
+  "Поставьте цель на год, например 24 книги, и смотрите, сколько уже прочитано.": "设定年度目标，例如 24 本，随时查看已经读完多少。",
+  "Настройки → Главная. Цель: Настройки → Чтение → «Цель на год, книг»": "设置 → 主页。目标：设置 → 阅读 → “年度目标（本）”",
+  "Сколько книг прочитано из цели": "目标中已读完的数量",
+  "Дни с чтением: чем темнее, тем дольше": "有阅读的日子：颜色越深，时间越长",
+  "Выбранный день": "选中的日期",
+  "Большие книги открываются быстрее": "大部头打开更快",
+  "Первые страницы сразу, остальное догружается.": "先显示前几页，其余边读边加载。",
+  "PDF на тысячу страниц показывает начало почти сразу, а остальное готовится, пока вы читаете.": "上千页的 PDF 几乎立即显示开头，其余部分在您阅读时准备。",
+  "Сканы, длинные романы и книги с сотнями картинок открываются в два-три раза быстрее, чем раньше.": "扫描版、长篇小说和含数百张图片的书，打开速度比以前快两到三倍。",
+  "Слово точно под голос": "词语与声音同步",
+  "Подсветка идёт вместе с голосом.": "高亮随声音一起移动。",
+  "Когда книга читается вслух, подсвечено именно то слово, которое звучит. Раньше на длинных предложениях подсветка убегала вперёд или отставала.": "朗读时，高亮的正是当前读到的词。以前在长句中，高亮会超前或落后。",
+  "Компьютер и телефон вместе": "电脑与手机配合使用",
+  "Видно, где вы остановились на другом.": "可以看到另一台设备读到哪里。",
+  "Книга открыта на компьютере, а дочитали вы на телефоне? Внизу появится «На другом устройстве: 45%». Нажмите, и книга откроется на том месте.": "书在电脑上打开，却在手机上继续读了？底部会出现“其他设备：45%”。点按后，书会打开到那个位置。",
+  "Экран телефона и планшета не гаснет, пока вы читаете. А если положить телефон на бок, страница PDF или комикса займёт всю ширину.": "阅读时手机和平板的屏幕保持常亮。把手机横过来，PDF 或漫画页面会占满整个宽度。",
+  "Само. Экран: Настройки → Чтение → «Не гасить экран при чтении»": "自动。屏幕：设置 → 阅读 → “阅读时保持屏幕常亮”",
+  "PDF, в котором часть страниц повреждена, тоже открывается: остальные читаются как обычно.": "部分页面损坏的 PDF 也能打开：其余页面照常阅读。",
+  "Всё остаётся на своих местах": "一切各就各位",
+  "Страница, выделения и стрелка «←».": "页面、高亮和“←”箭头。",
+  "Заметка, открытая или закрытая рядом с книгой, больше не сбивает страницу. То же с настройками чтения и с книгой за другой вкладкой.": "在书旁打开或关闭笔记，页面不再跳走。更改阅读设置或书籍位于其他标签页后面时也是如此。",
+  "Папку с книгами можно менять спокойно: выделения и место чтения переходят в новую вместе с вами. Если они пропали раньше, выберите прежнюю папку, и они вернутся.": "可以放心更换书籍文件夹：高亮和阅读位置会随您移到新文件夹。如果之前丢失了，选择原来的文件夹即可恢复。",
+  "На iPhone с темой Cupertino и похожими стрелка «←» больше не прячется под часами, и книга закрывается как обычно.": "在 iPhone 上使用 Cupertino 等主题时，“←”箭头不再被时钟遮住，可以正常关闭书籍。",
+  "На телефоне «Добавить книгу» даёт выбрать книгу любого формата: раньше FB2 в списке файлов был серым": "在手机上，“添加书籍”可以选择任何格式的书：以前 FB2 文件在列表中是灰色的",
+  "Книга ещё загружается. Продолжу, как только она загрузится целиком.": "书仍在加载。全部加载完成后会自动继续。",
+  "не перенеслись: {0}": "未导入：{0}",
+  "Что не перенеслось": "未导入的内容",
+  "Эти слова в книге не раз, место не определить.": "这些文字在书中多次出现，无法确定位置。",
+  "Этих слов нет в тексте книги.": "书中没有这段文字。",
+  "место чтения": "阅读位置",
+  "оценка": "评分",
+  "полка «Прочитано»": "“已读完”书架",
+  "Этой книги в файле не нашлось. Если она названа там иначе, выберите её ниже.": "文件中没有找到这本书。如果它在文件里用了别的书名，请在下面选择。",
+  "Выделений: {0}": "高亮数：{0}",
+  "Архив повреждён или скачан не до конца.": "压缩包已损坏或没有下载完整。",
+  "Похоже на «{0}», но слова не сходятся. Выделений: {1}": "看起来像《{0}》，但文字对不上。高亮数：{1}",
+});
 const WHATS_NEW = [
+  { v: "5.1.0", items: [
+    __ertr("Новые форматы: книги Kindle без защиты (MOBI, AZW3), комиксы CBZ, документы Word (DOCX) и простой текст (TXT)"),
+    __ertr("Выделения и заметки из KOReader и Kindle переносятся в книгу и встают на свои места; новое из KOReader может приходить само"),
+    __ertr("Полки «Дальше», «Читаю», «Прочитано» и оценка до пяти звёзд; полка, оценка, прогресс и число цитат пишутся в свойства заметки книги, для Bases"),
+    __ertr("Сноска открывается в окошке, страница остаётся на месте"),
+    __ertr("Цитата картинкой: квадрат, портрет или сторис, с обложкой книги и подписью"),
+    __ertr("Цитату можно перетащить мышью в заметку, на Canvas и в Excalidraw"),
+    __ertr("«Назад, 34%» после каждого прыжка по содержанию, поиску и ссылкам"),
+    __ertr("Год с книгой в настройках: карта дней, дочитанные книги и цель на год"),
+    __ertr("Большой PDF показывает первые страницы сразу; сканы, книги с сотнями картинок и длинные романы открываются в два-три раза быстрее"),
+    __ertr("Чтение вслух: подсвеченное слово идёт точно под голос"),
+    __ertr("Книга открыта на двух устройствах: видно, где вы остановились на другом, и можно перейти туда"),
+    __ertr("Экран телефона и планшета не гаснет, пока вы читаете"),
+    __ertr("Телефон на боку: страница PDF и комикса во всю ширину"),
+    __ertr("На телефоне «Добавить книгу» даёт выбрать книгу любого формата: раньше FB2 в списке файлов был серым"),
+    __ertr("Рисунки и схемы SVG в EPUB видны"),
+    __ertr("PDF с повреждёнными страницами открывается: остальные страницы читаются как обычно"),
+    __ertr("Безлимит Elton AI виден в настройках: до какого числа и сколько уже использовано"),
+    __ertr("Своя модель ИИ: можно указать её адрес"),
+    __ertr("«Очистить» в настройках сначала переспрашивает"),
+    __ertr("iPhone с темой Cupertino и похожими: верхняя полоса читалки больше не прячется под часами, и стрелка «←» снова нажимается"),
+    __ertr("Заметка, открытая или закрытая рядом с книгой, больше не сбивает страницу: книга остаётся там, где вы читаете"),
+    __ertr("Книга за другой вкладкой держит место чтения: озвучка и автолистание его больше не сбивают"),
+    __ertr("Сменили папку с книгами — выделения и место чтения остаются с вами. Если они пропали раньше, выберите прежнюю папку: они появятся снова"),
+    __ertr("Файл с выделениями, который облако не успело докачать, больше не считается пустым: читалка берёт свою копию"),
+    __ertr("Книга, перенесённая туда, где у неё уже были выделения, сохраняет и старые, и новые"),
+    __ertr("Удалённое выделение больше не возвращается, а новое не пропадает со страницы, если в эту секунду обновлялся файл с выделениями"),
+    __ertr("PDF из отсканированных страниц: вместо белых листов видны сами страницы"),
+    __ertr("PDF на телефонах со старым Android или iOS: страницы и картинки снова видны, а не серые"),
+    __ertr("Настройки чтения можно менять сколько угодно раз подряд: книга больше не уходит на страницу вперёд"),
+    __ertr("Книга открывается на той же странице и с другим размером букв, и на другом устройстве"),
+    __ertr("Режим прокрутки: книга открывается на той же строке, а пробел, свайп и стрелки листают ровно на экран"),
+    __ertr("Большой PDF, открытый до конца загрузки: место чтения сохраняется, а у сканов сразу видны страницы"),
+    __ertr("Сноски: кнопка «Вернуться к тексту» стоит в нижней полосе, не закрывает сноску и возвращает ровно к её номеру"),
+    __ertr("Заметки в читалке видны на любой бумаге: ссылки, код и таблицы. Открыть: меню заметки → «Читать в Book Reader»"),
+    __ertr("Режим для e-ink читалок работает целиком и на телефоне, и на планшете, и в библиотеке"),
+    __ertr("Содержание в боковой панели: глава открывается с первого нажатия, даже если книга спрятана за заметкой"),
+    __ertr("Библиотека остаётся на том же месте после смены обложки, переноса или удаления книги"),
+    __ertr("Библиотека на узком телефоне: две обложки в ряд, а не одна во весь экран; на лежащем на боку шапка в одну строку, и книги видны"),
+    __ertr("Английский и китайский: переведены оставшиеся строки, ИИ отвечает на языке читалки"),
+    __ertr("Своя модель ИИ: понятное сообщение, если Ollama или LM Studio не запущены, и время подумать для долгих ответов"),
+    __ertr("Чтение вслух: слово подсвечивается и после смены шрифта или ширины окна"),
+    __ertr("Невысокое окно, половина экрана, телефон на боку, режим прокрутки: текст и нижняя строка видны целиком"),
+    __ertr("Тёмная и сепийная страница в светлом Obsidian стоит без белой рамки"),
+    __ertr("Компьютер и телефон вместе: дочитанное на одном устройстве не затирается старым местом с другого, даже если часы на них расходятся"),
+    __ertr("Настройка, которую вы только что поменяли, больше не возвращается назад сама"),
+    __ertr("PDF на китайском, японском и корейском без своего шрифта внутри: текст виден, а не пустые страницы"),
+    __ertr("Время до конца книги округляется верно, без «14 ч 60 мин»"),
+  ] },
   { v: "5.0.4", items: [
     __ertr("В библиотеке «Все» разбито на разделы по папкам. Раздел сворачивается нажатием на его заголовок и остаётся свёрнутым; книгу можно перетащить на заголовок другого раздела. Выключается в меню сортировки"),
     __ertr("Готовые команды в разговоре о фрагменте: «Переведи на русский», «Объясни проще», «Коротко», «Трудные слова» — и свои, в настройках. Кнопка ⚡ у строки ввода открывает их в любой момент"),
@@ -13089,14 +16091,14 @@ function cmpVer(a, b) {
   }
   return 0;
 }
-// Any 4.x update still tells the whole story of its major line (4.0.0 on):
-// someone who got 4.0.0 and missed its window, or updated 4.0.0 → 4.0.1 and
-// saw one line about a label, would otherwise never learn what 4.0 brought.
-// Nothing is shown when the version did not change.
+// A fix release still tells the story of its line (5.1.0 on): someone who got
+// 5.1.0 and missed its window, or updated 5.1.0 → 5.1.1 and saw one line about a
+// label, would otherwise never learn what 5.1 brought. Older lines are shown only
+// to those who skipped them. Nothing is shown when the version did not change.
 function whatsNewSince(lastSeen, current, log) {
   if (lastSeen && cmpVer(current, lastSeen) <= 0) return [];
-  const [ma] = String(current).split(".");
-  const lineStart = `${ma}.0.0`;
+  const [ma, mi] = String(current).split(".");
+  const lineStart = `${ma}.${mi || 0}.0`;
   return (log || WHATS_NEW).filter((r) => cmpVer(r.v, current) <= 0 && (cmpVer(r.v, lastSeen) > 0 || cmpVer(r.v, lineStart) >= 0));
 }
 // Список изменений остаётся в хранилище заметкой.
@@ -13116,7 +16118,7 @@ async function writeWhatsNewNote(app, plugin, releases) {
 
 ${r.items.map((i) => `- ${__ertr(i)}`).join("\n")}`).join("\n\n");
     await resolveNotesFolder(app, null);
-    const f = await app.vault.create(path, `${__ertr("Книжная читалка обновилась до версии {0}. Что изменилось:", plugin.manifest.version)}
+    const f = await erNewFile(app, path, `${__ertr("Книжная читалка обновилась до версии {0}. Что изменилось:", plugin.manifest.version)}
 
 ${body}
 `);
@@ -13131,6 +16133,22 @@ ${body}
 // «Что нового» карточками: одна мысль — одна карточка.
 // Ordered by how much each one surprises a reader: the biggest wow first.
 const WHATS_NEW_SLIDES = {
+  "5.1.0": [
+    { icon: "library", title: "Книги Kindle, комиксы и Word", text: "Новые форматы: MOBI, AZW3, CBZ, DOCX, TXT.", more: ["Раньше читалка открывала EPUB, FB2 и PDF. Теперь ещё книги Kindle, комиксы, документы Word и простой текст: положите файл в папку с книгами или перетащите его в библиотеку.", "Дальше всё как у любой книги: содержание, поиск, выделения, чтение вслух. Комикс открывается страницами, и тёмная тема его не перекрашивает.", "Книги Kindle с защитой от копирования (DRM) открывает только сам Kindle."], where: "Библиотека → «Добавить книгу»", shot: "formats.jpg", marks: ["Документ Word (DOCX)", "Простой текст (TXT)", "Комикс (CBZ)", "Книга Kindle (AZW3 или MOBI)"] },
+    { icon: "highlighter", title: "Выделения с электронной книги", text: "Из KOReader и Kindle, сразу на свои места.", more: ["Читали на электронной книге и выделяли там? Выделения и заметки переносятся в ту же книгу в хранилище и встают на свои места в тексте.", "KOReader: папка «….sdr» рядом с книгой. Если она лежит в хранилище, читалка найдёт её сама и может забирать новое при каждом открытии книги. Kindle: файл «My Clippings.txt».", "Перенесли не то? «Отменить перенос» уберёт всё одним нажатием."], where: "Библиотека → «⋯» у книги → «Выделения из KOReader, Kindle…»", shot: "clips.png", marks: ["Данные KOReader нашлись сами", "Выделение и заметка встали на своё место"] },
+    { icon: "star", title: "Полки и оценки", text: "«Дальше», «Читаю», «Прочитано» и пять звёзд.", more: ["Отметьте, что читать дальше, а что уже прочитано, и поставьте оценку. Нажмите на полку вверху библиотеки, и останутся только её книги.", "Полка, оценка, прогресс и число цитат могут записываться в свойства заметки книги. Из них легко собрать свою таблицу книг в Bases. Включить: Настройки → Заметки → «Прогресс в свойствах заметки книги»."], where: "Библиотека → «⋯» у книги → «Полка и оценка…»", shot: "shelf.jpg", marks: ["Полки: нажмите, чтобы отобрать книги", "Оценка на карточке книги", "Полка книги. «По прогрессу»: читалка решает сама", "Оценка: от одной до пяти звёзд"] },
+    { icon: "message-square-text", title: "Сноска в окошке", text: "Страница остаётся на месте.", more: ["Нажмите на номер сноски, и её текст откроется рядом, без прыжка в конец книги. Закрывается нажатием мимо.", "Длинную сноску можно открыть в самой книге, а потом вернуться ровно к её номеру."], where: "Само. Выключить: Настройки → Функции → «Сноски в окошке»", shot: "footnote.png", marks: ["Номер сноски", "Открыть сноску в самой книге"] },
+    { icon: "image", title: "Цитата картинкой", text: "Квадрат, портрет или сторис.", more: ["Сохраните понравившуюся мысль картинкой: для друзей, канала или заметки. Автор и название подставятся сами, подпись можно поменять.", "Фон: как в книге, светлый, тёмный или в цвет выделения. Можно добавить обложку. На телефоне картинкой можно сразу поделиться."], where: "Нажать на выделение → «⋯» → «Цитата картинкой…»", shot: "card.png", marks: ["Фон картинки", "Форма: квадрат, портрет или сторис", "Подпись", "Сохранить картинку в хранилище"] },
+    { icon: "move", title: "Цитату можно перетащить", text: "В заметку, на Canvas и в Excalidraw.", more: ["Откройте рядом заметку или холст, выделите текст в книге и потяните его мышью. На новом месте окажется цитата со ссылкой обратно в книгу.", "Так же перетаскиваются выделения из списка сбоку."], where: "На компьютере, мышью", shot: "drag.png", marks: ["Выделенный текст: потяните его мышью", "Цитата на холсте, со ссылкой на место в книге"] },
+    { icon: "undo-2", title: "Назад, где читали", text: "Кнопка после каждого прыжка по книге.", more: ["Заглянули в содержание, нашли слово поиском или перешли по ссылке. Кнопка «Назад, 34%» вернёт на страницу, где вы читали.", "Прыжков может быть несколько подряд: читалка помнит их все и ведёт назад по одному."], where: "Внизу страницы, сразу после прыжка", shot: "back.png", marks: ["Вернуться туда, где вы читали"] },
+    { icon: "calendar-days", title: "Год с книгой", text: "Карта дней, дочитанные книги и цель.", more: ["В настройках виден весь год: в какие дни вы читали и сколько. Чем темнее клетка, тем дольше. Нажмите на неё, чтобы увидеть минуты.", "Поставьте цель на год, например 24 книги, и смотрите, сколько уже прочитано."], where: "Настройки → Главная. Цель: Настройки → Чтение → «Цель на год, книг»", shot: "year.png", marks: ["Сколько книг прочитано из цели", "Дни с чтением: чем темнее, тем дольше", "Выбранный день"] },
+    { icon: "gauge", title: "Большие книги открываются быстрее", text: "Первые страницы сразу, остальное догружается.", more: ["PDF на тысячу страниц показывает начало почти сразу, а остальное готовится, пока вы читаете.", "Сканы, длинные романы и книги с сотнями картинок открываются в два-три раза быстрее, чем раньше."], where: "Само" },
+    { icon: "audio-lines", title: "Слово точно под голос", text: "Подсветка идёт вместе с голосом.", more: ["Когда книга читается вслух, подсвечено именно то слово, которое звучит. Раньше на длинных предложениях подсветка убегала вперёд или отставала."], where: "Кнопка 🔊 в шапке книги" },
+    { icon: "monitor-smartphone", title: "Компьютер и телефон вместе", text: "Видно, где вы остановились на другом.", more: ["Книга открыта на компьютере, а дочитали вы на телефоне? Внизу появится «На другом устройстве: 45%». Нажмите, и книга откроется на том месте.", "Экран телефона и планшета не гаснет, пока вы читаете. А если положить телефон на бок, страница PDF или комикса займёт всю ширину."], where: "Само. Экран: Настройки → Чтение → «Не гасить экран при чтении»" },
+    { icon: "file-image", title: "Сканы в PDF видны", text: "Страницы вместо белых листов.", more: ["PDF из отсканированных страниц открывался пустым: после обложки шли белые листы. Теперь страницы видны на компьютере, телефоне и планшете.", "На телефонах со старым Android или iOS страницы и картинки PDF больше не серые.", "PDF, в котором часть страниц повреждена, тоже открывается: остальные читаются как обычно."] },
+    { icon: "shield-check", title: "Всё остаётся на своих местах", text: "Страница, выделения и стрелка «←».", more: ["Заметка, открытая или закрытая рядом с книгой, больше не сбивает страницу. То же с настройками чтения и с книгой за другой вкладкой.", "Папку с книгами можно менять спокойно: выделения и место чтения переходят в новую вместе с вами. Если они пропали раньше, выберите прежнюю папку, и они вернутся.", "На iPhone с темой Cupertino и похожими стрелка «←» больше не прячется под часами, и книга закрывается как обычно."] },
+    { icon: "list-plus", title: "И ещё", text: "Мелочи, которые делают чтение спокойнее.", more: ["Рисунки и схемы SVG в EPUB видны", "Безлимит Elton AI виден в настройках: до какого числа и сколько уже использовано", "Своя модель ИИ: можно указать её адрес", "На телефоне «Добавить книгу» даёт выбрать книгу любого формата: раньше FB2 в списке файлов был серым", "Сноски: кнопка «Вернуться к тексту» стоит в нижней полосе, не закрывает сноску и возвращает ровно к её номеру", "Заметки в читалке видны на любой бумаге: ссылки, код и таблицы. Открыть: меню заметки → «Читать в Book Reader»", "Режим для e-ink читалок работает целиком и на телефоне, и на планшете, и в библиотеке", "Файл с выделениями, который облако не успело докачать, больше не считается пустым: читалка берёт свою копию", "Содержание в боковой панели: глава открывается с первого нажатия, даже если книга спрятана за заметкой", "Библиотека остаётся на том же месте после смены обложки, переноса или удаления книги", "Невысокое окно, половина экрана, телефон на боку, режим прокрутки: текст и нижняя строка видны целиком", "Тёмная и сепийная страница в светлом Obsidian стоит без белой рамки", "Английский и китайский: переведены оставшиеся строки, ИИ отвечает на языке читалки"], list: true, where: "Полный список — кнопка «Все изменения»" },
+  ],
   "5.0.4": [
     { icon: "folder-tree", title: "Разделы по папкам", text: "Книги сгруппированы, лишнее сворачивается.", more: ["Во вкладке «Все» книги стоят по разделам — по папкам, в которых они лежат. Нажмите на заголовок раздела, и он свернётся до одной строки; так он и останется, пока вы снова его не откроете.", "Книгу можно перетащить на заголовок раздела — она переедет в эту папку. Если разделы не нужны, их выключает пункт «Разделы по папкам» в меню сортировки."], where: "Библиотека → «Все»", shot: "sections.jpg", marks: ["Свёрнутый раздел — одна строка", "Открытый раздел: нажмите, чтобы свернуть"] },
     { icon: "zap", title: "Готовые команды", text: "«Переведи», «Объясни проще» — одним нажатием.", more: ["Выделите фрагмент и откройте разговор о нём — под приветствием стоят готовые команды: разобрать, перевести, объяснить проще, пересказать коротко, объяснить трудные слова. Нажали — вопрос ушёл, печатать не нужно.", "Свои команды добавляются в настройках, по одной в строке: «Название | вопрос». Кнопка ⚡ слева от строки ввода открывает все команды и посреди разговора."], where: "Настройки → Функции → «Свои команды ИИ»", shot: "ai.jpg", marks: ["Готовые команды — одно нажатие", "Ваша команда из настроек", "⚡ — все команды посреди разговора"] },
@@ -13194,7 +16212,8 @@ const WhatsNewModal = class extends Modal {
   onOpen() {
     // Every release in the window brings its features, newest first: someone
     // coming from 3.x to a 4.0.x fix release must still get the 4.0 story.
-    const slides = (this.releases || []).flatMap((r) => WHATS_NEW_SLIDES[r.v] || []);
+    // Each page takes its picture from the folder of its own release line.
+    const slides = (this.releases || []).flatMap((r) => (WHATS_NEW_SLIDES[r.v] || []).map((sl) => ({ ...sl, dir: r.v.replace(/\.\d+$/, ".0") })));
     if (slides.length) this._renderStory(slides, this.releases[0].v, 0);
     else this._renderList();
   }
@@ -13238,9 +16257,8 @@ const WhatsNewModal = class extends Modal {
     // Russian set, en/ beside it the English one, which the Chinese interface
     // shows too. A missing English picture falls back to the Russian one — the
     // numbers still match.
-    const shotDir = `${ER_WHATS_NEW_SHOTS}/${ver.replace(/\.\d+$/, ".0")}/`;
     const shotLang = __erLang === "ru" ? "" : "en/";
-    const shotUrl = (x, own = true) => x && x.shot ? shotDir + (own ? shotLang : "") + x.shot : null;
+    const shotUrl = (x, own = true) => x && x.shot ? `${ER_WHATS_NEW_SHOTS}/${x.dir}/${own ? shotLang : ""}${x.shot}` : null;
     // A feature with nothing to photograph (or a picture that did not come)
     // gets its icon, large, where the picture would be — every page keeps the
     // same shape instead of a few lines over an empty window.
@@ -13500,7 +16518,7 @@ const BookSetupModal = class extends Modal {
       this._finish(__ertr("Заметка книги создана: {0}", note.basename));
     });
     [nameInput, folderInput, tagsInput].forEach((el) => el.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") {
+      if (erEnter(e)) {
         e.preventDefault();
         createBtn.click();
       }
@@ -13578,9 +16596,11 @@ const OnboardingModal = class extends Modal {
     contentEl.toggleClass("er-onb-quick", quick);
     const card = contentEl.createDiv("er-onb-card" + (s.tone === "warn" ? " er-onb-warn" : ""));
     card.createDiv("er-onb-emoji").setText(s.emoji);
-    card.createDiv("er-onb-title").setText(quick ? __ertr(s.title) : s.title);
+    // ONBOARD_SLIDES is built while the module loads, before the language is known, so
+    // its __ertr() calls return the Russian key. Translate here, for both sets.
+    card.createDiv("er-onb-title").setText(__ertr(s.title));
     const body = card.createDiv("er-onb-body");
-    (Array.isArray(s.body) ? s.body : [s.body]).forEach((p) => body.createEl("p").setText(quick ? __ertr(p) : p));
+    (Array.isArray(s.body) ? s.body : [s.body]).forEach((p) => body.createEl("p").setText(__ertr(p)));
     if (s.actions) {
       const acts = card.createDiv("er-onb-acts");
       if (s.done && s.done(this)) acts.createDiv({ cls: "er-onb-done", text: __ertr("✓ Ключ введён") });
@@ -13671,6 +16691,7 @@ const ReaderView = class extends ItemView {
     if (this.bookHtml) {
       menu.addItem((it) => it.setTitle(this._auto ? __ertr("Остановить автопрокрутку") : __ertr("Автопрокрутка")).setIcon("play").onClick(() => erToggleAutoScroll(this)));
       if (this.plugin.settings.aiEnabled && this.plugin.settings.aiRecap !== false) menu.addItem((it) => it.setTitle(__ertr("Напомнить, что было")).setIcon("history").onClick(() => erAiRecap(this)));
+      erBackMenuItem(this, menu);
       erPdfModeMenuItem(this, menu);
     }
     addBookFileMenu(this.app, menu, this.file);
@@ -13729,7 +16750,8 @@ const ReaderView = class extends ItemView {
       if (this.containerEl.offsetParent === null) return;
       const w = this.areaEl.clientWidth;
       if (!w) return;
-      if (Math.abs(w - (this._laidOutWidth || 0)) < 8) return;
+      const same = (width) => Math.abs(width - (this._laidOutWidth || 0)) < 8 && !this._heightOff();
+      if (same(w)) return;
       this._setRelayout(true);
       window.clearTimeout(this._resizeTimer);
       const delay = ((_a = this.app) == null ? void 0 : _a.isMobile) ? 500 : 260;
@@ -13739,32 +16761,48 @@ const ReaderView = class extends ItemView {
           this._setRelayout(false);
           return;
         }
-        if (Math.abs(fw - (this._laidOutWidth || 0)) < 8) {
+        if (same(fw)) {
           this._setRelayout(false);
           return;
         }
-        this.repaginate();
+        this.repaginate(true);
       }, delay);
     });
     this._resizeObs.observe(this.areaEl);
     const recheck = () => {
-      if (this._layoutWidthStale()) this.repaginate();
+      if (this._layoutStale()) this.repaginate(true);
+      this._afterHidden();
     };
     this.registerEvent(this.app.workspace.on("layout-change", recheck));
     this.registerEvent(this.app.workspace.on("active-leaf-change", (leaf) => {
-      if (leaf === this.leaf) recheck();
+      if (leaf === this.leaf) recheck(); else erFootnoteClose(this);
     }));
   }
   async openFile(file) {
     let _a2, _b;
+    // The voice and the way back from a footnote belong to the book that is
+    // leaving. The voice went on into the new one and wrote its own paragraph
+    // there as the reading place.
+    erTtsStop(this);
+    hideFootnoteReturn(this);
+    this._leaps = [];
+    this._leapAt = null;
+    erFootnoteClose(this);
+    // And so does the reading timer: it went on by itself and could not be paused.
+    if (this.file !== file) { if (this._timer) pauseTimerSession(this); this._sessionSec = 0; }
     // A later open wins. Switching books while a big one is still being taken
     // apart used to let the first one finish last and replace the second.
     const token = this._openToken = (this._openToken || 0) + 1;
     const stale = () => token !== this._openToken || this.file !== file;
     this.file = file;
-    this.ext = file.extension === "epub" ? "epub" : file.extension === "fb2" || file.extension === "fbz" ? "fb2" : file.extension === "md" ? "md" : "pdf";
+    this.ext = erKind(file);
     this.bookHtml = "";
     this.tocItems = [];
+    // The lists standing open belong to the book that is leaving.
+    this.closePanel();
+    this.buildFindPanel();
+    this._owedPlace = this._owedSpot = this._voiceAt = this.pager._seen = this._earlyFile = null;
+    this._relayoutOwed = this._savedEarly = this._laid = false;
     (_b = (_a2 = this._pdfLazy) == null ? void 0 : _a2.destroy) == null ? void 0 : _b.call(_a2);
     this._pdfLazy = null;
     this._pdfOutline = null;
@@ -13778,48 +16816,41 @@ const ReaderView = class extends ItemView {
     await new Promise((r) => window.requestAnimationFrame(r));
     await new Promise((r) => window.requestAnimationFrame(r));
     try {
-      if (this.ext === "epub") {
-        this.bookHtml = await extractEpub(file, this.app);
-        this._pdfOutline = erEpubNav.get(file.path) || null;
-      } else if (this.ext === "fb2") {
-        this.bookHtml = await extractFb2(file, this.app);
-      } else if (this.ext === "md") {
-        this.bookHtml = await extractMarkdown(file, this.app);
-      } else {
-        const res = await extractPdf(file, this.app, this.plugin.settings, (i, n) => loadText.setText(__ertr("Готовим книгу… {0}%", Math.round(i / n * 100))), erPdfEarly(this, file, stale));
-        this.bookHtml = res.html;
-        this._pdfLazy = res.lazy;
-        this._pdfOutline = res.outline;
-      }
-      if (stale()) return;
+      // Into the view only when it is still wanted: the text of the slower book
+      // used to stand ready under the name of the one opened after it, and the
+      // next change of the layout put it on the screen.
+      const { html, lazy, outline } = await extractBook(file, this.app, this.plugin.settings, (i, n) => { if (!stale()) loadText.setText(__ertr("Готовим книгу… {0}%", Math.round(i / n * 100))); }, erPdfEarly(this, file, stale));
+      await erWhenQuiet(this, stale);
+      if (stale()) { if (lazy) lazy.destroy(); return; }
+      this.bookHtml = html;
+      this._laid = false;   // on the screen is the first part, at most
+      this._pdfLazy = lazy;
+      this._pdfOutline = outline;
       this.tocItems = buildTocItems(this.bookHtml, this._pdfOutline);
       this.buildTocPanel();
       await this.plugin.refreshProgress();
       await this.plugin.refreshHighlights();
+      // The place is read off the page: let a layout that is running finish.
+      if (this._layoutTail) await this._layoutTail;
       if (stale()) return;
       const saved = this.plugin.getProgress(file.path);
       const pct = (saved == null ? void 0 : saved.pct) != null ? saved.pct : 0;
       const keep = erPdfEarlyDone(this, file);
-      if (keep != null) await this.paginate(0, keep);
+      if (keep) await this.paginate(0, keep.block, keep);
       else await this.paginate(pct, saved == null ? void 0 : saved.block, saved);
+      if (stale()) return;
+      erEarlyLoaded(this, file);
       this.buildSettPanel();
       this._maybePromptBookNote(file);
-      this._sessionSec = 0;
-      this._running = false;
+      void this.plugin.koreaderNews(file);
       this._goalNotified = this.plugin.goalReached();
       updateGoalBar(this);
       updateTimerBtn(this);
     } catch (e) {
-      console.error("Elton Reader:", e);
       new Notice(__ertr("Ошибка при открытии файла"));
-      // Say it on the page too. The spinner used to stay on «Загружаем
-      // книгу…» for ever, which looks like a hang rather than a failure.
-      if (this.areaEl && this.file === file) {
-        this.areaEl.empty();
-        const box = this.areaEl.createDiv("er-load-error");
-        box.createDiv().setText(__ertr("Не удалось открыть книгу."));
-        box.createDiv().setText(String((e && e.message) || e));
-      }
+      // On the page too. The spinner used to stay on «Загружаем книгу…» for
+      // ever, which looks like a hang rather than a failure.
+      if (this.file === file) erLoadFailed(this, e);
     }
   }
   // On a book's first open, offer to pick its index note (from the configured
@@ -13847,7 +16878,17 @@ const ReaderView = class extends ItemView {
       if (this.panelOpen === "settings") this.buildSettPanel();
     }).open();
   }
-  async paginate(savedPct = 0, savedBlock = null, savedEntry = null) {
+  paginate(savedPct = 0, savedBlock = null, savedEntry = null) {
+    return erLayoutTurn(this, () => this._paginateNow(savedPct, savedBlock, savedEntry));
+  }
+  async _paginateNow(savedPct, savedBlock, savedEntry) {
+    // Another book was picked while this one waited for its turn.
+    if (!this.bookHtml) return;
+    const token = this._openToken;
+    this._owedPlace = this._owedSpot = null;
+    // The reader went to another tab while the book was being opened: it is laid
+    // out, at this very place, when the tab is shown again (see _repaginateNow).
+    const later = () => { this._owedPlace = [savedPct, savedBlock, savedEntry]; this._relayoutOwed = true; };
     this.areaEl.empty();
     let w = this.areaEl.clientWidth, a = 0;
     while (!w && a < 60) {
@@ -13855,7 +16896,7 @@ const ReaderView = class extends ItemView {
       w = this.areaEl.clientWidth;
       a++;
     }
-    if (!w) return;
+    if (!w) { later(); return; }
     this.areaEl.addClass("er-booting");
     erShowVeil(this);
     window.setTimeout(() => {
@@ -13868,61 +16909,31 @@ const ReaderView = class extends ItemView {
       this.plugin.settings,
       0
     );
+    // Another one was opened meanwhile: it is laid out on its own, and this is
+    // not a place in it.
+    if (token !== this._openToken) return;
+    if (this.pager._unseen()) { later(); return; }
+    this._relayoutOwed = false;
+    this._laid = true;
     this._laidOutWidth = this.pager.builtWidth || w;
-    let hasBlock = typeof savedBlock === "number" && savedBlock >= 0;
+    let hasBlock = typeof savedBlock === "number" && savedBlock >= 0, pic = null;
     let targetSpread;
     if (hasBlock && savedEntry && savedEntry.block === savedBlock) {
       const at = erSavedSpread(this.pager, savedEntry, this.file && this.file.path);
       targetSpread = at.spread;
+      pic = at.pic || null;
       hasBlock = at.block != null;
     } else targetSpread = hasBlock ? this.pager.spreadForBlock(savedBlock) : Math.round(savedPct * Math.max(0, total - 1));
     this._renderFlowHighlights();
-    const [cur, tot] = this.pager.jumpTo(targetSpread);
+    const [cur, tot] = pic ? this.pager.jumpToPic(targetSpread, pic) : this.pager.jumpToSpot(targetSpread, hasBlock ? savedBlock : -1, savedEntry && savedEntry.off || 0);
     this.updateUI(cur, tot);
     erRevealWhenSettled(this);
     if (hasBlock && !(savedEntry && savedEntry.off > 0)) this._flashBlock(savedBlock);
   }
+  // Called from a backlink, which arrives while the book is still being opened.
+  jumpToPdfPageWhenReady(pageNo) { erGoToPdfPage(this, pageNo); }
+  jumpToBlockWhenReady(idx) { erGoToBlock(this, idx); }
   // Briefly highlight the paragraph the reader resumed at, so the eye finds it.
-  // Jump to a paragraph as soon as the book is laid out. Called from a backlink,
-  // which arrives while the book is still being built, so it waits for the
-  // pager rather than assuming the text is already there. Gives up after a few
-  // seconds instead of polling forever on a book that failed to open.
-  // Land on a PDF page once the book is laid out. Pages are marked in the flow
-  // with data-pdf-page-no, so this is a lookup rather than a guess.
-  jumpToPdfPageWhenReady(pageNo) {
-    let tries = 0;
-    const tick = () => {
-      const flow = this.pager && this.pager.flow;
-      if (flow && this.pager.total) {
-        const el = flow.querySelector(`[data-pdf-page-no="${pageNo}"]`);
-        if (el) {
-          const x = el.getBoundingClientRect().left - flow.getBoundingClientRect().left;
-          const stride = this.pager.sw / (this.pager.cols || 1);
-          const spread = Math.floor(Math.round(x / stride) / (this.pager.cols || 1));
-          const [cur, tot] = this.pager.jumpTo(Math.max(0, Math.min(spread, this.pager.total - 1)));
-          (this.updateUI || this._updateUI).call(this, cur, tot);
-          return;
-        }
-      }
-      if (++tries > 40) return;
-      window.setTimeout(tick, 100);
-    };
-    tick();
-  }
-  jumpToBlockWhenReady(idx) {
-    let tries = 0;
-    const tick = () => {
-      if (this.pager && this.pager.flow && this.pager.total) {
-        const [cur, tot] = this.pager.jumpTo(this.pager.spreadForBlock(idx));
-        (this.updateUI || this._updateUI).call(this, cur, tot);
-        this._flashBlock(idx);
-        return;
-      }
-      if (++tries > 40) return;
-      window.setTimeout(tick, 100);
-    };
-    tick();
-  }
   _flashBlock(idx) {
     const el = this.pager.blockEl(idx);
     if (!el) return;
@@ -13949,10 +16960,14 @@ const ReaderView = class extends ItemView {
   // Used by the TOC panel.
   _jumpToBlock(block, flash = true) {
     if (!this.bookHtml || typeof block !== "number") return;
-    const [cur, tot] = this.pager.jumpTo(this.pager.spreadForBlock(block));
-    this.updateUI(cur, tot);
-    if (this.file) this.plugin.saveProgress(this.file.path, cur, tot, this.pager.currentBlockIndex());
-    if (flash) this._flashBlock(block);
+    const go = () => {
+      const [cur, tot] = this.pager.jumpToSpot(this.pager.spreadForBlock(block), block, 0);
+      this.updateUI(cur, tot);
+      if (this.file) this.plugin.saveProgress(this.file.path, cur, tot, this.pager.currentBlockIndex());
+      if (flash) this._flashBlock(block);
+    };
+    // Not asked for by hand (the voice coming back into view): no way back.
+    erWhenLaidOut(this, () => { if (flash) erLeap(this, go); else go(); });
   }
   // Repaginate preserving current reading % (used on settings change)
   // Show/hide the "re-laying out" veil: the page blurs and a spinner fades in.
@@ -13968,15 +16983,23 @@ const ReaderView = class extends ItemView {
     }
     root.toggleClass("er-relayouting", !!on);
   }
-  async repaginate() {
-    if (!this.bookHtml) return;
-    if (!this.areaEl.clientWidth || this.containerEl.offsetParent === null) return;
-    const savedBlock = this.pager.currentBlockIndex();
-    const savedAnchor = erAnchorFor(savedBlock);
-    const savedPct = this.pager.currentPct;
+  // `onlyIfStale`: asked for because the page changed its size (see erRelayout).
+  repaginate(onlyIfStale = false) {
+    return erRelayout(this, () => this._repaginateNow(), onlyIfStale === true);
+  }
+  async _repaginateNow() {
+    // Not laid out for the first time yet: that comes by itself, with the place.
+    if (!this.bookHtml || !this._laid && !this._owedPlace) return;
+    // In a tab behind another one there is nothing to measure: the new font or
+    // margins are applied when the tab is shown again (see _layoutStale).
+    if (!this.areaEl.clientWidth || this.containerEl.offsetParent === null) { this._relayoutOwed = true; return; }
+    this._relayoutOwed = false;
+    const spot = this._owedSpot || erReadingSpot(this), file = this.file;
+    this._owedSpot = null;
     this._setRelayout(true);
     erShowVeil(this);
     try {
+      if (this._owedPlace) { await this._paginateNow(...this._owedPlace); return; }
       await new Promise((r) => window.requestAnimationFrame(r));
       this.areaEl.empty();
       const [, total] = await this.pager.build(
@@ -13985,16 +17008,20 @@ const ReaderView = class extends ItemView {
         this.plugin.settings,
         0
       );
+      // Another book was opened meanwhile: it is laid out on its own, and this
+      // spot is not a place in it.
+      if (this.file !== file) return;
+      // Hidden while it was being measured: the count is wrong, do it again later.
+      if (this.pager._unseen()) { this._owedSpot = spot; this._relayoutOwed = true; return; }
       this._laidOutWidth = this.pager.builtWidth || this.areaEl.clientWidth;
       const w = this.areaEl.clientWidth;
       this._staleGaveUpAt = w && Math.abs(w - (this.pager.builtWidth || 0)) >= 8 ? this.pager.builtWidth : null;
-      const targetSpread = savedAnchor ? this.pager.spreadForBlock(savedAnchor.block, savedAnchor.off)
-        : typeof savedBlock === "number" && savedBlock >= 0 ? this.pager.spreadForBlock(savedBlock) : Math.round(savedPct * Math.max(0, total - 1));
+      const targetSpread = erSpotSpread(this.pager, spot, total);
       this._renderFlowHighlights();
-      const [cur, tot] = this.pager.jumpTo(targetSpread);
+      const [cur, tot] = erJumpToSpot(this.pager, targetSpread, spot);
+      erKeepSpot(this, spot);
       this.updateUI(cur, tot);
       if (this._tocRender) this._tocRender();
-      this._findCorpus = null;
       if (this._foundQuery) this._markFound(this._foundQuery);
     } finally {
       window.requestAnimationFrame(() => this._setRelayout(false));
@@ -14068,12 +17095,13 @@ const ReaderView = class extends ItemView {
     this.locEl = center.createDiv("er-loc er-loc-clickable");
     this.locEl.setAttribute("aria-label", __ertr("Перейти к странице"));
     this.locEl.addEventListener("click", () => {
-      if (!this.file || !this.pager || !this.pager.total) return;
-      new GoToPageModal(this.app, this.pager.total, this.pager.spread, (n) => {
+      if (!this.file || !this.bookHtml || !this.pager || !this.pager.total) return;
+      const book = this._openToken;
+      new GoToPageModal(this.app, erShown(this, 0, this.pager.total).of, this.pager.spread, (n) => this._openToken === book && erWhenThere(this, () => n <= this.pager.total, () => erLeap(this, () => {
         const [cur, tot] = this.pager.jumpTo(n - 1);
         this.updateUI(cur, tot);
         this.plugin.saveProgress(this.file.path, cur, tot, this.pager.currentBlockIndex());
-      }).open();
+      }))).open();
     });
     this.pctEl = center.createDiv("er-pct");
     this.pctEl.setText("0%");
@@ -14094,20 +17122,24 @@ const ReaderView = class extends ItemView {
     this.buildHlPopup();
     this.registerDomEvent(docOf(this.containerEl), "selectionchange", () => this._scheduleSelCheck());
     this.areaEl.addEventListener("mouseup", () => this._scheduleSelCheck());
+    this.areaEl.addEventListener("dragstart", (e) => {
+      const sel = selOf(this.areaEl);
+      if (sel && !sel.isCollapsed && this._pendingSel && !(e.target instanceof HTMLElement && e.target.closest("img"))) erDragOut(this, e, this._pendingSel);
+    });
     this.areaEl.addEventListener("click", (e) => { if (erNoteLinkClick(this, e)) return;
-      const refEl = e.target instanceof HTMLElement ? e.target.closest("[data-er-ref]") : null;
+      const refEl = e.target instanceof Element ? e.target.closest("[data-er-ref]") : null;
       if (refEl) {
         e.preventDefault();
         e.stopPropagation();
-        if (followFootnote(this, refEl.getAttribute("data-er-ref"))) return;
+        if (followFootnote(this, refEl.getAttribute("data-er-ref"), refEl)) return;
       }
-      const imgEl = e.target instanceof HTMLElement ? e.target.closest("img") : null;
+      const imgEl = e.target instanceof Element ? e.target.closest("img") : null;
       if (imgEl && imgEl.src) {
         e.preventDefault();
         openImageLightbox(imgEl.currentSrc || imgEl.src, this.app, imgEl);
         return;
       }
-      const span = e.target instanceof HTMLElement ? e.target.closest(".er-hl") : null;
+      const span = e.target instanceof Element ? e.target.closest(".er-hl") : null;
       if (span) {
         e.preventDefault();
         this._openHlEdit(span.getAttribute("data-hl-id"));
@@ -14119,7 +17151,7 @@ const ReaderView = class extends ItemView {
       if (!this._editHlId) return;
       const t = e.target;
       if (this.hlPopup.contains(t)) return;
-      if (t instanceof HTMLElement && t.closest(".er-hl")) return;
+      if (t instanceof Element && t.closest(".er-hl")) return;
       this._hideHlPopup();
     });
     this.areaEl.addEventListener("contextmenu", (e) => {
@@ -14168,7 +17200,7 @@ const ReaderView = class extends ItemView {
       if (this.pager && this.pager.scrollMode && ["ArrowDown", "ArrowUp", "j", "k"].includes(e.key)) {
         e.preventDefault();
         const line = (Number(this.plugin.settings.fontSize) || 18) * (Number(this.plugin.settings.lineHeight) || 1.7);
-        this.pager.clip.scrollBy({ top: (e.key === "ArrowDown" || e.key === "j" ? 1 : -1) * line * 3, behavior: "smooth" });
+        this.pager.scrollOn((e.key === "ArrowDown" || e.key === "j" ? 1 : -1) * line * 3, true);
         return;
       }
       if (["ArrowRight", "ArrowDown", " ", "PageDown", "j", "l"].includes(e.key)) {
@@ -14253,6 +17285,10 @@ const ReaderView = class extends ItemView {
     r.style.setProperty("--er-accent", t.accent);
     r.style.setProperty("--er-muted", t.muted);
     r.toggleClass("er-eink", s.einkMode === true);
+    // A paper of its own: the frame around the page takes its colour too.
+    r.toggleClass("er-own-paper", s.einkMode === true || (s.theme || "auto") !== "auto");
+    r.toggleClass("er-dark-paper", s.einkMode !== true && s.theme === "dark");
+    r.toggleClass("er-plain-paper", s.einkMode !== true && (s.theme || "auto") === "auto");
     erApplyTexture(this.app, s, this.areaEl);
   }
   nav(dir) {
@@ -14262,29 +17298,51 @@ const ReaderView = class extends ItemView {
     if (this._lastNavTs && _now - this._lastNavTs < 90) return;
     this._lastNavTs = _now;
     this._lastActive = _now;
-    if (this._layoutWidthStale()) {
-      this.repaginate().then(() => this._navNow(dir)).catch(() => this._navNow(dir));
+    // Turned while the book is being laid out, the page would come from a
+    // half-built layout, and that place would be saved.
+    const busy = this._layoutStale() ? this.repaginate(true) : this._layoutTail;
+    if (busy) {
+      busy.then(() => this._navNow(dir), () => this._navNow(dir));
       return;
     }
     this._navNow(dir);
   }
   _navNow(dir) {
-    if (!this.bookHtml) return;
+    if (!erHasPages(this) || this.pager._unseen()) return;
     this._hideHlPopup();
     const [cur, total] = dir === "next" ? this.pager.next() : this.pager.prev();
     this.updateUI(cur, total);
     this.plugin.saveProgress(this.file.path, cur, total, this.pager.currentBlockIndex());
   }
-  // True when the page is laid out for a different width than it is displayed at.
+  // The voice went on, and then stopped, while the book stood behind another tab:
+  // show the paragraph it stopped at. Still reading, it turns the page itself.
+  _afterHidden() {
+    if (this._savedEarly && !this._earlyFile) erWhenLaidOut(this, () => erEarlyLoaded(this, this.file));
+    const b = this._voiceAt;
+    if (typeof b !== "number" || this._tts || this.pager._unseen()) return;
+    this._voiceAt = null;
+    this._jumpToBlock(b, false);
+  }
+  // True when the page is laid out for a different size than it is displayed at.
   // `builtWidth` is what the paginator actually measured, so this compares like
   // with like — the width the caller *intended* can differ from it.
-  _layoutWidthStale() {
-    if (!this.bookHtml || !this.pager || !this.pager.builtWidth) return false;
+  _layoutStale() {
+    if (!this.bookHtml || !this.pager) return false;
     if (this.containerEl.offsetParent === null) return false;
-    if (this._staleGaveUpAt === this.pager.builtWidth) return false;
     const now = this.areaEl.clientWidth;
     if (!now) return false;
-    return Math.abs(now - this.pager.builtWidth) >= 8;
+    if (this._relayoutOwed) return true;
+    if (!this.pager.builtWidth) return false;
+    if (this._staleGaveUpAt === this.pager.builtWidth) return false;
+    return Math.abs(now - this.pager.builtWidth) >= 8 || this._heightOff();
+  }
+  // The height counts too. In a window made lower the last lines of every page
+  // were cut off, along with the page number and the arrows under them. Not on
+  // a phone or a tablet: there the keyboard changes the height all the time.
+  _heightOff() {
+    const pg = this.pager;
+    if (erIsMobile(this.app) || !pg || !pg.builtHeight || !pg.clip || !pg.clip.isConnected) return false;
+    return Math.abs(pg.clip.offsetHeight - pg.builtHeight) >= 8;
   }
   // Manual save (💾 button / command): persist the current spot AND drop a
   // restore point, with a clear confirmation — like "saved" in a game.
@@ -14293,18 +17351,22 @@ const ReaderView = class extends ItemView {
       new Notice(__ertr("Нечего сохранять"));
       return;
     }
-    const cur = this.pager.spread, tot = this.pager.total;
-    const pct = this.plugin.saveNow(this.file.path, cur, tot, this.pager.currentBlockIndex());
-    new Notice(__ertr("Сохранено ✓ — {0}%", pct));
-    if (this.panelOpen === "settings") this._renderHistory();
+    erWhenLaidOut(this, () => {
+      const cur = this.pager.spread, tot = this.pager.total;
+      const pct = this.plugin.saveNow(this.file.path, cur, tot, this.pager.currentBlockIndex());
+      new Notice(__ertr("Сохранено ✓ — {0}%", pct));
+      if (this.panelOpen === "settings") this._renderHistory();
+    });
   }
   exportHighlights(evt) {
     if (!this.file) {
       new Notice(__ertr("Книга не открыта"));
       return;
     }
-    const list = erMergeHlGroups(enrichHighlights(this, this.plugin.getHighlights(this.file.path)));
-    exportHighlightsMenu(this.app, this.plugin, this.file, list, evt);
+    erWhenThere(this, erNever, () => {
+      const list = erMergeHlGroups(enrichHighlights(this, this.plugin.getHighlights(this.file.path)));
+      exportHighlightsMenu(this.app, this.plugin, this.file, list, evt);
+    }, false);
   }
   updateUI(cur, total) {
     if (cur == null && this.pager) cur = this.pager.spread;
@@ -14312,16 +17374,18 @@ const ReaderView = class extends ItemView {
     // В прокрутке листать нечего: стрелки и клик по краю там ничего не делают
     // и только занимают место. Класс снимает их из вида одним правилом.
     if (this.contentEl) this.contentEl.toggleClass("er-scrolling", !!(this.pager && this.pager.scrollMode));
-    const pct = total > 0 ? Math.round((cur + 1) / total * 100) : 0;
+    erStayAwake(this);
+    const { pct, of } = erShown(this, cur, total);
     this.pbarFill.style.width = `${pct}%`;
     const bp = erCurrentPage(this);
-    const where = this.ext === "pdf" ? __ertr("Разворот {0} из {1}", cur + 1, total) : `${cur + 1} / ${total}`;
-    const pageTxt = !bp ? "" : bp.total ? __ertr("стр. {0} из {1}", bp.page, bp.total) : __ertr("стр. {0}", bp.page);
+    const where = this.ext === "pdf" ? __ertr("Разворот {0} из {1}", cur + 1, of) : `${cur + 1} / ${of}`;
+    const pageTxt = !bp || this.ext === "cbz" && bp.page === cur + 1 ? "" : bp.total ? __ertr("стр. {0} из {1}", bp.page, bp.total) : __ertr("стр. {0}", bp.page);
     this.locEl.setText(pageTxt ? pageTxt + " \xB7 " + where : where);
     if (bp && bp.approx) this.locEl.setAttribute("aria-label", __ertr("Страницы как в бумажной книге: ≈1800 знаков на страницу. После точки — экраны читалки."));
     erTrackPages(this);
+    erNoteBackCheck(this, cur);
     this.pctEl.setText(`${pct}%`);
-    if (this.topLocEl) this.topLocEl.setText(`${cur + 1} / ${total} · ${pct}%`);
+    if (this.topLocEl) this.topLocEl.setText(`${cur + 1} / ${of} · ${pct}%`);
     erPaintTimeLeft(this);
     renderVisibleFigures(this);
     window.setTimeout(() => erPdfLayoutHint(this), 700);
@@ -14470,8 +17534,7 @@ const ReaderView = class extends ItemView {
       const d = new Date(snap.ts || snap.lastRead || Date.now());
       const mark = snap.manual ? "\u{1F4BE} " : "";
       chip.setText(`${mark}${snap.percent}% \xB7 ${d.toLocaleString(erLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`);
-      chip.addEventListener("click", () => {
-        if (!this.bookHtml) return;
+      chip.addEventListener("click", () => erWhenThere(this, erNever, () => {
         const total = this.pager.total;
         let target;
         if (typeof snap.block === "number" && snap.block >= 0) {
@@ -14485,7 +17548,7 @@ const ReaderView = class extends ItemView {
         if (this.file) this.plugin.saveProgress(this.file.path, cur, tot, this.pager.currentBlockIndex());
         this.closePanel();
         new Notice(__ertr("Вернулись к {0}%", snap.percent));
-      });
+      }));
     });
   }
   buildTocPanel() {
@@ -14535,14 +17598,18 @@ const ReaderView = class extends ItemView {
       new Notice(__ertr("Нечего обновлять"));
       return;
     }
+    // Read off a finished layout only: half built, it says «the first page».
+    if (this._layoutTail) await this._layoutTail;
+    if (!erHasPages(this)) return;
     const cur = this.pager.spread, tot = this.pager.total;
     this.plugin.saveProgress(this.file.path, cur, tot, this.pager.currentBlockIndex());
+    const saved = this.plugin.getProgress(this.file.path);
     const pct = this.pager.currentPct;
     this._hideHlPopup();
     this.closePanel();
     await this.plugin.refreshHighlights();
     this._lastWidth = this.areaEl.clientWidth;
-    await this.paginate(pct);
+    await this.paginate(pct, saved ? saved.block : null, saved);
     new Notice(__ertr("Обновлено"));
   }
   // ── Highlights: render / select / navigate ────────────
@@ -14683,6 +17750,10 @@ const ReaderView = class extends ItemView {
     if (this.hlPopup) this.hlPopup.classList.remove("er-hl-popup-on");
   }
   goToHighlight(id) {
+    const hl = this.file ? this.plugin.getHighlights(this.file.path).find((h) => h.id === id) : null;
+    erWhenThere(this, () => !hl || !erBeyond(this, hl.block), () => erLeap(this, () => this._goToHighlightNow(id)));
+  }
+  _goToHighlightNow(id) {
     const flow = this.pager.flow;
     const span = flow == null ? void 0 : flow.querySelector(`[data-hl-id="${id}"]`);
     // Нарисованного выделения может не быть: в PDF страницы подставляются по
@@ -14695,7 +17766,7 @@ const ReaderView = class extends ItemView {
         new Notice(__ertr("Выделение не найдено"));
         return;
       }
-      const [c2, t2] = this.pager.jumpTo(this.pager.spreadForBlock(hl.block));
+      const [c2, t2] = this.pager.jumpToSpot(this.pager.spreadForBlock(hl.block), hl.block, 0);
       this.updateUI(c2, t2);
       if (this.file) this.plugin.saveProgress(this.file.path, c2, t2, this.pager.currentBlockIndex());
       this.closePanel();
@@ -14708,9 +17779,9 @@ const ReaderView = class extends ItemView {
       });
       return;
     }
-    const rel = span.getBoundingClientRect().left - flow.getBoundingClientRect().left;
-    const spread = Math.max(0, Math.floor(rel / this.pager.sw + 1e-3));
-    const [cur, tot] = this.pager.jumpTo(spread);
+    // By its place in the text, whichever way the book is read: while scrolling
+    // nothing stands to the side, and the list led to the start of the book.
+    const [cur, tot] = this.pager.jumpToSpot(this.pager.spreadForEl(span), -1, 0, span);
     this.updateUI(cur, tot);
     if (this.file) this.plugin.saveProgress(this.file.path, cur, tot, this.pager.currentBlockIndex());
     this.closePanel();
@@ -14724,6 +17795,7 @@ const ReaderView = class extends ItemView {
     const list = this.file ? this.plugin.getHighlightQuotes(this.file.path) : [];
     if (!list.length) {
       p.createDiv("er-toc-empty").setText(__ertr("Пока нет выделений.\nВыделите текст и выберите цвет."));
+      erClipsLink(this, p);
       return;
     }
     const exp = p.createDiv("er-hl-export");
@@ -14750,6 +17822,9 @@ const ReaderView = class extends ItemView {
         menu.addItem((it) => it.setTitle(__ertr("Текстом в заметку книги")).setIcon("text-quote").onClick(() => {
           sendQuoteToBookNote(this, hl);
         }));
+        menu.addItem((it) => it.setTitle(__ertr("Цитата картинкой…")).setIcon("image").onClick(() => {
+          new ErCardModal(this, hl).open();
+        }));
         menu.showAtMouseEvent(e);
       };
       const more = item.createDiv("er-hl-more");
@@ -14768,11 +17843,21 @@ const ReaderView = class extends ItemView {
       });
       item.addEventListener("click", () => this.goToHighlight(hl.id));
       item.addEventListener("contextmenu", showHlMenu);
+      if (!Platform.isMobile) {
+        item.draggable = true;
+        item.addEventListener("dragstart", (e) => erDragOut(this, e, hl));
+      }
     });
   }
   async onClose() {
     erToggleAutoScroll(this, false);
+    erLetSleep();
     erTtsStop(this);
+    erFootnoteClose(this);
+    if (this._pdfLazy && this._pdfLazy.destroy) this._pdfLazy.destroy();
+    this._pdfLazy = null;
+    this._openToken = (this._openToken || 0) + 1;
+    this._closing = true;
     erDailyLogFlush(this.plugin);
     erHideVeil(this);
     let _a;
@@ -14806,7 +17891,22 @@ function bookCategoryOf(bookPath, booksFolder) {
   return i > 0 ? rel.slice(0, i) : "";
 }
 // Reading state of a book, for the status chips.
-function bookStatusOf(prog) {
+// The shelf a reader put the book on by hand: next, reading, done. "Next" is a
+// plan, so it ends by itself once the book is read further than it was then.
+const ER_SHELVES = [["reading", "Читаю"], ["next", "Дальше"], ["done", "Прочитано"]];
+function bookShelfOf(settings, bookPath, prog) {
+  const v = ((settings && settings.bookShelf) || {})[bookPath];
+  if (!v || !ER_SHELVES.some(([id]) => id === v.s)) return "";
+  if (v.s === "next" && prog && (prog.lastRead || 0) > (v.t || 0) && (prog.percent || 0) > (v.p || 0)) return "";
+  return v.s;
+}
+function bookRatingOf(settings, bookPath) {
+  const v = ((settings && settings.bookRatings) || {})[bookPath], n = Number(v && v.n);
+  return n >= 1 && n <= 5 ? Math.round(n) : 0;
+}
+const erStars = (n) => "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(n);
+function bookStatusOf(prog, shelf) {
+  if (shelf) return shelf;
   if (!prog || !prog.lastRead) return "new";
   const pct = typeof prog.percent === "number" ? prog.percent : 0;
   if (pct >= 98) return "done";
@@ -14816,12 +17916,12 @@ function bookStatusOf(prog) {
 // The chips shown above the grid: status groups first (what you're doing right
 // now matters more than where a file sits), then one chip per folder. Empty
 // groups are dropped so the bar only ever offers filters that lead somewhere.
-function buildLibChips(files, booksFolder, getProgress, getTags, activeChip, extraFolders) {
-  const statuses = { reading: 0, new: 0, done: 0 };
+function buildLibChips(files, booksFolder, getProgress, getTags, activeChip, extraFolders, getShelf) {
+  const statuses = { reading: 0, next: 0, new: 0, done: 0 };
   const folders = /* @__PURE__ */ new Map();
   const tags = /* @__PURE__ */ new Map();
   for (const f of files) {
-    statuses[bookStatusOf(getProgress(f.path))]++;
+    statuses[bookStatusOf(getProgress(f.path), getShelf && getShelf(f.path))]++;
     const cat = bookCategoryOf(f.path, booksFolder);
     folders.set(cat, (folders.get(cat) || 0) + 1);
     for (const t of (getTags ? getTags(f.path) : [])) tags.set(t, (tags.get(t) || 0) + 1);
@@ -14834,6 +17934,7 @@ function buildLibChips(files, booksFolder, getProgress, getTags, activeChip, ext
   }
   const chips = [{ id: "all", label: __ertr("Все"), count: files.length }];
   if (statuses.reading) chips.push({ id: "status:reading", label: __ertr("Читаю"), count: statuses.reading });
+  if (statuses.next) chips.push({ id: "status:next", label: __ertr("Дальше"), count: statuses.next });
   if (statuses.new) chips.push({ id: "status:new", label: __ertr("Не начатые"), count: statuses.new });
   if (statuses.done) chips.push({ id: "status:done", label: __ertr("Прочитано"), count: statuses.done });
   // Reader-assigned categories come before folders: they were chosen on purpose,
@@ -14881,12 +17982,12 @@ function buildLibChips(files, booksFolder, getProgress, getTags, activeChip, ext
   return chips;
 }
 // Apply the active chip + the search box.
-function filterLibBooks(files, chipId, query, booksFolder, getProgress, getTags) {
+function filterLibBooks(files, chipId, query, booksFolder, getProgress, getTags, getShelf) {
   const needle = (query || "").trim().toLowerCase();
   return files.filter((f) => {
     if (needle && !f.basename.toLowerCase().includes(needle)) return false;
     if (!chipId || chipId === "all") return true;
-    if (chipId.startsWith("status:")) return bookStatusOf(getProgress(f.path)) === chipId.slice(7);
+    if (chipId.startsWith("status:")) return bookStatusOf(getProgress(f.path), getShelf && getShelf(f.path)) === chipId.slice(7);
     if (chipId.startsWith("folder:")) {
       // Prefix, not equality: choosing "История" should also show the books in
       // "История/Древний мир". A reader asked for exactly this — folders with
@@ -14919,6 +18020,470 @@ function parseBookTags(raw) {
     .map((t) => t.trim().replace(/^#+/, "").trim())
     .filter(Boolean)
     .filter((t, i, a) => a.indexOf(t) === i);
+}
+// The shelf and the stars of one book: from its card, and from the reading panel.
+// «Цитата картинкой»: the passage on a card, to save, to copy or to send.
+// How it looks and its shape are remembered, the line under it for each book.
+const ER_CARD_LOOKS = [["page", "Как в книге"], ["light", "Светлая"], ["dark", "Тёмная"], ["tone", "В цвет выделения"], ["cover", "С обложкой"]];
+const ER_CARD_SHAPES = [["square", "Квадрат"], ["tall", "Портрет"], ["story", "Сторис"]];
+const ErCardModal = class extends Modal {
+  constructor(view, hl) {
+    super(view.app);
+    this.view = view;
+    this.plugin = view.plugin;
+    this.file = view.file;
+    this.hl = hl;
+  }
+  onOpen() {
+    const c = this.contentEl, s = this.plugin.settings;
+    this.modalEl.addClass("er-shelf-modal", "er-card-modal");
+    c.createDiv("er-confirm-title").setText(__ertr("Цитата картинкой"));
+    this.canvas = c.createDiv("er-card-view").createEl("canvas");
+    this.canvas.setAttribute("role", "img");
+    this.canvas.setAttribute("aria-label", this.hl.text);
+    this._note = c.createDiv("er-card-note");
+    // The page as it looks now: read off the reader, whose colours may come from
+    // the theme of Obsidian.
+    const probe = this.view.contentEl.createDiv("er-card-probe"), st = getComputedStyle(probe);
+    this.page = { bg: st.backgroundColor, fg: st.color };
+    probe.remove();
+    this.family = getComputedStyle(this.view.pager.flow).fontFamily;
+    const row = (title, list, key, def) => {
+      c.createDiv("er-shelf-lbl").setText(__ertr(title));
+      const box = c.createDiv("er-shelf-row"), all = [];
+      for (const [id, label] of list) {
+        const b = box.createEl("button", { text: __ertr(label), cls: "er-shelf-btn" });
+        all.push([id, b]);
+        b.addEventListener("click", async () => { s[key] = id; show(); this._draw(); await this.plugin.saveAll(); });
+      }
+      const show = () => { const now = list.some(([id]) => id === s[key]) ? s[key] : def; for (const [id, b] of all) { b.toggleClass("er-shelf-on", id === now); b.setAttribute("aria-pressed", String(id === now)); } };
+      show();
+      return all;
+    };
+    const looks = row("Фон", ER_CARD_LOOKS, "cardLook", "page");
+    row("Форма", ER_CARD_SHAPES, "cardShape", "square");
+    c.createDiv("er-shelf-lbl").setText(__ertr("Подпись"));
+    const cap = c.createEl("input", { type: "text", cls: "er-card-cap" });
+    this.caption = cap.value = (s.cardCaptions || {})[this.file.path] || erBookTitle(this.file);
+    cap.addEventListener("input", () => { this.caption = cap.value; this._draw(); });
+    cap.addEventListener("change", async () => {
+      const all = s.cardCaptions || (s.cardCaptions = {}), v = cap.value.trim();
+      // Taken away, it stays as an empty one: the other device would bring it back.
+      all[this.file.path] = v === erBookTitle(this.file) ? "" : v;
+      await this.plugin.saveAll();
+    });
+    const foot = c.createDiv("modal-button-container");
+    foot.createEl("button", { text: __ertr("Сохранить"), cls: "mod-cta" }).addEventListener("click", () => { void this._save(); });
+    foot.createEl("button", { text: __ertr("Копировать") }).addEventListener("click", () => { void this._copy(); });
+    const nav = (c.ownerDocument.defaultView || window).navigator;
+    if (typeof nav.canShare === "function" && nav.canShare({ files: [new File(["x"], "x.png", { type: "image/png" })] })) {
+      foot.createEl("button", { text: __ertr("Поделиться") }).addEventListener("click", () => { void this._share(nav); });
+    }
+    this._draw();
+    const [, coverBtn] = looks.find(([id]) => id === "cover");
+    coverBtn.addClass("er-hidden");
+    void erCoverPicture(this.app, this.plugin, this.file).then((img) => {
+      if (!img || !this.canvas) return;
+      this.cover = img;
+      coverBtn.removeClass("er-hidden");
+      if (s.cardLook === "cover") this._draw();
+    });
+  }
+  _draw() {
+    const s = this.plugin.settings, tone = hlColorCss(this.hl.color || "yellow"), solid = tone.replace(/,[^,]*\)$/, ",1)");
+    const look = s.cardLook === "cover" && !this.cover ? "page" : s.cardLook;
+    const o = look === "light" ? { bg: "#ffffff", fg: "#1b1c1f", mark: tone }
+      : look === "dark" ? { bg: "#14171c", fg: "#f0efec", mark: tone }
+        : look === "tone" ? { bg: solid, fg: "#1b1a17" }
+          : look === "cover" ? { bg: "#14171c", fg: "#ffffff", cover: this.cover }
+            : { ...this.page, mark: tone };
+    const { cut } = drawCard(this.canvas, { ...o, text: this.hl.text, caption: this.caption, family: this.family, shape: s.cardShape || "square" });
+    this._note.setText(cut ? __ertr("Цитата длинная: на картинку поместилось только начало.") : "");
+    // Ready before a button is pressed: a phone lets a picture be copied or sent
+    // only at the very moment of the tap.
+    this._blob = null;
+    this._made = new Promise((r) => this.canvas.toBlob((b) => { this._blob = b; r(b); }, "image/png"));
+  }
+  _name() { return `${erBookTitle(this.file).replace(/[\\/:*?"<>|#^[\]]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 60) || "quote"} - ${__ertr("цитата")}.png`; }
+  async _save() {
+    try {
+      const blob = this._blob || await this._made, fm = this.app.fileManager, name = this._name();
+      const note = erBookNoteFile(this.app, this.plugin, this.file), from = note ? note.path : "";
+      let path = "";
+      if (typeof fm.getAvailablePathForAttachment === "function") path = await fm.getAvailablePathForAttachment(name, from);
+      else for (let i = 0; !path || this.app.vault.getAbstractFileByPath(path); i++) path = i ? name.replace(/\.png$/, ` ${i}.png`) : name;
+      const made = await erNewFile(this.app, path, await blob.arrayBuffer());
+      new Notice(__ertr("Картинка сохранена: {0}", made.path), 7000);
+      this.close();
+    } catch (e) {
+      console.error("Book Reader: could not save the quote picture", e);
+      new Notice(__ertr("Не удалось сохранить картинку"));
+    }
+  }
+  async _copy() {
+    try {
+      const w = this.contentEl.ownerDocument.defaultView || window;
+      await w.navigator.clipboard.write([new w.ClipboardItem({ "image/png": this._blob || this._made })]);
+      new Notice(__ertr("Скопировано ✓"));
+    } catch (e) {
+      console.warn("Book Reader: the picture was not copied", e);
+      new Notice(__ertr("Здесь картинку не скопировать. Сохраните её."));
+    }
+  }
+  async _share(nav) {
+    const blob = this._blob || await this._made;
+    try { await nav.share({ files: [new File([blob], this._name(), { type: "image/png" })] }); }
+    catch (e) { if (!e || e.name !== "AbortError") new Notice(__ertr("Не получилось поделиться. Сохраните картинку.")); }
+  }
+  onClose() {
+    this.canvas = null;
+    this.contentEl.empty();
+  }
+};
+// Safari with much to do may draw nothing of a picture that has said it is ready.
+// A cover drawn that way is kept for good, white. So it is looked at, and drawn
+// again a moment later; what is clear all over stays as it is.
+// Safari под нагрузкой иногда рисует пустоту: обложка осталась бы белой навсегда.
+async function erDrawn(img, w, h) {
+  const cv = document.createElement("canvas");
+  cv.width = Math.max(1, Math.round(w));
+  cv.height = Math.max(1, Math.round(h));
+  const ctx = cv.getContext("2d");
+  for (let i = 0; i < 12; i++) {
+    ctx.drawImage(img, 0, 0, cv.width, cv.height);
+    const px = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    for (let k = 3; k < px.length; k += 28) if (px[k]) return cv;
+    await new Promise((r) => { window.setTimeout(r, 60); });
+  }
+  return cv;
+}
+// The cover for drawing on: from the note or chosen in the library when it is a
+// file of the vault, else the one the library made. A picture by address would
+// spoil the canvas: nothing drawn with it can be saved.
+async function erCoverPicture(app, plugin, file) {
+  const shown = erBookNoteCover(app, plugin, file) || erChosenCover(app, plugin, file);
+  const own = shown && app.vault.getFiles().find((f) => ER_IMG_EXT.test(f.extension) && app.vault.getResourcePath(f) === shown);
+  let src = plugin.thumbCache[file.path] || "", off = null;
+  try {
+    if (own) {
+      src = URL.createObjectURL(new Blob([await app.vault.readBinary(own)], { type: own.extension === "svg" ? "image/svg+xml" : "" }));
+      off = () => URL.revokeObjectURL(src);
+    }
+    if (!/^(data:image\/|blob:)/.test(src)) return null;
+    const img = new Image();
+    img.src = src;
+    await img.decode();
+    const w = img.naturalWidth, k = Math.min(1, 200 / (w || 1));
+    return w > 0 ? await erDrawn(img, w * k, img.naturalHeight * k) : null;
+  } catch { return null; } finally { if (off) window.setTimeout(off, 0); }
+}
+const ErShelfModal = class extends Modal {
+  constructor(app, plugin, file, onDone) {
+    super(app);
+    this.plugin = plugin;
+    this.file = file;
+    this.onDone = onDone;
+  }
+  onOpen() {
+    this.modalEl.addClass("er-shelf-modal");
+    this._draw();
+  }
+  _draw() {
+    const c = this.contentEl, s = this.plugin.settings, path5 = this.file.path;
+    c.empty();
+    c.createDiv("er-confirm-title").setText(erBookTitle(this.file));
+    c.createDiv("er-shelf-lbl").setText(__ertr("Полка"));
+    const row = c.createDiv("er-shelf-row");
+    const cur = bookShelfOf(s, path5, this.plugin.getProgress(path5));
+    for (const [id, label] of [["", "По прогрессу"], ...ER_SHELVES]) {
+      const b = row.createEl("button", { text: __ertr(label), cls: "er-shelf-btn" });
+      b.toggleClass("er-shelf-on", cur === id);
+      b.setAttribute("aria-pressed", String(cur === id));
+      b.addEventListener("click", async () => { await this.plugin.setBookShelf(path5, id); this._changed = true; this._draw(); });
+    }
+    c.createDiv("er-shelf-lbl").setText(__ertr("Оценка"));
+    const stars = c.createDiv("er-shelf-stars"), has = bookRatingOf(s, path5);
+    for (let n = 1; n <= 5; n++) {
+      const b = stars.createEl("button", { text: n <= has ? "★" : "☆", cls: "er-shelf-star" });
+      b.toggleClass("er-shelf-on", n <= has);
+      b.setAttribute("aria-label", __ertr("Оценка: {0} из 5", n));
+      // A second tap on the same star takes the rating away.
+      b.addEventListener("click", async () => { await this.plugin.setBookRating(path5, n === has ? 0 : n); this._changed = true; this._draw(); });
+    }
+    const foot = c.createDiv("modal-button-container");
+    foot.createEl("button", { text: __ertr("Готово"), cls: "mod-cta" }).addEventListener("click", () => this.close());
+  }
+  onClose() {
+    this.contentEl.empty();
+    if (this._changed && this.onDone) this.onDone();
+  }
+};
+// What cannot be taken back asks once more, on the button itself: the places of
+// every book and all the highlights used to go at a single tap.
+function erSureButton(b, label, sure, fn) {
+  let armed = 0;
+  const calm = () => { window.clearTimeout(armed); armed = 0; b.setButtonText(label); };
+  b.setButtonText(label).setWarning().onClick(async () => {
+    if (!armed) {
+      b.setButtonText(sure);
+      armed = window.setTimeout(calm, 4e3);
+      return;
+    }
+    calm();
+    await fn();
+  });
+}
+// ── Highlights from KOReader and Kindle ─────────────────────────────────────
+// The paragraphs of a book, numbered the way highlights number them. An open
+// book gives its own; otherwise the file is read, and nothing is drawn.
+async function erBookParagraphs(plugin, file) {
+  const texts = (root) => [...root.querySelectorAll("p,h1,h2,h3,h4")].map((b) => b.textContent || "");
+  const open = plugin._readers().find((r) => r.file && r.file.path === file.path && !r._earlyFile && r.pager && r.pager.flow);
+  if (open) return texts(open.pager.flow);
+  const { html, lazy } = await extractBook(file, plugin.app, plugin.settings);
+  if (lazy && lazy.destroy) lazy.destroy();
+  return texts(new DOMParser().parseFromString(html, "text/html"));
+}
+// KOReader keeps its own data beside a book: Emma.epub → Emma.sdr/metadata.epub.lua.
+// It can also keep all of them in a folder of their own, so the rest of the
+// vault is looked through by the same names.
+function erKoreaderFile(app, file) {
+  const dir = file.parent && file.parent.path !== "/" ? file.parent.path + "/" : "", name = `metadata.${file.extension}.lua`;
+  const near = app.vault.getAbstractFileByPath(erPath(`${dir}${file.basename}.sdr/${name}`));
+  if (near instanceof TFile) return near;
+  const folder = `${file.basename}.sdr`.toLowerCase();
+  return app.vault.getFiles().filter((f) => f.name.toLowerCase() === name.toLowerCase() && f.parent && f.parent.name.toLowerCase() === folder)
+    .sort((a, b) => b.stat.mtime - a.stat.mtime)[0] || null;
+}
+function erKoreaderBooks(plugin) {
+  const books = plugin.bookFiles();
+  if (!plugin.app.vault.getFiles().some((f) => /^metadata\.[^.]+\.lua$/i.test(f.name))) return [];
+  return books.map((file) => ({ file, lua: erKoreaderFile(plugin.app, file) })).filter((x) => x.lua);
+}
+function erKoSeen(plugin, file, lua, book) {
+  const seen = plugin.settings.koSeen || (plugin.settings.koSeen = {});
+  seen[file.path] = { m: lua.stat.mtime, t: book.items.reduce((m, x) => Math.max(m, x.time || 0), 0) };
+}
+// Which book of the library a title from another reader stands for. File names
+// carry the title one way or another: «Austen - Emma», «emma_ws».
+// → { file, sure } or null. Not sure: its words are asked too (importClips).
+function erBookByTitle(plugin, title, authors) {
+  const bare = String(title || "").replace(/\s*[([（【].*$/, "") || String(title || ""), want = letters(bare).out;
+  // «Sapiens: A Brief History of Humankind» is «Sapiens» in most file names.
+  const head = bare.split(/[:：]|\s[–—-]\s/)[0], start = letters(head).out;
+  const tail = bare.slice(head.length).replace(/^[\s:：–—-]+/, ""), end = letters(tail).out;
+  const words = (t) => t.split(/[^\p{L}\p{N}]+/u).map((w) => letters(w).out).filter(Boolean);
+  // A short title is met inside other words («Оно» in «Экономика»).
+  const holds = (f, t, w) => letters(f.basename).out.includes(w) && (w.length > 6 || /[\u3040-\u30ff\u3400-\u9fff]/.test(w)
+    || words(f.basename).some((_, i, own) => words(t).every((x, k) => own[i + k] === x)));
+  const who = String(authors || "").split(/[^\p{L}]+/u).map((w) => letters(w).out).filter((w) => w.length > 3 || /[\u3400-\u9fff]/.test(w));
+  if (want.length < 2) return null;
+  let best = null, top = 0;
+  for (const f of plugin.bookFiles()) {
+    const has = letters(f.basename).out, by = who.some((w) => has.includes(w)), part = start.length > 1 && holds(f, head, start);
+    // «…Rings 2 - The Two Towers» has both halves of «…Rings: The Two Towers».
+    const n = has === want ? 5 : holds(f, bare, want) ? 3 + want.length / has.length : part && end.length > 1 && holds(f, tail, end) ? 3 : by && part ? 1.5 : has.length >= 5 && want.includes(has) ? 2 : 0;
+    if (n && n + (by ? 1 : 0) > top) { top = n + (by ? 1 : 0); best = { file: f, sure: n >= 3 }; }
+  }
+  return best;
+}
+const ErLibraryPicker = class extends FuzzySuggestModal {
+  constructor(app, plugin, onPick) {
+    super(app);
+    this.plugin = plugin;
+    this.onPick = onPick;
+    this.setPlaceholder(__ertr("Какая это книга?"));
+  }
+  getItems() { return this.plugin.bookFiles(); }
+  getItemText(f) { return erBookTitle(f); }
+  onChooseItem(f) { this.onPick(f); }
+};
+const ErClipsModal = class extends Modal {
+  // `file`: opened from one book; without it, any number of books at once.
+  constructor(app, plugin, file, onDone) {
+    super(app);
+    this.plugin = plugin;
+    this.file = file || null;
+    this.onDone = onDone;
+    this.rows = [];
+  }
+  onOpen() {
+    this.modalEl.addClass("er-clips-modal");
+    this._start();
+  }
+  _start() {
+    const c = this.contentEl;
+    c.empty();
+    c.createDiv("er-confirm-title").setText(__ertr("Выделения из KOReader и Kindle"));
+    if (this.file) c.createDiv("er-clips-book").setText(erBookTitle(this.file));
+    const lua = this.file && erKoreaderFile(this.app, this.file);
+    const near = this.file ? (lua ? [{ file: this.file, lua }] : []) : erKoreaderBooks(this.plugin);
+    if (near.length) {
+      const box = c.createDiv("er-clips-found");
+      box.createDiv().setText(this.file ? __ertr("В хранилище есть данные KOReader для этой книги.") : __ertr("В хранилище есть данные KOReader. Книг: {0}.", near.length));
+      box.createEl("button", { text: __ertr("Перенести"), cls: "mod-cta" }).addEventListener("click", () => { void this._takeKoreader(near); });
+    }
+    const how = c.createDiv("er-clips-how");
+    const line = (name, text) => { const p = how.createDiv(); p.createEl("strong", { text: name }); p.createDiv().setText(text); };
+    line("KOReader", __ertr("Файл metadata.epub.lua из папки «Название книги.sdr»: она лежит рядом с книгой на читалке. Подойдёт и выгрузка выделений в JSON."));
+    line("Kindle", __ertr("Файл «My Clippings.txt» из папки documents на самом Kindle."));
+    const foot = c.createDiv("modal-button-container");
+    foot.createEl("button", { text: __ertr("Выбрать файл…"), cls: near.length ? "" : "mod-cta" }).addEventListener("click", () => this._pick());
+    foot.createEl("button", { text: __ertr("Отмена") }).addEventListener("click", () => this.close());
+  }
+  _pick() {
+    const doc = docOf(this.contentEl), inp = doc.createElement("input");
+    inp.type = "file";
+    inp.multiple = true;
+    // Phones do not know what a .lua is and would show it greyed out.
+    if (!Platform.isMobile) inp.accept = ".lua,.txt,.json";
+    inp.addClass("er-hidden");
+    inp.addEventListener("change", async () => {
+      const files = Array.from(inp.files || []);
+      inp.remove();
+      if (files.length) await this._takeFiles(files);
+    });
+    doc.body.appendChild(inp);
+    inp.click();
+  }
+  _busy() {
+    const c = this.contentEl;
+    c.empty();
+    c.createDiv("er-confirm-title").setText(__ertr("Выделения из KOReader и Kindle"));
+    this._say = c.createDiv("er-clips-busy");
+    this._say.setText(__ertr("Ищем места в книге…"));
+  }
+  async _takeKoreader(list) {
+    this._busy();
+    this._fromVault = true;
+    for (const { file, lua } of list) {
+      if (list.length > 1) this._say.setText(erBookTitle(file));
+      try {
+        const book = readClips(await this.app.vault.read(lua))[0];
+        if (!book) { this.rows.push({ title: erBookTitle(file), error: true }); continue; }
+        await this._bring(file, book);
+        erKoSeen(this.plugin, file, lua, book);
+      } catch (e) { this.rows.push({ title: erBookTitle(file), error: e }); console.warn("Book Reader: KOReader data", lua.path, e); }
+    }
+    await this.plugin.saveAll();
+    this._results();
+  }
+  async _takeFiles(files) {
+    const others = [];
+    this._busy();
+    for (const f of files) {
+      let books = [];
+      try { books = readClips(decodeText(await f.arrayBuffer())); } catch (e) { console.warn("Book Reader: clippings", f.name, e); }
+      if (!books.length) { this.rows.push({ title: f.name, error: true }); continue; }
+      // Opened from a book: its highlights, picked by title when there are many.
+      const one = this.file && books.length === 1 ? books[0] : null;
+      for (const book of one ? [one] : books) {
+        const hit = one ? null : erBookByTitle(this.plugin, book.title, book.authors), file = one ? this.file : hit && hit.file;
+        if (this.file && (!file || file.path !== this.file.path)) { others.push({ title: book.title || f.name, book, here: true, known: !!file }); continue; }
+        if (!file) { this.rows.push({ title: book.title || f.name, book }); continue; }
+        this._say.setText(erBookTitle(file));
+        try {
+          if (await this._bring(file, book, hit && (hit.sure ? "sure" : "like"))) continue;
+          if (this.file) others.push({ title: book.title || f.name, book, here: true });
+          else this.rows.push({ title: book.title || f.name, book, like: erBookTitle(file) });
+        } catch (e) { this.rows.push({ title: erBookTitle(file), error: e }); console.warn("Book Reader: clippings", file.path, e); }
+      }
+    }
+    // The title inside did not lead to this book: let the reader say which it is.
+    // First those that are no other book of the library.
+    if (this.file && (others.length ? !this.rows.some((r) => r.file) : !this.rows.length)) this.rows.push({ title: erBookTitle(this.file), none: true }, ...others.filter((r) => !r.known), ...others.filter((r) => r.known));
+    this._results();
+  }
+  // `title`: how the book was found, see importClips. False: not that book.
+  async _bring(file, book, title) {
+    const r = await this.plugin.importClips(file, book, { title });
+    if (r.wrong) return false;
+    this.rows.push({ title: erBookTitle(file), file, ...r });
+    if (r.added.length || Object.keys(r.set).length) this._changed = true;
+    return true;
+  }
+  _results() {
+    const c = this.contentEl;
+    c.empty();
+    const sum = this.rows.reduce((n, r) => n + (r.quotes || 0), 0);
+    c.createDiv("er-confirm-title").setText(this.rows.some((r) => r.none) ? __ertr("Выделения из KOReader и Kindle") : __ertr("Перенесено выделений: {0}", sum));
+    const list = c.createDiv("er-clips-list");
+    for (const r of this.rows) {
+      const row = list.createDiv("er-clips-row");
+      row.createDiv("er-clips-name").setText(r.title);
+      const say = row.createDiv("er-clips-say");
+      if (r.error) {
+        // `true`: the file with the highlights; anything else: the book itself.
+        say.setText(r.error === true ? __ertr("Файл не прочитан: это не данные KOReader и не My Clippings.txt.") : r.error.told ? r.error.message : __ertr("Не удалось открыть книгу."));
+        continue;
+      }
+      if (r.none) { say.setText(this.rows.some((x) => x.here) ? __ertr("Этой книги в файле не нашлось. Если она названа там иначе, выберите её ниже.") : __ertr("В файле нет выделений из этой книги.")); continue; }
+      if (r.here) {
+        say.setText(__ertr("Выделений: {0}", r.book.items.length));
+        row.createEl("button", { text: __ertr("Перенести") }).addEventListener("click", async () => {
+          this.rows = [];
+          this._busy();
+          try { await this._bring(this.file, r.book); } catch (e) { this.rows.push({ title: r.title, error: e }); console.warn("Book Reader: clippings", this.file.path, e); }
+          this._results();
+        });
+        continue;
+      }
+      if (r.book) {
+        say.setText(r.like ? __ertr("Похоже на «{0}», но слова не сходятся. Выделений: {1}", r.like, r.book.items.length) : __ertr("Этой книги нет в библиотеке. Выделений: {0}", r.book.items.length));
+        row.createEl("button", { text: __ertr("Выбрать книгу…") }).addEventListener("click", () => new ErLibraryPicker(this.app, this.plugin, async (file) => {
+          this.rows.splice(this.rows.indexOf(r), 1);
+          this._busy();
+          try { await this._bring(file, r.book); } catch (e) { this.rows.push({ title: r.title, error: e }); }
+          this._results();
+        }).open());
+        continue;
+      }
+      const bits = [__ertr("Перенесено: {0}", r.quotes)];
+      if (r.had) bits.push(__ertr("уже были: {0}", r.had));
+      if (r.missing.length) bits.push(__ertr("не перенеслись: {0}", r.missing.length));
+      if (r.set.place) bits.push(__ertr("место чтения"));
+      if (r.set.rating) bits.push(__ertr("оценка"));
+      if (r.set.shelf) bits.push(__ertr("полка «Прочитано»"));
+      say.setText(bits.join(", "));
+      if (r.missing.length) {
+        const d = row.createEl("details", { cls: "er-clips-miss" });
+        d.createEl("summary", { text: __ertr("Что не перенеслось") });
+        for (const x of r.missing) {
+          const one = d.createDiv();
+          one.setText(x.text);
+          if (x.note) one.createDiv("er-clips-note").setText(x.note);
+          one.createDiv("er-clips-why").setText(x.many ? __ertr("Эти слова в книге не раз, место не определить.") : __ertr("Этих слов нет в тексте книги."));
+        }
+      }
+    }
+    if (this._fromVault) {
+      const lab = c.createEl("label", { cls: "er-confirm-check er-clips-auto" });
+      const box = lab.createEl("input", { type: "checkbox" });
+      box.checked = this.plugin.settings.koAuto !== false;
+      this.plugin.settings.koAuto = box.checked;
+      void this.plugin.saveAll();
+      box.addEventListener("change", () => { this.plugin.settings.koAuto = box.checked; void this.plugin.saveAll(); });
+      lab.createSpan({ text: __ertr("Новые выделения из KOReader переносить самим, когда книга открывается") });
+    }
+    const foot = c.createDiv("modal-button-container");
+    foot.createEl("button", { text: __ertr("Готово"), cls: "mod-cta" }).addEventListener("click", () => this.close());
+    if (this.rows.some((r) => r.added && (r.added.length || Object.keys(r.set).length))) foot.createEl("button", { text: __ertr("Отменить перенос") }).addEventListener("click", async () => {
+      for (const r of this.rows) if (r.added) await this.plugin.undoClips(r.file, r);
+      new Notice(__ertr("Перенос отменён"));
+      this.close();
+    });
+  }
+  onClose() {
+    this.contentEl.empty();
+    if (this._changed && this.onDone) this.onDone();
+  }
+};
+// Under the list of highlights in both readers.
+function erClipsLink(view, parent) {
+  if (!view.file || view.file.extension === "md") return;
+  const b = parent.createDiv("er-panel-link er-panel-link-spaced er-clips-link");
+  b.setText(__ertr("Перенести из KOReader или Kindle…"));
+  b.addEventListener("click", () => new ErClipsModal(view.app, view.plugin, view.file).open());
 }
 // Pick a folder of the vault (books folder from the library's hint).
 const ErFolderPicker = class extends FuzzySuggestModal {
@@ -14972,7 +18537,7 @@ const ErNamePrompt = class extends Modal {
       this.close();
       this.onOk(v);
     };
-    inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go(); } });
+    inp.addEventListener("keydown", (e) => { if (erEnter(e)) { e.preventDefault(); go(); } });
     const row = this.contentEl.createDiv("modal-button-container");
     row.createEl("button", { text: __ertr("Отмена") }).addEventListener("click", () => this.close());
     const ok = row.createEl("button", { text: __ertr("Готово"), cls: "mod-cta" });
@@ -15018,6 +18583,7 @@ const LibraryModal = class extends Modal {
     modalEl.style.setProperty("--er-lib-border", t.border);
     modalEl.style.setProperty("--er-lib-accent", t.accent);
     modalEl.style.setProperty("--er-lib-muted", t.muted);
+    contentEl.toggleClass("er-eink", this.plugin.settings.einkMode === true);
     const hdr = contentEl.createDiv("er-lib-hdr");
     const brand = hdr.createDiv("er-lib-brand");
     brand.createDiv("er-lib-logo").setText("\u{1F4DA}");
@@ -15041,12 +18607,16 @@ const LibraryModal = class extends Modal {
     const sIc = search.createDiv("er-lib-search-ic");
     svgIcon(sIc, "search");
     const input = search.createEl("input", { cls: "er-lib-search-input", attr: { type: "text", placeholder: __ertr("\u041F\u043E\u0438\u0441\u043A \u043A\u043D\u0438\u0433\u0438\u2026"), spellcheck: "false" } });
+    this._searchEl = input;
     const count = hdr.createDiv("er-lib-count");
     // Manual size control — adjust how big the covers are, live.
     const sizeWrap = hdr.createDiv("er-lib-size");
     const applySize = () => {
       const px = Math.max(110, Math.min(300, this.plugin.settings.libCoverSize || 176));
-      if (this._grid) this._grid.style.gridTemplateColumns = `repeat(auto-fill,minmax(${px}px,1fr))`;
+      // Two books in a row at least, unless bigger covers were asked for: on a
+      // phone 360 or 375 px wide one cover of the usual size filled the screen.
+      const min = px > 176 ? `${px}px` : `min(${px}px,calc(50% - 11px))`;
+      if (this._grid) this._grid.style.gridTemplateColumns = `repeat(auto-fill,minmax(${min},1fr))`;
     };
     const mkSz = (label, d, aria) => {
       const b = sizeWrap.createDiv("er-lib-szbtn");
@@ -15072,7 +18642,7 @@ const LibraryModal = class extends Modal {
     const openView = (e) => {
       const st = this.plugin.settings;
       const m = new Menu();
-      const sorts = [["recent", "Недавно открытые"], ["title", "По названию"], ["added", "Недавно добавленные"], ["progress", "По прогрессу"]];
+      const sorts = [["recent", "Недавно открытые"], ["title", "По названию"], ["added", "Недавно добавленные"], ["progress", "По прогрессу"], ["rating", "По оценке"]];
       for (const [id, label] of sorts) {
         m.addItem((it) => it.setTitle(__ertr(label)).setChecked((st.libSort || "recent") === id).onClick(async () => {
           st.libSort = id;
@@ -15097,14 +18667,16 @@ const LibraryModal = class extends Modal {
     };
     viewBtn.addEventListener("click", openView);
     viewBtn.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openView(e); } });
+    // Refreshed again while waiting (settings coming from another device): the
+    // later drawing goes on, this one stops, or every book stood there twice.
+    const turn = this._drawTurn = (this._drawTurn || 0) + 1;
     await this.plugin.refreshProgress();
+    if (turn !== this._drawTurn) return;
     const folder = erPath(this.plugin.settings.booksFolder);
     // Match on "<folder>/" — a bare startsWith would also pull in a sibling
     // folder that merely shares the prefix (e.g. "Books" catching "Books archive").
     const prefix = folder ? folder + "/" : "";
-    const files = this.app.vault.getFiles().filter(
-      (f) => (f.extension === "epub" || f.extension === "pdf" || f.extension === "fb2" || f.extension === "fbz") && (prefix === "" || f.path.startsWith(prefix))
-    );
+    const files = this.plugin.bookFiles();
     if (!files.length) {
       const e = contentEl.createDiv("er-lib-empty");
       e.createDiv("er-lib-empty-icon").setText("\u{1F5C2}");
@@ -15132,6 +18704,7 @@ const LibraryModal = class extends Modal {
       if (qa !== qb) return qb - qa;
       if (sortMode === "title") return byTitle(a, b);
       if (sortMode === "added") return ((b.stat && b.stat.ctime) || 0) - ((a.stat && a.stat.ctime) || 0) || byTitle(a, b);
+      if (sortMode === "rating") return bookRatingOf(this.plugin.settings, b.path) - bookRatingOf(this.plugin.settings, a.path) || lastOf(b) - lastOf(a) || byTitle(a, b);
       if (sortMode === "progress") {
         // Started-but-unfinished first (most read on top), then finished, then new.
         const ra = pctOf(a) >= 98 ? 1 : pctOf(a) > 0 ? 2 : 0, rb = pctOf(b) >= 98 ? 1 : pctOf(b) > 0 ? 2 : 0;
@@ -15177,6 +18750,7 @@ const LibraryModal = class extends Modal {
     applySize();
     const getProg = (p) => this.plugin.getProgress(p);
     const getTags = (p) => bookTagsOf(this.plugin.settings, p);
+    const getShelf = (p) => bookShelfOf(this.plugin.settings, p, this.plugin.getProgress(p));
     // Remember the last chip across sessions, but fall back to "\u0412\u0441\u0435" if that
     // category no longer exists (folder renamed, last book in it finished\u2026).
     let active = this.plugin.settings.libCategory || "all";
@@ -15184,16 +18758,16 @@ const LibraryModal = class extends Modal {
     // subfolders \u2014 so it is built with the remembered choice in hand, then the
     // choice is validated against what actually came back.
     const libFolders = erLibFolders(this.app, folder);
-    let chips = buildLibChips(files, folder, getProg, getTags, active, libFolders);
+    let chips = buildLibChips(files, folder, getProg, getTags, active, libFolders, getShelf);
     if (!chips.some((c) => c.id === active)) {
       active = "all";
-      chips = buildLibChips(files, folder, getProg, getTags, active, libFolders);
+      chips = buildLibChips(files, folder, getProg, getTags, active, libFolders, getShelf);
     }
     this._activeChip = () => active;
     const render = (q) => {
       if (this._thumbIO) { this._thumbIO.disconnect(); this._thumbIO = null; }
       grid.empty();
-      const shown = filterLibBooks(files, active, q, folder, getProg, getTags);
+      const shown = filterLibBooks(files, active, q, folder, getProg, getTags, getShelf);
       count.setText(`${shown.length} ${plural(shown.length)}`);
       if (!shown.length) {
         grid.createDiv("er-lib-noresult").setText(__ertr("\u041D\u0438\u0447\u0435\u0433\u043E \u043D\u0435 \u043D\u0430\u0439\u0434\u0435\u043D\u043E"));
@@ -15280,7 +18854,7 @@ const LibraryModal = class extends Modal {
     // The row is rebuilt on every pick, not just re-highlighted: opening a
     // folder adds its subfolders to the row, and leaving it takes them away.
     const drawChips = () => {
-      chips = buildLibChips(files, folder, getProg, getTags, active, libFolders);
+      chips = buildLibChips(files, folder, getProg, getTags, active, libFolders, getShelf);
       chipsRow.empty();
       chipsRow.removeClass("er-hidden");
       chips.forEach((c) => {
@@ -15349,12 +18923,14 @@ const LibraryModal = class extends Modal {
     erAutoFocus(input, 60);
     erBlurOnTapOutside(this.contentEl, input);
   }
-  // Open the OS file picker for the three supported formats, then import.
+  // Open the OS file picker for the kinds of books the reader knows, then import.
   _pickBooks() {
     const doc = docOf(this.contentEl);
     const inp = doc.createElement("input");
     inp.type = "file";
-    inp.accept = ".pdf,.epub,.fb2,.fbz,.zip,application/pdf,application/epub+zip";
+    // A phone turns the extensions into file types and greys out what it has no
+    // type for: .fb2, .azw3 and others could not be picked there at all.
+    if (!Platform.isMobile) inp.accept = ".pdf,.epub,.fb2,.fbz,.zip,.mobi,.azw,.azw3,.cbz,.docx,.txt,application/pdf,application/epub+zip";
     inp.multiple = true;
     inp.addClass("er-hidden");
     inp.addEventListener("change", async () => {
@@ -15411,10 +18987,9 @@ const LibraryModal = class extends Modal {
   _targetDir() {
     const set = erPath(this.plugin.settings.booksFolder || "");
     if (set) return set;
-    const exts = ["pdf", "epub", "fb2", "fbz"];
     const counts = new Map();
     for (const f of this.app.vault.getFiles()) {
-      if (!exts.includes(f.extension)) continue;
+      if (!ER_BOOK_EXT.test(erExt(f))) continue;
       const dir = f.parent && f.parent.path && f.parent.path !== "/" ? f.parent.path : "";
       counts.set(dir, (counts.get(dir) || 0) + 1);
     }
@@ -15446,7 +19021,7 @@ const LibraryModal = class extends Modal {
   async _importBooks(fileList) {
     // "zip": only an FB2 packed in it is taken (".fb2.zip" is how most FB2
     // libraries hand books out); it lands in the vault unpacked, as .fb2.
-    const exts = ["pdf", "epub", "fb2", "fbz", "zip"];
+    const exts = [...Object.keys(ER_KIND).filter((e) => e !== "md"), "zip"];
     const all = fileList || [];
     // Take the extension off the END of the name rather than off the first dot,
     // and tolerate the stray whitespace some file managers hand over, so a name
@@ -15480,7 +19055,7 @@ const LibraryModal = class extends Modal {
       console.warn("Book Reader: rejected on import —", rejected.map((f) => ({
         name: f && f.name, path: f && f.path, type: f && f.type, size: f && f.size, seenAs: extOf(f),
       })));
-      new Notice(__ertr("Не подошли ({0}): {1}. Поддерживаются PDF, EPUB, FB2 и FB2 в ZIP.", rejected.length, detail), 10000);
+      new Notice(__ertr("Не подошли ({0}): {1}. Подходят EPUB, FB2 (и в ZIP), PDF, MOBI, AZW3, CBZ, DOCX и TXT.", rejected.length, detail), 10000);
     }
     if (!picked.length) {
       if (!rejected.length) new Notice(__ertr("Файлы не выбраны"));
@@ -15501,7 +19076,9 @@ const LibraryModal = class extends Modal {
           name = String(name).trim().replace(/\.zip$/i, "");
           if (!/\.fb2$/i.test(name)) name += ".fb2";
         }
-        await this.app.vault.createBinary(this._freeBookPath(dir, name), buf);
+        const added = await erNewFile(this.app, this._freeBookPath(dir, name), buf);
+        // Added by hand, so a book: it stands on the shelf wherever it landed.
+        if (added && ER_PAPER_EXT.test(erExt(added))) await this.plugin.setPaper(added.path, true);
         ok++;
       } catch (err) {
         console.warn("Book Reader: could not import", f && f.name, err);
@@ -15629,8 +19206,27 @@ const LibraryModal = class extends Modal {
   _refresh() {
     if (this._thumbIO) { this._thumbIO.disconnect(); this._thumbIO = null; }
     if (this._coverResizeObs) { try { this._coverResizeObs.disconnect(); } catch { /* optional step; a failure here must not interrupt reading */ } }
+    // The shelf stays where it was, and the search keeps its text: after a cover
+    // was changed or a book pinned, moved or deleted, the library jumped back to
+    // its top.
+    // Asked to redraw again before the first drawing was done, it goes on from
+    // what was there before both: the half-drawn library is empty and at its top.
+    const was = this._searchEl, typing = !!was && docOf(was).activeElement === was;
+    const kept = this._redraw = this._redraw || { top: this._grid ? this._grid.scrollTop : 0 };
+    kept.asked = was ? was.value : "";
+    const turn = this._redrawTurn = (this._redrawTurn || 0) + 1;
     this.contentEl.empty();
-    this.onOpen();
+    const drawn = this.onOpen();
+    if (this._searchEl && this._searchEl !== was) {
+      this._searchEl.value = kept.asked;
+      if (typing) this._searchEl.focus();
+    }
+    void Promise.resolve(drawn).then(() => {
+      if (turn !== this._redrawTurn) return;
+      this._redraw = null;
+      if (this._searchEl && this._searchEl.value) this._searchEl.dispatchEvent(new Event("input"));
+      if (kept.top && this._grid) this._grid.scrollTop = kept.top;
+    });
   }
   _sizeCovers() {
     if (!this._grid) return;
@@ -15717,6 +19313,10 @@ const LibraryModal = class extends Modal {
     } else {
       meta.setText(__ertr("\u041D\u0435 \u0447\u0438\u0442\u0430\u043B\u0430\u0441\u044C"));
     }
+    const shelf = bookShelfOf(this.plugin.settings, file.path, prog);
+    if (shelf === "next" || shelf === "done" && pct < 98) meta.setText(__ertr(ER_SHELVES.find(([id]) => id === shelf)[1]) + (pct > 0 && shelf === "next" ? ` · ${pct}%` : ""));
+    const rating = bookRatingOf(this.plugin.settings, file.path);
+    if (rating) info.createDiv({ cls: "er-lib-stars", text: erStars(rating), attr: { "aria-label": __ertr("Оценка: {0} из 5", rating) } });
     // Действия с книгой. Кнопка нужна отдельно от правой кнопки мыши: на
     // телефоне правой кнопки нет, а удалять книгу с телефона просили тоже.
     const bookMenu = (e) => {
@@ -15731,6 +19331,8 @@ const LibraryModal = class extends Modal {
         await this.plugin.setBookPinned(file.path, !pinned);
         this._refresh();
       }));
+      menu.addItem((it) => it.setTitle(__ertr("Полка и оценка…")).setIcon("star").onClick(() => new ErShelfModal(this.app, this.plugin, file, () => this._refresh()).open()));
+      menu.addItem((it) => it.setTitle(__ertr("Выделения из KOReader, Kindle…")).setIcon("highlighter").onClick(() => new ErClipsModal(this.app, this.plugin, file, () => this._refresh()).open()));
       // «Часто писали про возможность выбора обложки»: until now it was only
       // possible through a `cover` property in the book note, which few found.
       menu.addItem((it) => it.setTitle(__ertr("Сменить обложку…")).setIcon("image").onClick(() => {
@@ -15740,6 +19342,11 @@ const LibraryModal = class extends Modal {
       menu.addSeparator();
       addBookFileMenu(this.app, menu, file);
       menu.addSeparator();
+      if (ER_PAPER_EXT.test(erExt(file))) menu.addItem((it) => it.setTitle(__ertr("Убрать из библиотеки")).setIcon("book-x").onClick(async () => {
+        await this.plugin.setPaper(file.path, false);
+        this._refresh();
+        new Notice(__ertr("Файл остался на своём месте. Вернуть его в библиотеку: меню файла → «Читать в Book Reader»."), 7000);
+      }));
       menu.addItem((it) => it.setTitle(__ertr("Удалить книгу")).setIcon("trash").onClick(() => {
         deleteBookFromVault(this.app, this.plugin, file, () => this._refresh());
       }));
@@ -15792,7 +19399,8 @@ const LibraryModal = class extends Modal {
       try {
         const url = file.extension === "pdf" ? await this.makePdfThumb(file)
           : file.extension === "fb2" || file.extension === "fbz" ? await this.makeFb2Thumb(file)
-          : await this.makeEpubThumb(file);
+          : erKind(file) === "epub" ? await this.makeEpubThumb(file)
+          : await this.makeOtherThumb(file);
         if (!url) return;
         this.plugin.thumbCache[file.path] = url;
         this._thumbDirty = true;
@@ -15837,10 +19445,7 @@ const LibraryModal = class extends Modal {
     const buf = await this.app.vault.readBinary(file);
     const task = pdfjsLib.getDocument({
       data: buf,
-      // Книга — чужой файл. У pdf.js есть известная дыра, где специально
-      // собранный шрифт выполняет свой код через eval; отключение eval —
-      // штатное лечение от неё (CVE-2024-4367). На вёрстку не влияет.
-      isEvalSupported: false,
+      ...ER_PDF_OPEN,
     });
     const doc = await task.promise;
     const page = await doc.getPage(1);
@@ -15855,7 +19460,16 @@ const LibraryModal = class extends Modal {
     const ctx = cv.getContext("2d");
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, cv.width, cv.height);
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    // Covers are made one after another: a page that never finishes painting
+    // would leave every book behind it without a cover.
+    const paint = page.render({ canvasContext: ctx, viewport: vp });
+    let late = null;
+    try {
+      await Promise.race([paint.promise, new Promise((_, rej) => { late = window.setTimeout(() => { rej(new Error("cover took too long")); paint.cancel(); }, 2e4); })]);
+    } catch (e) {
+      try { await task.destroy(); } catch { /* the reason matters more */ }
+      throw e;
+    } finally { window.clearTimeout(late); }
     const url = cv.toDataURL("image/jpeg", 0.85);
     // Документ закрывается через свою задачу загрузки: в pdf.js 6 у самого
     // документа метода destroy больше нет, и вызов старого валил всю функцию
@@ -15863,6 +19477,30 @@ const LibraryModal = class extends Modal {
     // выбрасывалась. Уборка не имеет права отменять результат, поэтому в try.
     try { await task.destroy(); } catch { /* optional step; a failure here must not interrupt reading */ }
     return url;
+  }
+  // A Kindle book names its cover; of a comic it is the first page. Text files and
+  // documents have none: the card shows their title.
+  async makeOtherThumb(file) {
+    const kind = erKind(file);
+    let bytes = null;
+    if (kind === "mobi") bytes = mobiOpen(await this.app.vault.readBinary(file)).coverPic();
+    else if (kind === "cbz") {
+      const page = comicPages(await erOpenZip(await this.app.vault.readBinary(file), "cbz"))[0];
+      bytes = page ? await page.async("uint8array") : null;
+    }
+    const type = imageType(bytes);
+    if (!type) return "";
+    // As small as the other covers: they are all kept in one file.
+    const img = new Image();
+    img.src = `data:${type};base64,${erToBase64(bytes)}`;
+    await img.decode();
+    const k = Math.min(1, 520 / (img.naturalWidth || 1)), cv = await erDrawn(img, img.naturalWidth * k, img.naturalHeight * k);
+    // White behind what is see-through: a JPEG makes it black.
+    const ctx = cv.getContext("2d");
+    ctx.globalCompositeOperation = "destination-over";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+    return cv.toDataURL("image/jpeg", 0.85);
   }
   // FB2 keeps its cover as a base64 <binary>, so the "thumbnail" is already a
   // data URL — no rendering needed. Falls back to the first image in the file
@@ -15884,7 +19522,7 @@ const LibraryModal = class extends Modal {
   }
   async makeEpubThumb(file) {
     const buf = await this.app.vault.readBinary(file);
-    const book = ePub(buf);
+    const book = ePub(buf, ER_EPUB_OPEN);
     await book.ready;
     // Read the cover straight out of the unpacked EPUB.
     //
@@ -15983,7 +19621,13 @@ const TocSideView = class extends ItemView {
       this._render = buildTocPanelFor(r, box, {
         docked: true,
         close: () => {},
-        jump: (b) => { const v = this.reader; if (!v) return; if (typeof v._jumpToBlock === "function") v._jumpToBlock(b); else if (typeof v.jumpToBlockWhenReady === "function") v.jumpToBlockWhenReady(b); }
+        jump: async (b) => {
+          const v = this.reader;
+          if (!v) return;
+          // The book may stand in a tab behind a note: bring it to the front.
+          if (v.leaf && v.containerEl.offsetParent === null) await this.app.workspace.revealLeaf(v.leaf);
+          v._jumpToBlock(b);
+        }
       });
       const t = box.querySelector(".er-pan-title");
       if (t) t.setText(r.file ? erBookTitle(r.file) : __ertr("Содержание"));
@@ -15997,6 +19641,11 @@ const TocSideView = class extends ItemView {
   async onClose() { this.contentEl.empty(); }
 };
 const LIB_VIEW_TYPE = "elton-library";
+// What the library shows about the books, as one line to compare.
+function erLibState(plugin) {
+  const s = plugin.settings, pr = Object.values(plugin.progress || {});
+  return JSON.stringify([pr.length, pr.reduce((m, p) => Math.max(m, (p && p.lastRead) || 0), 0), s.bookShelf, s.bookRatings, s.pinnedBooks]);
+}
 const LibraryView = class extends ItemView {
   constructor(leaf, plugin) {
     super(leaf);
@@ -16010,7 +19659,32 @@ const LibraryView = class extends ItemView {
     // only ever used as the host for the drag-and-drop overlay.
     this.modalEl = this.containerEl;
     this.containerEl.addClass("er-modal-lib", "er-lib-as-view");
+    if (!this._syncOn) {
+      this._syncOn = true;
+      // Brought to the front by a press on one of its books, it is drawn anew when
+      // the press is over: the card used to be replaced under the finger, and
+      // nothing opened.
+      let down = false, owed = false;
+      const later = (ms) => window.setTimeout(() => { if (down || !owed) return; owed = false; this.sync(); }, ms);
+      // The document is asked for each time: the tab may stand in a window of its own.
+      const ends = ["pointerup", "pointercancel"];
+      let doc = null;
+      const up = (e) => { for (const ev of ends) doc.removeEventListener(ev, up, true); down = false; if (e.type === "pointerup") later(300); };
+      this.registerDomEvent(this.containerEl, "pointerdown", () => {
+        if (doc) for (const ev of ends) doc.removeEventListener(ev, up, true);
+        down = true;
+        doc = docOf(this.containerEl);
+        for (const ev of ends) doc.addEventListener(ev, up, true);
+      }, true);
+      this.registerEvent(this.app.workspace.on("active-leaf-change", (leaf) => { if (leaf === this.leaf) { owed = true; later(0); } }));
+    }
+    this._drawn = erLibState(this.plugin);
     await LibraryModal.prototype.onOpen.call(this);
+  }
+  // Back from a book: its place, its shelf and the order of the books are not
+  // what was drawn before it was opened.
+  sync() {
+    if (this._drawn && this._drawn !== erLibState(this.plugin)) this._refresh();
   }
   // Opening a book closes the library when it is a dialog; as a tab there is
   // nothing to close, and detaching would take the book's own tab with it on a
@@ -16029,6 +19703,16 @@ for (const name of Object.getOwnPropertyNames(LibraryModal.prototype)) {
     Object.getOwnPropertyDescriptor(LibraryModal.prototype, name));
 }
 const ReaderModal = class extends Modal {
+  // Android's Back (Obsidian asks the window on top): what lies over the page goes
+  // first, and the book is closed by the next one.
+  // «Назад» на Android сначала закрывает то, что открыто поверх страницы.
+  onHistoryBack() {
+    const picture = docOf(this.contentEl).querySelector(".er-lightbox");
+    if (picture) picture.click();
+    else if (this._fnPop) erFootnoteClose(this);
+    else if (this.panelOpen) this._closePanel();
+    else this.close();
+  }
   close() {
     this._closing = true;
     if (this.plugin && this.plugin._openReaderModal === this) this.plugin._openReaderModal = null;
@@ -16038,7 +19722,7 @@ const ReaderModal = class extends Modal {
     super(app);
     this.plugin  = plugin;
     this.file    = file;
-    this.ext     = file.extension === "epub" ? "epub" : file.extension === "fb2" || file.extension === "fbz" ? "fb2" : file.extension === "md" ? "md" : "pdf";
+    this.ext     = erKind(file);
     // Mobile now uses the SAME horizontal page engine as the desktop view, so
     // you turn pages by swiping left/right (like a real book) instead of
     // scrolling down a long chapter.
@@ -16061,7 +19745,13 @@ const ReaderModal = class extends Modal {
     this.plugin._openReaderModal = this;
     // Still open when the app is killed (the usual way a phone app ends) means
     // still being read: the next start opens it again. Closing the book clears it.
-    try { if (this.file) this.app.saveLocalStorage(ER_OPEN_BOOK_KEY, this.file.path); } catch { /* storage is optional */ }
+    try {
+      if (this.file) {
+        this.app.saveLocalStorage(ER_OPEN_BOOK_KEY, this.file.path);
+        const was = this.app.loadLocalStorage(ER_OPENING_KEY);
+        this.app.saveLocalStorage(ER_OPENING_KEY, { p: this.file.path, n: (was && was.p === this.file.path ? was.n || 0 : 0) + 1 });
+      }
+    } catch { /* storage is optional */ }
     // Don't let Esc close the reader: it was yanking you out of the whole book
     // when you only meant to dismiss a zoomed image. Remove Obsidian's built-in
     // Esc→close handler from this modal's scope; the book is closed with the ←
@@ -16136,14 +19826,12 @@ const ReaderModal = class extends Modal {
     this._buildDOM();
     erApplyTexture(this.app, this.plugin.settings, this.areaEl);
     this._applyFullscreen();
-    await this._loadBook();
     this._sessionSec = 0;
-    this._running = false;
     this._goalNotified = this.plugin.goalReached();
     updateGoalBar(this);
     updateTimerBtn(this);
     // Re-flow the pages when the viewport changes (e.g. phone rotation, keyboard).
-    this._lastW = this.areaEl.clientWidth;
+    // Before the book is loaded: the first part of a big one is read already.
     this._resizeObs = new ResizeObserver(() => {
       window.clearTimeout(this._rsT);
       this._rsT = window.setTimeout(() => {
@@ -16151,11 +19839,29 @@ const ReaderModal = class extends Modal {
         // first, then decide about re-flowing — the strip is part of the height
         // the columns are measured against.
         // (the status bar strip is pure CSS now — nothing to re-measure)
-        const w = this.areaEl ? this.areaEl.clientWidth : 0;
-        if (w && Math.abs(w - (this._lastW || 0)) > 4) { this._lastW = w; this._repaginate(); }
+        if (this._layoutStale()) this._repaginate(true);
       }, 180);
     });
     this._resizeObs.observe(this.areaEl);
+    await this._loadBook();
+    try { if (!this._closing) this.app.saveLocalStorage(ER_OPENING_KEY, null); } catch { /* storage is optional */ }
+  }
+  // Laid out for another width than the one on screen. Compared with the width
+  // the pages were really built for: a book that opened while its window was
+  // still settling is not laid out a second time for nothing.
+  _layoutStale() {
+    const w = this.areaEl ? this.areaEl.clientWidth : 0;
+    return !!(this.bookHtml && w && this.pager.builtWidth) && (Math.abs(w - this.pager.builtWidth) > 4 || this._heightOff());
+  }
+  // The height counts too. With two apps one above the other the lower half of
+  // every page was out of sight, and a book opened while the keyboard was going
+  // away filled only the upper half of the screen. The keyboard itself must not
+  // move the book: while it is open, a text field has the focus.
+  _heightOff() {
+    const pg = this.pager, now = pg.clip ? pg.clip.offsetHeight : 0;
+    if (!now || !pg.builtHeight || Math.abs(now - pg.builtHeight) < 24) return false;
+    const a = docOf(this.contentEl).activeElement;
+    return !(a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)));
   }
   // Full-screen mode on/off: the bars leave the layout (they float over the
   // page), so the page height changes and the book is laid out again.
@@ -16220,6 +19926,11 @@ const ReaderModal = class extends Modal {
     m.style.setProperty("--er-accent", t.accent);
     m.style.setProperty("--er-muted", t.muted);
     m.style.background = t.bg;
+    // E-ink screens are nearly all Android, and it was here that the mode only
+    // changed the colours: page slides, fades and shadows stayed.
+    this.contentEl.toggleClass("er-eink", this.plugin.settings.einkMode === true);
+    this.contentEl.toggleClass("er-plain-paper", this.plugin.settings.einkMode !== true && (this.plugin.settings.theme || "auto") === "auto");
+    this.contentEl.toggleClass("er-dark-paper", this.plugin.settings.einkMode !== true && this.plugin.settings.theme === "dark");
     erApplyTexture(this.app, this.plugin.settings, this.areaEl);
   }
   _buildDOM() {
@@ -16284,6 +19995,7 @@ const ReaderModal = class extends Modal {
       // about once a session, so it belongs here rather than in the top row.
       menu.addItem((it) => it.setTitle(__ertr("Сбросить таймер")).setIcon("rotate-ccw").onClick(() => resetTimerSession(this)));
       menu.addItem((it) => it.setTitle(__ertr("Настройки чтения")).setIcon("sliders").onClick(() => new ReadSettingsModal(this.app, this).open()));
+      erBackMenuItem(this, menu);
       erPdfModeMenuItem(this, menu);
       addBookFileMenu(this.app, menu, this.file);
       menu.addSeparator();
@@ -16306,12 +20018,13 @@ const ReaderModal = class extends Modal {
     this.locEl = center.createDiv("er-loc er-loc-clickable");
     this.locEl.setAttribute("aria-label", __ertr("Перейти к странице"));
     this.locEl.addEventListener("click", () => {
-      if (!this.file || !this.pager || !this.pager.total) return;
-      new GoToPageModal(this.app, this.pager.total, this.pager.spread, (n) => {
+      if (!this.file || !this.bookHtml || !this.pager || !this.pager.total) return;
+      const book = this._openToken;
+      new GoToPageModal(this.app, erShown(this, 0, this.pager.total).of, this.pager.spread, (n) => this._openToken === book && erWhenThere(this, () => n <= this.pager.total, () => erLeap(this, () => {
         const [cur, tot] = this.pager.jumpTo(n - 1);
         this._updateUI(cur, tot);
         this.plugin.saveProgress(this.file.path, cur, tot, this.pager.currentBlockIndex());
-      }).open();
+      }))).open();
     });
     this.pctEl = center.createDiv("er-pct");
     this.pctEl.setText("0%");
@@ -16347,15 +20060,15 @@ const ReaderModal = class extends Modal {
       if (erNoteLinkClick(this, e)) return;
       // A footnote reference wins over everything else on the page: the reader
       // tapped a number, not the paragraph behind it.
-      const refEl = e.target instanceof HTMLElement ? e.target.closest("[data-er-ref]") : null;
+      const refEl = e.target instanceof Element ? e.target.closest("[data-er-ref]") : null;
       if (refEl) {
         e.preventDefault();
         e.stopPropagation();
-        if (followFootnote(this, refEl.getAttribute("data-er-ref"))) return;
+        if (followFootnote(this, refEl.getAttribute("data-er-ref"), refEl)) return;
       }
-      const imgEl = e.target instanceof HTMLElement ? e.target.closest("img") : null;
+      const imgEl = e.target instanceof Element ? e.target.closest("img") : null;
       if (imgEl && imgEl.src) { e.preventDefault(); openImageLightbox(imgEl.currentSrc || imgEl.src, this.app, imgEl); return; }
-      const span = e.target instanceof HTMLElement ? e.target.closest(".er-hl") : null;
+      const span = e.target instanceof Element ? e.target.closest(".er-hl") : null;
       if (span) { e.preventDefault(); this._openHlEdit(span.getAttribute("data-hl-id")); }
       else if (this._editHlId) this._hideHlPopup();
     });
@@ -16426,35 +20139,43 @@ const ReaderModal = class extends Modal {
   async _applyContentStyle() {
     await this._repaginate();
   }
-  async _repaginate() {
-    if (!this.bookHtml || !this.areaEl || !this.areaEl.clientWidth) return;
+  _repaginate(onlyIfStale = false) {
+    return erRelayout(this, () => this._repaginateNow(), onlyIfStale === true);
+  }
+  async _repaginateNow() {
+    if (!this.bookHtml || !this._laid || !this.areaEl || !this.areaEl.clientWidth) return;
     // Anchor on the paragraph, not the percentage — see the desktop repaginate().
     // Here it matters on font-size changes and screen rotation.
-    const savedBlock = this.pager.currentBlockIndex();
-    const savedAnchor = erAnchorFor(savedBlock);
-    const savedPct = this.pager.currentPct;
+    const spot = erReadingSpot(this);
     // Re-flowing necessarily lays the book out from spread 0 before it can jump
     // back to where the reader was. Unhidden, that is a page they can see change
     // twice — the same flicker the opening sequence hides for the same reason.
     this.areaEl.addClass("er-booting");
     erShowVeil(this);
     const [, total] = await this.pager.build(this.areaEl, this.bookHtml, this.plugin.settings, 0);
-    const target = savedAnchor ? this.pager.spreadForBlock(savedAnchor.block, savedAnchor.off)
-      : (typeof savedBlock === "number" && savedBlock >= 0)
-      ? this.pager.spreadForBlock(savedBlock)
-      : Math.round(savedPct * Math.max(0, total - 1));
+    const target = erSpotSpread(this.pager, spot, total);
     this._renderFlowHighlights();
-    const [cur, tot] = this.pager.jumpTo(target);
+    const [cur, tot] = erJumpToSpot(this.pager, target, spot);
+    erKeepSpot(this, spot);
     erRevealWhenSettled(this);
     this._updateUI(cur, tot);
     // Everything below is tied to the block elements that were just replaced:
     // the spread numbers in the contents list, the search corpus, and the
     // highlight ranges painted over the old nodes.
     if (this._tocRender) this._tocRender();
-    this._findCorpus = null;
     if (this._foundQuery) this._markFound(this._foundQuery);
   }
   async _loadBook() {
+    // Loaded anew while the first load still runs (a PDF switched to «as in the
+    // original»): the later one wins, whichever of them ends first.
+    const token = this._loadToken = (this._loadToken || 0) + 1;
+    const stale = () => this._closing || token !== this._loadToken;
+    this._earlyFile = null;
+    this._savedEarly = this._laid = false;
+    // Loaded anew the book may count its paragraphs differently.
+    hideFootnoteReturn(this);
+    this._leaps = [];
+    this._leapAt = null;
     this.areaEl.empty();
     const loading = this.areaEl.createDiv("er-loading");
     loading.addClass("er-centered");
@@ -16466,24 +20187,19 @@ const ReaderModal = class extends Modal {
     try {
       this._pdfLazy?.destroy?.();
       this._pdfLazy = null;
-      if (this.ext === "epub") {
-        this.bookHtml = await extractEpub(this.file, this.app);
-        this._pdfOutline = erEpubNav.get(this.file.path) || null;
-      } else if (this.ext === "fb2") {
-        this.bookHtml = await extractFb2(this.file, this.app);
-      } else if (this.ext === "md") {
-        this.bookHtml = await extractMarkdown(this.file, this.app);
-      } else {
-        const res = await extractPdf(this.file, this.app, this.plugin.settings, (i, n) => loadText.setText(__ertr("Готовим книгу… {0}%", (Math.round(i / n * 100)))), erPdfEarly(this, this.file, () => !this.contentEl || !this.contentEl.isConnected));
-        this.bookHtml = res.html;
-        this._pdfLazy = res.lazy;
-        this._pdfOutline = res.outline;
-      }
+      const res = await extractBook(this.file, this.app, this.plugin.settings, (i, n) => loadText.setText(__ertr("Готовим книгу… {0}%", (Math.round(i / n * 100)))), erPdfEarly(this, this.file, () => stale() || !this.contentEl || !this.contentEl.isConnected));
+      await erWhenQuiet(this, stale);
+      if (stale()) { if (res.lazy) res.lazy.destroy(); return; }
+      this.bookHtml = res.html;
+      this._laid = false;   // on the screen is the first part, at most
+      this._pdfLazy = res.lazy;
+      this._pdfOutline = res.outline;
       // TOC anchored to the global block index \u2192 tap jumps to that page.
       this.tocItems = buildTocItems(this.bookHtml, this._pdfOutline);
       this._buildTocPanel();
       await this.plugin.refreshHighlights();
       await this.plugin.refreshProgress();
+      if (stale()) return;
       const saved = this.plugin.getProgress(this.file.path);
       const pct = (saved == null ? void 0 : saved.pct) != null ? saved.pct : 0;
       this.areaEl.addClass("er-booting");
@@ -16494,33 +20210,38 @@ const ReaderModal = class extends Modal {
         if (this.areaEl) this.areaEl.removeClass("er-booting");
         erHideVeil(this);
       }, 3000);
-      const keep = erPdfEarlyDone(this, this.file);
-      await this.pager.build(this.areaEl, this.bookHtml, this.plugin.settings, 0);
-      let hasBlock = keep != null || (saved && typeof saved.block === "number" && saved.block >= 0);
-      let target;
-      if (keep != null) target = this.pager.spreadForBlock(keep);
-      else if (hasBlock) {
-        const at = erSavedSpread(this.pager, saved, this.file && this.file.path);
-        target = at.spread;
-        hasBlock = at.block != null && !(saved.off > 0);
-      } else target = Math.round(pct * Math.max(0, this.pager.total - 1));
-      this._renderFlowHighlights();
-      const [cur, tot] = this.pager.jumpTo(target);
-      this._updateUI(cur, tot);
-      // Not one frame — the dialog can still be settling on a phone, and a
-      // re-flow landing after the reveal is a page the reader watches change.
-      erRevealWhenSettled(this);
-      if (hasBlock) this._flashBlock(keep != null ? keep : saved.block);
+      await erLayoutTurn(this, async () => {
+        if (stale()) return;
+        const keep = erPdfEarlyDone(this, this.file), from = keep || saved;
+        await this.pager.build(this.areaEl, this.bookHtml, this.plugin.settings, 0);
+        this._laid = !stale();
+        let hasBlock = from && typeof from.block === "number" && from.block >= 0, placed = false, pic = null;
+        let target;
+        if (hasBlock) {
+          const at = erSavedSpread(this.pager, from, this.file && this.file.path);
+          target = at.spread;
+          pic = at.pic || null;
+          placed = at.block != null;
+          hasBlock = placed && !(from.off > 0);
+        } else target = Math.round(pct * Math.max(0, this.pager.total - 1));
+        this._renderFlowHighlights();
+        const [cur, tot] = pic ? this.pager.jumpToPic(target, pic) : this.pager.jumpToSpot(target, placed ? from.block : -1, placed && from.off || 0);
+        this._updateUI(cur, tot);
+        // Not one frame — the dialog can still be settling on a phone, and a
+        // re-flow landing after the reveal is a page the reader watches change.
+        erRevealWhenSettled(this);
+        if (hasBlock) this._flashBlock(from.block);
+        erEarlyLoaded(this, this.file);
+      });
       // Same as desktop: the panel was built before a file existed, so rebuild it
       // now that the per-book settings have a book to bind to.
       this._buildSettPanel();
       // First open of this book → offer to set up its note. Mobile never asked
       // at all before, so a phone-only reader had no way into this.
       this._maybePromptBookNote(this.file);
+      void this.plugin.koreaderNews(this.file);
     } catch (e) {
-      console.error("ReaderModal:", e);
-      this.areaEl.empty();
-      this.areaEl.createEl("p", { cls: "er-load-error", text: __ertr("Ошибка: {0}", e.message) });
+      erLoadFailed(this, e);
     }
   }
   // First open of a book \u2192 the setup screen (create / pick / skip). Same rules as
@@ -16546,52 +20267,18 @@ const ReaderModal = class extends Modal {
   // Jump to the page holding a global block index, flash it, save the position.
   _jumpToBlock(block, flash = true) {
     if (!this.bookHtml) return;
-    const [cur, tot] = this.pager.jumpTo(this.pager.spreadForBlock(block));
-    this._updateUI(cur, tot);
-    if (this.file) this.plugin.saveProgress(this.file.path, cur, tot, this.pager.currentBlockIndex());
-    if (flash) this._flashBlock(block);
+    const go = () => {
+      const [cur, tot] = this.pager.jumpToSpot(this.pager.spreadForBlock(block), block, 0);
+      this._updateUI(cur, tot);
+      if (this.file) this.plugin.saveProgress(this.file.path, cur, tot, this.pager.currentBlockIndex());
+      if (flash) this._flashBlock(block);
+    };
+    erWhenLaidOut(this, () => { if (flash) erLeap(this, go); else go(); });
   }
   // Briefly highlight the paragraph the reader resumed at.
-  // Jump to a paragraph as soon as the book is laid out. Called from a backlink,
-  // which arrives while the book is still being built, so it waits for the
-  // pager rather than assuming the text is already there. Gives up after a few
-  // seconds instead of polling forever on a book that failed to open.
-  // Land on a PDF page once the book is laid out. Pages are marked in the flow
-  // with data-pdf-page-no, so this is a lookup rather than a guess.
-  jumpToPdfPageWhenReady(pageNo) {
-    let tries = 0;
-    const tick = () => {
-      const flow = this.pager && this.pager.flow;
-      if (flow && this.pager.total) {
-        const el = flow.querySelector(`[data-pdf-page-no="${pageNo}"]`);
-        if (el) {
-          const x = el.getBoundingClientRect().left - flow.getBoundingClientRect().left;
-          const stride = this.pager.sw / (this.pager.cols || 1);
-          const spread = Math.floor(Math.round(x / stride) / (this.pager.cols || 1));
-          const [cur, tot] = this.pager.jumpTo(Math.max(0, Math.min(spread, this.pager.total - 1)));
-          (this.updateUI || this._updateUI).call(this, cur, tot);
-          return;
-        }
-      }
-      if (++tries > 40) return;
-      window.setTimeout(tick, 100);
-    };
-    tick();
-  }
-  jumpToBlockWhenReady(idx) {
-    let tries = 0;
-    const tick = () => {
-      if (this.pager && this.pager.flow && this.pager.total) {
-        const [cur, tot] = this.pager.jumpTo(this.pager.spreadForBlock(idx));
-        (this.updateUI || this._updateUI).call(this, cur, tot);
-        this._flashBlock(idx);
-        return;
-      }
-      if (++tries > 40) return;
-      window.setTimeout(tick, 100);
-    };
-    tick();
-  }
+  // Called from a backlink, which arrives while the book is still being opened.
+  jumpToPdfPageWhenReady(pageNo) { erGoToPdfPage(this, pageNo); }
+  jumpToBlockWhenReady(idx) { erGoToBlock(this, idx); }
   _flashBlock(idx) {
     const el = this.pager.blockEl(idx);
     if (!el) return;
@@ -16608,6 +20295,12 @@ const ReaderModal = class extends Modal {
     if (this._lastNavTs && _now - this._lastNavTs < 90) return;
     this._lastNavTs = _now;
     this._lastActive = _now;
+    // See ReaderView.nav(): never off a half-built layout.
+    if (this._layoutTail) { this._layoutTail.then(() => this._navNow(dir)); return; }
+    this._navNow(dir);
+  }
+  _navNow(dir) {
+    if (!erHasPages(this) || this._closing || this.pager._unseen()) return;
     this._hideHlPopup();
     const [cur, total] = dir === "next" ? this.pager.next() : this.pager.prev();
     this._updateUI(cur, total);
@@ -16615,31 +20308,37 @@ const ReaderModal = class extends Modal {
   }
   saveNow() {
     if (!this.bookHtml || !this.file) { new Notice(__ertr("Нечего сохранять")); return; }
-    const pct = this.plugin.saveNow(this.file.path, this.pager.spread, this.pager.total, this.pager.currentBlockIndex());
-    new Notice(__ertr("Сохранено ✓ — {0}%", (pct)));
-    if (this.panelOpen === "settings") this._renderHistory();
+    erWhenLaidOut(this, () => {
+      const pct = this.plugin.saveNow(this.file.path, this.pager.spread, this.pager.total, this.pager.currentBlockIndex());
+      new Notice(__ertr("Сохранено ✓ — {0}%", (pct)));
+      if (this.panelOpen === "settings") this._renderHistory();
+    });
   }
   exportHighlights(evt) {
     if (!this.file) { new Notice(__ertr("Книга не открыта")); return; }
     // Chapter + page are computed from the CURRENT layout, so they are attached
     // here rather than stored with the highlight.
-    const list = erMergeHlGroups(enrichHighlights(this, this.plugin.getHighlights(this.file.path)));
-    exportHighlightsMenu(this.app, this.plugin, this.file, list, evt);
+    erWhenThere(this, erNever, () => {
+      const list = erMergeHlGroups(enrichHighlights(this, this.plugin.getHighlights(this.file.path)));
+      exportHighlightsMenu(this.app, this.plugin, this.file, list, evt);
+    }, false);
   }
   _updateUI(cur, total) {
     if (this.contentEl) this.contentEl.toggleClass("er-scrolling", !!(this.pager && this.pager.scrollMode));
+    erStayAwake(this);
     cur = cur != null ? cur : this.pager.spread;
     total = total != null ? total : this.pager.total;
-    const pct = total > 0 ? Math.round((cur + 1) / total * 100) : 0;
+    const { pct, of } = erShown(this, cur, total);
     this.pbarFill.style.width = `${pct}%`;
     const bp = erCurrentPage(this);
-    const pageTxt = !bp ? "" : bp.total ? __ertr("стр. {0} из {1}", bp.page, bp.total) : __ertr("стр. {0}", bp.page);
-    this.locEl.setText(pageTxt ? pageTxt + " · " + `${cur + 1} / ${total}` : `${cur + 1} / ${total}`);
+    const pageTxt = !bp || this.ext === "cbz" && bp.page === cur + 1 ? "" : bp.total ? __ertr("стр. {0} из {1}", bp.page, bp.total) : __ertr("стр. {0}", bp.page);
+    this.locEl.setText(pageTxt ? pageTxt + " · " + `${cur + 1} / ${of}` : `${cur + 1} / ${of}`);
     erTrackPages(this);
+    erNoteBackCheck(this, cur);
     this.pctEl.setText(`${pct}%`);
-    if (this.topLocEl) this.topLocEl.setText(`${cur + 1} / ${total} · ${pct}%`);
+    if (this.topLocEl) this.topLocEl.setText(`${cur + 1} / ${of} · ${pct}%`);
     erPaintTimeLeft(this);
-    if (this.fsLocEl) this.fsLocEl.setText(`${cur + 1} / ${total} · ${pct}%`);
+    if (this.fsLocEl) this.fsLocEl.setText(`${cur + 1} / ${of} · ${pct}%`);
     if (this.fsChEl && erIsFullscreen(this)) this.fsChEl.setText(this._chapterAt() || erBookTitle(this.file));
     renderVisibleFigures(this);
     window.setTimeout(() => erPdfLayoutHint(this), 700);
@@ -16751,8 +20450,7 @@ const ReaderModal = class extends Modal {
       const d = new Date(snap.ts || snap.lastRead || Date.now());
       const mark = snap.manual ? "💾 " : "";
       chip.setText(`${mark}${snap.percent}% · ${d.toLocaleString(erLocale(), { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`);
-      chip.addEventListener("click", () => {
-        if (!this.bookHtml) return;
+      chip.addEventListener("click", () => erWhenThere(this, erNever, () => {
         this._closePanel();
         if (typeof snap.block === "number" && snap.block >= 0) {
           const at = erSavedSpread(this.pager, snap, this.file && this.file.path);
@@ -16769,7 +20467,7 @@ const ReaderModal = class extends Modal {
           if (this.file) this.plugin.saveProgress(this.file.path, cur, tot, this.pager.currentBlockIndex());
         }
         new Notice(__ertr("Вернулись к {0}%", (snap.percent)));
-      });
+      }));
     });
   }
   _buildTocPanel() {
@@ -16950,9 +20648,13 @@ const ReaderModal = class extends Modal {
   }
   goToHighlight(id) {
     const hl = this.file ? this.plugin.getHighlights(this.file.path).find((h) => h.id === id) : null;
+    erWhenThere(this, () => !hl || !erBeyond(this, hl.block), () => erLeap(this, () => this._goToHighlightNow(id)));
+  }
+  _goToHighlightNow(id) {
+    const hl = this.file ? this.plugin.getHighlights(this.file.path).find((h) => h.id === id) : null;
     if (!hl) return;
     this._closePanel();
-    const [cur, tot] = this.pager.jumpTo(this.pager.spreadForBlock(hl.block));
+    const [cur, tot] = this.pager.jumpToSpot(this.pager.spreadForBlock(hl.block), hl.block, 0);
     this._updateUI(cur, tot);
     if (this.file) this.plugin.saveProgress(this.file.path, cur, tot, this.pager.currentBlockIndex());
     window.requestAnimationFrame(() => {
@@ -16968,7 +20670,7 @@ const ReaderModal = class extends Modal {
     p.empty();
     p.createDiv("er-pan-title").setText(__ertr("Выделения"));
     const list = this.file ? this.plugin.getHighlightQuotes(this.file.path) : [];
-    if (!list.length) { p.createDiv("er-toc-empty").setText(__ertr("Пока нет выделений.\nВыделите текст и выберите цвет.")); return; }
+    if (!list.length) { p.createDiv("er-toc-empty").setText(__ertr("Пока нет выделений.\nВыделите текст и выберите цвет.")); erClipsLink(this, p); return; }
     const exp = p.createDiv("er-hl-export");
     iconLabel(exp, "download", __ertr("Экспортировать в заметки ({0})", list.length));
     exp.setAttribute("aria-label", __ertr("Экспортировать все выделения"));
@@ -16997,6 +20699,9 @@ const ReaderModal = class extends Modal {
         menu.addItem((it) => it.setTitle(__ertr("Текстом в заметку книги")).setIcon("text-quote").onClick(() => {
           sendQuoteToBookNote(this, hl);
         }));
+        menu.addItem((it) => it.setTitle(__ertr("Цитата картинкой…")).setIcon("image").onClick(() => {
+          new ErCardModal(this, hl).open();
+        }));
         menu.showAtMouseEvent(e);
       };
       const more = item.createDiv("er-hl-more");
@@ -17018,12 +20723,18 @@ const ReaderModal = class extends Modal {
   }
   onClose() {
     erToggleAutoScroll(this, false);
+    erLetSleep();
     erTtsStop(this);
     erDailyLogFlush(this.plugin);
     stopReadingTimer(this);
     this._systemBar(false);
     if (this.plugin._openReaderModal === this) this.plugin._openReaderModal = null;
-    try { if (!this.plugin._unloading) this.app.saveLocalStorage(ER_OPEN_BOOK_KEY, null); } catch { /* storage is optional */ }
+    erFootnoteClose(this);
+    for (const l of this.app.workspace.getLeavesOfType(LIB_VIEW_TYPE)) if (l.view && l.view.sync) l.view.sync();
+    try {
+      if (!this.plugin._unloading) this.app.saveLocalStorage(ER_OPEN_BOOK_KEY, null);
+      this.app.saveLocalStorage(ER_OPENING_KEY, null);
+    } catch { /* storage is optional */ }
     // The search paint is a document-level highlight; it would outlive the book.
     clearFoundIn(this);
     if (this._selHandler) (this._selDoc || document).removeEventListener("selectionchange", this._selHandler);
@@ -17280,6 +20991,14 @@ const SettingsTab = class extends PluginSettingTab {
     scroller.scrollTop = y;
     window.requestAnimationFrame(() => { scroller.scrollTop = y; });
   }
+  // Obsidian calls this after every onExternalSettingsChange. When that brought
+  // nothing new, the page stays as it is: drawn anew, it would take the cursor
+  // out of the field somebody is typing in.
+  update() {
+    const same = this.plugin._nothingNew;
+    this.plugin._nothingNew = false;
+    if (!same && super.update) super.update();
+  }
   // Settings are split across tabs rather than one long scroll. The first tab
   // holds only what someone opening the settings usually came for: the
   // library, the language and their reading stats. Every other tab shows a
@@ -17344,13 +21063,58 @@ const SettingsTab = class extends PluginSettingTab {
   // Lifetime reading stats. Built with createEl rather than innerHTML — no user
   // text is interpolated and store review flags raw HTML.
   _statsCard(c) {
-    const st = readingStats(this.plugin.settings.readingLog, this.plugin.settings.lifetimeSeconds, readerTodayKey());
+    const st = readingStats(this.plugin.settings.readingLog, this.plugin.settings.lifetimeSeconds, readerTodayKey(), this.plugin.settings.pagesLog);
     // Nothing read yet: one friendly line instead of a card of dashes.
-    if (!st.total) {
+    const pages = Object.values(this.plugin.settings.pagesLog || {}).some((n) => n > 0);
+    if (!st.total && !pages) {
       c.createDiv({ cls: "er-stats er-stats-none", text: __ertr("Откройте книгу и включите таймер ▶ — здесь появится история чтения.") });
       return;
     }
     const card = c.createDiv({ cls: "er-stats" });
+    if (st.total) this._statsTime(card, st);
+    this._statsYear(card);
+  }
+  // The year at a glance, a square a day. A phone has room for half of it.
+  // Год чтения: квадрат на каждый день, темнее там, где прочитано больше.
+  _statsYear(card) {
+    const p = this.plugin, s = p.settings, today = readerTodayKey(), weeks = Platform.isPhone ? 27 : 53;
+    const days = readingYear(s, today, weeks, p.getGoalSeconds(), p.getGoalPages());
+    const box = card.createDiv({ cls: "er-year-box" }), goal = s.yearGoalBooks || 0;
+    const read = booksReadIn(p, +today.slice(0, 4));
+    if (read || goal) {
+      const line = box.createDiv({ cls: "er-year-books" });
+      line.createSpan({ text: __ertr("Прочитано книг в этом году") });
+      line.createSpan({ cls: "er-year-num", text: goal ? __ertr("{0} из {1}", read, goal) : String(read) });
+      if (goal) box.createDiv({ cls: "er-year-bar" }).createDiv().style.width = Math.min(100, Math.round(read / goal * 100)) + "%";
+    }
+    const grid = box.createDiv({ cls: "er-year" });
+    grid.style.setProperty("--er-weeks", String(weeks));
+    const day = (key) => new Date(key + "T12:00:00Z"), when = (key) => day(key).toLocaleDateString(erLocale(), { day: "numeric", month: "long", timeZone: "UTC" });
+    // The name of a month over the week its first day is in.
+    let last = -9;
+    days.forEach((d, i) => {
+      if (!d.key.endsWith("-01")) return;
+      const col = Math.floor(i / 7) + 1;
+      if (col - last < 3 || col > weeks - 1) return;
+      last = col;
+      const m = grid.createSpan({ cls: "er-year-month", text: day(d.key).toLocaleDateString(erLocale(), { month: "short", timeZone: "UTC" }).replace(".", "") });
+      m.style.gridColumn = `${col} / span 3`;
+    });
+    const say = box.createDiv({ cls: "er-year-say" }), n = days.filter((d) => d.level).length;
+    const plain = __ertr("Дней с книгой: {0}", n), tell = (d) => say.setText(!d ? __ertr("Выберите день — покажет, сколько прочитано") : `${when(d.key)}: ${[d.sec ? fmtReadTime(d.sec) : "", d.pages ? __ertr("{0} стр.", d.pages) : ""].filter(Boolean).join(", ") || __ertr("без книги")}`);
+    tell(null);
+    days.forEach((d, i) => {
+      const el = grid.createDiv({ cls: `er-year-day is-${d.level}` });
+      el.style.gridColumn = String(Math.floor(i / 7) + 1);
+      el.style.gridRow = String(i % 7 + 2);
+      el.addEventListener("pointerenter", () => tell(d));
+      el.addEventListener("click", () => tell(d));
+    });
+    grid.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") tell(null); });
+    grid.setAttribute("role", "img");
+    grid.setAttribute("aria-label", plain);
+  }
+  _statsTime(card, st) {
 
     const head = card.createDiv({ cls: "er-stats-head" });
     const total = head.createDiv({ cls: "er-stats-total" });
@@ -17392,8 +21156,6 @@ const SettingsTab = class extends PluginSettingTab {
       const legend = chart.createDiv({ cls: "er-stats-legend" });
       legend.createSpan({ text: __ertr("14 дней назад") });
       legend.createSpan({ text: __ertr("сегодня") });
-    } else {
-      card.createDiv({ cls: "er-stats-empty", text: __ertr("Откройте книгу и включите таймер ▶ — здесь появится история чтения.") });
     }
   }
 
@@ -17453,6 +21215,7 @@ const SettingsTab = class extends PluginSettingTab {
           __erSetLang(v);
           // The AI answers in the interface language unless set otherwise.
           if (["русском", "English", "中文"].includes(this.plugin.settings.aiInto || "русском")) this.plugin.settings.aiInto = { ru: "русском", en: "English", zh: "中文" }[v] || "русском";
+          erFollowTranslateLang(this.plugin.settings);
           await this.plugin.saveAll();
           this._redraw();
         }))
@@ -17507,6 +21270,12 @@ const SettingsTab = class extends PluginSettingTab {
       }
     }
     new Setting(c)
+      .setName(__ertr("Цель на год, книг"))
+      .setDesc(__ertr("0 — без цели. Считаются дочитанные книги и книги с полки «Прочитано». Счёт виден на главной странице настроек."))
+      .addSlider((sl) => sl.setLimits(0, 100, 1).setValue(s.yearGoalBooks || 0).setDynamicTooltip().onChange(async (v) => {
+        s.yearGoalBooks = v; await this.plugin.saveAll();
+      }));
+    new Setting(c)
       .setName(__ertr("Страницы как в бумажной книге"))
       .setDesc(__ertr("EPUB и FB2: внизу «стр. 145 из 700» (≈1800 знаков на страницу) и номер страницы в цитатах. У PDF — всегда настоящие страницы."))
       .addToggle((t) => t.setValue(s.virtualPages !== false).onChange(async (v) => {
@@ -17559,6 +21328,13 @@ const SettingsTab = class extends PluginSettingTab {
         s.pdfShowFiguresOnTextPages = v; await this.plugin.saveAll();
       }));
     if (Platform.isMobile) {
+      new Setting(m)
+        .setName(__ertr("Не гасить экран при чтении"))
+        .setDesc(__ertr("Экран горит ещё пять минут после каждой страницы и всё время автопрокрутки."))
+        .addToggle((t) => t.setValue(s.keepAwake !== false).onChange(async (v) => {
+          s.keepAwake = v; await this.plugin.saveAll();
+          if (!v) erLetSleep();
+        }));
       new Setting(m)
         .setName(__ertr("Открывать книгу снова после перезапуска"))
         .setDesc(__ertr("Книга, открытая при закрытии приложения, вернётся на то же место."))
@@ -17883,7 +21659,7 @@ const SettingsTab = class extends PluginSettingTab {
       }));
     new Setting(m)
       .setName(__ertr("Прогресс в свойствах заметки книги"))
-      .setDesc(__ertr("Свойства reading-progress и reading-updated — для Bases."))
+      .setDesc(__ertr("Прогресс, полка, оценка и число цитат: reading-progress, reading-status, rating, quotes. Для Bases."))
       .addToggle((t) => t.setValue(s.progressToFrontmatter === true).onChange(async (v) => {
         s.progressToFrontmatter = v; await this.plugin.saveAll();
       }));
@@ -17917,6 +21693,7 @@ const SettingsTab = class extends PluginSettingTab {
     const repaint = () => { for (const r of this.plugin._readers()) { erPaintTimeLeft(r); erRenderBacklinkMarks(r); } };
 
     group(__ertr("Чтение"));
+    sw(__ertr("Сноски в окошке"), __ertr("Нажатие на номер сноски показывает её текст рядом, без перехода по книге."), "footnotePopup", { def: true });
     sw(__ertr("Время до конца главы"), __ertr("«≈ 6 мин до конца главы» рядом с процентом прочитанного."), "timeLeft", { def: true, redraw: true, after: repaint });
     if (s.timeLeft !== false) {
       new Setting(sub())
@@ -17928,7 +21705,7 @@ const SettingsTab = class extends PluginSettingTab {
     sw(__ertr("Без панелей на компьютере"), __ertr("Верхняя и нижняя панели убраны, книга на всё окно; подведите мышь к краю — панель появится. Ещё: ⋮ книги или команда."), "desktopNoBars", { after: (v) => { for (const r of this.plugin._readers()) if (!r._applyFullscreen) erDesktopNoBars(r, v); } });
     sw(__ertr("Номер страницы вверху"), __ertr("Счётчик страниц — в верхней панели, нижняя панель убирается. Применится при следующем открытии книги."), "pageNumTop");
     sw(__ertr("Стилус как маркер"), __ertr("Провёл стилусом (Apple Pencil и др.) по тексту — он выделен цветом по умолчанию. Палец работает как обычно."), "stylusMarker");
-    sw(__ertr("Читать заметки в Book Reader"), __ertr("Пункт «Читать в Book Reader» в меню заметки и команда: заметка открывается как книга, с закладкой и выделениями."), "mdReader");
+    sw(__ertr("Читать заметки в Book Reader"), __ertr("Пункт «Читать в Book Reader» в меню заметки и команда: заметка открывается как книга, с закладкой и выделениями."), "mdReader", { def: true });
 
     group(__ertr("Заметки и связи"));
     sw(__ertr("Заметки со ссылкой на место в книге ⚡"), __ertr("Значок у абзаца, на который ссылается ваша заметка: наведите — превью, нажмите — откроется. Один раз в фоне читает заметки хранилища."), "bookBacklinks", { def: true, after: repaint });
@@ -17957,7 +21734,7 @@ const SettingsTab = class extends PluginSettingTab {
 
     group(__ertr("PDF"));
     sw(__ertr("Кэш PDF"), __ertr("Разобранный PDF запоминается на этом устройстве: повторно открывается за секунды."), "pdfCache", { def: true });
-    sw(__ertr("Большие PDF — начинать читать сразу"), __ertr("PDF больше 300 страниц открывается, как только готова часть до вашего места; остальное догружается само."), "pdfProgressive");
+    sw(__ertr("Большие PDF — начинать читать сразу"), __ertr("PDF больше 300 страниц открывается, как только готова часть до вашего места; остальное догружается само."), "pdfProgressive", { def: true });
     sw(__ertr("PDF: жирные подзаголовки отдельно ⚡"), __ertr("Жирный заголовок внутри абзаца становится отдельным подзаголовком. PDF открывается дольше; в уже читанных PDF место и выделения могут немного сдвинуться."), "pdfBoldHeads");
 
     group(__ertr("ИИ, голос и перевод"));
@@ -18016,6 +21793,29 @@ const SettingsTab = class extends PluginSettingTab {
               s.aiKey = v.trim(); await this.plugin.saveAll();
             });
           });
+      }
+      if (cfg.id === "local") {
+        // LM Studio listens on another port than Ollama, and the model may run
+        // on another computer of the house: without the address neither worked.
+        const ask = __ertr("Ollama: порт 11434, LM Studio: порт 1234. Пусто: Ollama на этом компьютере.");
+        const at = new Setting(c).setName(__ertr("Адрес")).setDesc(ask)
+          .addText((t) => t.setPlaceholder(AI_PROVIDERS.local.base).setValue(s.aiLocalUrl || "").onChange(async (v) => {
+            s.aiLocalUrl = v.trim(); await this.plugin.saveAll(); at.setDesc(ask);
+          }))
+          .addButton((b) => b.setButtonText(__ertr("Проверить")).onClick(async () => {
+            const { base } = aiConfig(s);
+            at.setDesc(__ertr("Проверяем {0}…", base));
+            let names = null;
+            try {
+              const r = await requestUrl({ url: base + "/models", throw: false });
+              if (r.status === 200) names = ((r.json && r.json.data) || []).map((x) => String(x && x.id || "")).filter(Boolean);
+            } catch { /* nothing answers there */ }
+            if (!names) { at.setDesc(__ertr("По адресу {0} никто не отвечает. Запустите Ollama или сервер в LM Studio.", base)); return; }
+            if (!names.length) { at.setDesc(__ertr("Программа отвечает, но моделей в ней нет.")); return; }
+            // The default model is only Ollama's most common one: take what is there.
+            if (!names.includes(aiConfig(s).model)) { s.aiModel = names[0]; await this.plugin.saveAll(); }
+            at.setDesc(__ertr("Работает. Модель: {0}", aiConfig(s).model) + (names.length > 1 ? " " + __ertr("Всего моделей: {0}", names.length) : ""));
+          }));
       }
     }
     new Setting(c)
@@ -18084,7 +21884,8 @@ const SettingsTab = class extends PluginSettingTab {
     // Elton AI in use (the AI service or the voice) and a key entered: what is
     // left on it, and a top-up for any amount without leaving Obsidian.
     const eltonInUse = (s.aiEnabled === true && (s.aiProvider || "eltonlabs") === "eltonlabs") || s.ttsEnabled === true;
-    if (eltonInUse && erTtsKey(s)) erBalanceRow(this, c);
+    let paidModel = null;
+    if (eltonInUse && erTtsKey(s)) erBalanceRow(this, c, (a) => { if (paidModel) paidModel(!!(a && a.unlim)); });
     this._hint(c, cfg
       ? (cfg.id === "local"
         ? __ertr("Локальная модель: текст никуда не уходит.")
@@ -18094,10 +21895,26 @@ const SettingsTab = class extends PluginSettingTab {
       const m = this._more(c);
       new Setting(m)
         .setName(__ertr("Модель"))
-        .setDesc(__ertr("Пусто — модель по умолчанию для этого сервиса: {0}", cfg.model))
-        .addText((t) => t.setPlaceholder(cfg.model).setValue(s.aiModel || "").onChange(async (v) => {
+        .setDesc(__ertr("Пусто — модель по умолчанию для этого сервиса: {0}", AI_PROVIDERS[cfg.id].model))
+        .addText((t) => t.setPlaceholder(AI_PROVIDERS[cfg.id].model).setValue(s.aiModel || "").onChange(async (v) => {
           s.aiModel = v.trim(); await this.plugin.saveAll();
+          if (paidModel) paidModel();
         }));
+      // Безлимит covers the quick models. Another one answers too, but every
+      // answer takes money, and nothing here said so.
+      if (cfg.id === "eltonlabs" && !s.aiBase) {
+        const warn = new Setting(m)
+          .setName(__ertr("Эта модель тратит баланс"))
+          .setDesc(__ertr("В Безлимит входит быстрая модель: {0}", AI_PROVIDERS[cfg.id].model))
+          .addButton((b) => b.setButtonText(__ertr("Вернуть быструю")).onClick(async () => { s.aiModel = ""; await this.plugin.saveAll(); this._redraw(); }));
+        warn.settingEl.addClass("er-set-warn");
+        warn.settingEl.hide();
+        let unlim = false;
+        paidModel = (has) => {
+          if (has !== undefined) unlim = has;
+          warn.settingEl.toggle(unlim && !ER_UNLIM.free.includes(aiConfig(s).model));
+        };
+      }
       const sys = new Setting(m)
         .setName(__ertr("Свой системный промпт"))
         .setDesc(__ertr("Что делать с фрагментом. Пусто — встроенный разбор."))
@@ -18140,24 +21957,25 @@ const SettingsTab = class extends PluginSettingTab {
           await this.plugin.saveAll();
         });
       });
+    // There used to be a choice of the sync service here. It changed nothing.
     new Setting(c)
-      .setName(__ertr("Способ синхронизации"))
-      .setDesc(__ertr("Прогресс и выделения едут вместе с хранилищем."))
-      .addDropdown((d) => d
-        .addOption("auto", __ertr("Авто (рекомендуется)"))
-        .addOption("obsidian", "Obsidian Sync")
-        .addOption("remotely", "Remotely Save / self-hosted")
-        .addOption("cloud", __ertr("iCloud / Google Drive / папка"))
-        .addOption("none", __ertr("Без синхронизации"))
-        .setValue(s.syncMode || "auto")
-        .onChange(async (v) => { s.syncMode = v; await this.plugin.saveAll(); }));
+      .setName(__ertr("Синхронизация"))
+      .setDesc(__ertr("Прогресс и выделения едут вместе с хранилищем, каким бы способом вы его ни синхронизировали. Настройки читалки едут, если синхронизируется и папка {0}.", this.app.vault.configDir));
     new Setting(c)
       .setName(__ertr("Ежедневная резервная копия"))
       .setDesc(__ertr("Копия прогресса и выделений за последние 7 дней."))
       .addToggle((t) => t.setValue(s.rescueBackups !== false).onChange(async (v) => {
         s.rescueBackups = v; await this.plugin.saveAll();
       }));
+    new Setting(c)
+      .setName(__ertr("Выделения из KOReader и Kindle"))
+      .setDesc(__ertr("Встанут на свои места в тех же книгах."))
+      .addButton((b) => b.setButtonText(__ertr("Перенести…")).onClick(() => new ErClipsModal(this.app, this.plugin, null).open()));
     const m = this._more(c);
+    if (s.koAuto !== undefined) new Setting(m)
+      .setName(__ertr("Новое из KOReader"))
+      .setDesc(__ertr("Переносить выделения, когда книга открывается."))
+      .addToggle((t) => t.setValue(s.koAuto === true).onChange(async (v) => { s.koAuto = v; await this.plugin.saveAll(); }));
     // Built as nodes, not markup: the paths come from the user's own settings.
     const files = m.createDiv("er-set-hint");
     files.appendText(__ertr("Файлы данных чтения:"));
@@ -18175,16 +21993,15 @@ const SettingsTab = class extends PluginSettingTab {
       new Notice(__ertr("Кэш очищен"));
       thumbSet.setDesc(__ertr("Сохранено: {0}", 0));
     }));
-    const progSet = new Setting(m).setName(__ertr("Прогресс")).setDesc(__ertr("Книг: {0}", Object.keys(this.plugin.progress).length)).addButton((b) => b.setButtonText(__ertr("Очистить")).setWarning().onClick(async () => {
-      this.plugin.progress = {};
-      await this.plugin.saveAll();
+    const progSet = new Setting(m).setName(__ertr("Прогресс")).setDesc(__ertr("Книг: {0}", Object.keys(this.plugin.progress).length)).addButton((b) => erSureButton(b, __ertr("Очистить"), __ertr("Точно очистить?"), async () => {
+      await this.plugin.clearProgress();
       new Notice(__ertr("Прогресс очищен"));
       progSet.setDesc(__ertr("Книг: {0}", 0));
     }));
     const hlCount = Object.values(this.plugin.highlights).reduce((n, a) => n + (Array.isArray(a) ? a.length : 0), 0);
-    const hlSet = new Setting(m).setName(__ertr("Выделения")).setDesc(__ertr("Всего: {0}", hlCount)).addButton((b) => b.setButtonText(__ertr("Очистить все")).setWarning().onClick(async () => {
-      this.plugin.highlights = {};
-      await this.plugin._saveHighlightsToVault();
+    const hlSet = new Setting(m).setName(__ertr("Выделения")).setDesc(__ertr("Всего: {0}", hlCount)).addButton((b) => erSureButton(b, __ertr("Очистить все"), __ertr("Точно очистить?"), async () => {
+      await this.plugin.clearHighlights();
+      for (const r of this.plugin._readers()) if (r.pager && r.pager.flow) erRenderFlowHighlights(r);
       new Notice(__ertr("Выделения очищены"));
       hlSet.setDesc(__ertr("Всего: {0}", 0));
     }));
@@ -18199,17 +22016,7 @@ const SettingsTab = class extends PluginSettingTab {
     )).size;
     const memDesc = (n) => __ertr("Книг: {0}. Привязки заметок, категории, шаблоны. Сами заметки не удаляются.", n);
     const memSet = new Setting(m).setName(__ertr("Память о книгах")).setDesc(memDesc(memCount()));
-    let armed = false;
-    memSet.addButton((b) => b.setButtonText(__ertr("Забыть все книги")).setWarning().onClick(async () => {
-      // Two taps: this wipes links made by hand.
-      if (!armed) {
-        armed = true;
-        b.setButtonText(__ertr("Точно забыть?"));
-        window.setTimeout(() => { if (armed) { armed = false; b.setButtonText(__ertr("Забыть все книги")); } }, 4e3);
-        return;
-      }
-      armed = false;
-      b.setButtonText(__ertr("Забыть все книги"));
+    memSet.addButton((b) => erSureButton(b, __ertr("Забыть все книги"), __ertr("Точно забыть?"), async () => {
       s.bookNoteLinks = {};
       s.bookNotePrompted = {};
       s.bookTags = {};

@@ -2,6 +2,7 @@ import esbuild from "esbuild";
 import process from "process";
 import fs from "fs";
 import path from "path";
+import JSZip from "jszip";
 
 // Заглушка глобального Iterator. pdf.js 6 в первой же строке проверяет
 // `typeof Iterator.prototype.join`, считая, что глобальный Iterator существует.
@@ -69,7 +70,9 @@ const prod = process.argv[2] === "production";
 function loadPatchedWorker() {
   // pdf.js 4+ поставляет воркер как ES-модуль (.mjs). Берём legacy-сборку: она
   // рассчитана на движки постарше, а Obsidian на телефоне бывает именно таким.
+  // Сжатый вариант (.min) — их же официальный файл: та же версия, минус 0,45 МБ.
   const candidates = [
+    path.join("node_modules", "pdfjs-dist", "legacy", "build", "pdf.worker.min.mjs"),
     path.join("node_modules", "pdfjs-dist", "legacy", "build", "pdf.worker.mjs"),
     path.join("node_modules", "pdfjs-dist", "build", "pdf.worker.mjs"),
     path.join("node_modules", "pdfjs-dist", "build", "pdf.worker.js"),
@@ -84,11 +87,39 @@ function loadPatchedWorker() {
   // worker is always patched regardless of whether patch-pdfjs.cjs ran. Idempotent.
 const OLD = "/^(\\s)|(\\p{Mn})|(\\p{Cf})$/u";   // в файле: /^(\s)|(\p{Mn})|(\p{Cf})$/u
   const NEW = "/^(\\s+)$|(\\p{Mn})|(\\p{Cf})$/u"; // в файле: /^(\s+)$|(\p{Mn})|(\p{Cf})$/u
-  if (!code.includes(NEW) && code.includes(OLD)) {
+  if (!code.includes(NEW)) {
+    if (!code.includes(OLD)) throw new Error("pdf.worker: the whitespace check is not where it was, see patch-pdfjs.cjs");
     code = code.split(OLD).join(NEW);
     console.log("pdf.worker: sentence-period patch applied (in memory)");
   }
-  code = code.replace(/\nexport \{[^}]*\};\s*$/, "\n");
+  // Шрифты страницы воркер отдаёт через ArrayBuffer.transferToFixedLength, а
+  // этот метод появился только в Chrome 114 и Safari 17.4. На движке постарше
+  // шрифт до страницы не доходил, рисование не кончалось, и страницы PDF
+  // оставались серыми. slice() даёт тот же кусок памяти и есть везде.
+  const FIXED = ".transferToFixedLength(";
+  if (code.split(FIXED).length !== 3) throw new Error("pdf.worker: transferToFixedLength is not where it was, check fonts on an old WebView");
+  code = code.split(FIXED).join(".slice(0,");
+  // Одна испорченная запись в дереве страниц — и pdf.js бросает считать на ней:
+  // из книги в 300 страниц оставалось шесть. Пусть отметит её и идёт дальше.
+  for (const [was, now] of [
+    ["try{l=await i.fetchAsync(o)}catch(e){addPageError(e);break}}else l=o;", "try{l=await i.fetchAsync(o)}catch(e){addPageError(e);n.at(-1).posInKids++;continue}}else l=o;"],
+    ['addPageError(new FormatError("Page dictionary kid reference points to wrong type of object."));break}', 'addPageError(new FormatError("Page dictionary kid reference points to wrong type of object."));e.posInKids++;continue}'],
+  ]) {
+    if (code.split(was).length !== 2) throw new Error("pdf.worker: getAllPageDicts is not what it was, check a PDF with a damaged page");
+    code = code.replace(was, now);
+  }
+  // Есть ли на странице рисунок и где он стоит, читалка узнаёт из списка команд
+  // страницы (getOperatorList). pdf.js заодно распаковывал каждую картинку, и
+  // скан в 568 страниц загружался три с половиной минуты. Списку «для сведения»
+  // (OPLIST, 0x100) хватает места картинки; рисуются страницы по-прежнему целиком.
+  for (const [was, now] of [
+    ["constructor(e=0,t){this._streamSink=t;this.fnArray=[];", "constructor(e=0,t){this._streamSink=t;this.erBoxes=!!t&&!!(e&256);this.fnArray=[];"],
+    ['let p;c.has("OC")&&(p=await this.parseMarkedContentProps(c.get("OC"),e));let d,g,b;if(c.get("IM","ImageMask")||!1){', 'let p;c.has("OC")&&(p=await this.parseMarkedContentProps(c.get("OC"),e));if(a.erBoxes&&!this.parsingType3Font){a.addImageOps(85,["",u,m],p);return}let d,g,b;if(c.get("IM","ImageMask")||!1){'],
+  ]) {
+    if (code.split(was).length !== 2) throw new Error("pdf.worker: images in the operator list are not where they were, check a scanned PDF");
+    code = code.replace(was, () => now);
+  }
+  code = code.replace(/\bexport\s*\{[^}]*\};?\s*$/, "\n");
   // Воркер живёт в своём глобальном контексте — заглушка нужна и ему.
   return iteratorShim + code;
 }
@@ -96,6 +127,89 @@ const OLD = "/^(\\s)|(\\p{Mn})|(\\p{Cf})$/u";   // в файле: /^(\s)|(\p{Mn}
 // и переносы (имена и логика те же). Вместе с charset: "utf8" ниже это держит
 // main.js меньше 5 МБ — больше Obsidian Sync на тарифе Standard не синхронизирует.
 const workerCode = esbuild.transformSync(loadPatchedWorker(), { minifyWhitespace: true, legalComments: "inline", charset: "utf8", target: "es2022" }).code;
+
+// Сканы внутри PDF бывают сжаты в JBIG2, «факс» (CCITT) и JPEG 2000. pdf.js 6
+// распаковывает их двумя модулями WebAssembly, которые лежат отдельными файлами;
+// без них страницы отсканированных книг оставались белыми. Кладём оба в сборку
+// одним zip (0,16 МБ). Упаковывает jszip, а не zlib узла: результат одинаков на
+// любой машине, и сверка с пересборкой в GitHub Action сходится.
+async function pdfFiles(folder, names, change = {}) {
+  const zip = new JSZip();
+  for (const f of names) {
+    const file = fs.readFileSync(path.join("node_modules", "pdfjs-dist", folder, f));
+    zip.file(f, change[f] ? change[f](file) : file, { date: new Date(Date.UTC(2026, 0, 1)), createFolders: false });
+  }
+  return zip.generateAsync({ type: "base64", compression: "DEFLATE", compressionOptions: { level: 9 }, platform: "DOS" });
+}
+// Модуль для JPEG 2000 собран с «расслабленным» SIMD. Его понимает Chrome с 114-го,
+// а на iPhone и iPad не понимает ни один Safari: модуль там не запускался, и сканы
+// из archive.org были белыми листами. Запасной файл pdf.js без WebAssembly весит
+// ещё 0,45 МБ. Но новых команд в модуле шесть, и все одна и та же, a × b + c.
+// Раскладываем её на обычные умножение и сложение: их знают iOS 16.4 и Chrome 91.
+function plainSimd(src) {
+  let p = 8, found = 0;
+  const num = () => { let r = 0, s = 0, b; do { b = src[p++]; r += (b & 127) * 2 ** s; s += 7; } while (b & 128); return r; };
+  const skip = (n = 1) => { while (n-- > 0) while (src[p++] & 128); };
+  const leb = (n) => { const o = []; do { const b = n % 128; n = Math.floor(n / 128); o.push(n ? b | 128 : b); } while (n); return Buffer.from(o); };
+  const among = (x, ...list) => list.some((l) => Array.isArray(l) ? x >= l[0] && x <= l[1] : x === l);
+  // Данные, которые идут следом за командой: сколько их, зависит от неё самой.
+  const step = () => {
+    const op = src[p++];
+    if (op === 0xfd) {
+      const sub = num();
+      if (among(sub, [0, 11], 92, 93)) skip(2);
+      else if (among(sub, 12, 13)) p += 16;
+      else if (among(sub, [21, 34])) p++;
+      else if (among(sub, [84, 91])) { skip(2); p++; }
+      if (sub >= 0x100 && sub !== 0x105) throw new Error(`openjpeg.wasm: a new relaxed SIMD instruction 0x${sub.toString(16)}`);
+      return sub === 0x105;
+    }
+    if (op === 0xfc) { const sub = num(); if (among(sub, 8, 10, 12, 14)) skip(2); else if (among(sub, 9, 11, 13, [15, 17])) skip(); }
+    else if (among(op, [0x02, 0x04], 0x0c, 0x0d, 0x10, [0x20, 0x26], [0x3f, 0x42], 0xd0, 0xd2)) skip();
+    else if (op === 0x0e || op === 0x1c) skip(num() + (op === 0x0e ? 1 : 0));
+    else if (op === 0x11 || among(op, [0x28, 0x3e])) skip(2);
+    else if (op === 0x43) p += 4;
+    else if (op === 0x44) p += 8;
+    else if (!among(op, 0x00, 0x01, 0x05, 0x0b, 0x0f, 0x1a, 0x1b, [0x45, 0xc4], 0xd1)) throw new Error(`openjpeg.wasm: an unknown instruction 0x${op.toString(16)}`);
+    return false;
+  };
+  const params = [], types = [], out = [src.subarray(0, 8)];
+  while (p < src.length) {
+    const start = p, id = src[p++], size = num(), end = p + size;
+    if (id === 1) for (let n = num(); n > 0; n--) { p++; const k = num(); p += k; const r = num(); p += r; types.push(k); }
+    else if (id === 3) for (let n = num(); n > 0; n--) params.push(types[num()]);
+    if (id !== 10) { out.push(src.subarray(start, end)); p = end; continue; }
+    const count = num(), bodies = [leb(count)];
+    for (let f = 0; f < count; f++) {
+      const from = p, len = num(), body = p, stop = p + len, groups = num(), locals = p; let vars = params[f];
+      for (let i = 0; i < groups; i++) { vars += num(); skip(); }
+      const code = p, parts = []; let done = p;
+      while (p < stop) {
+        const at = p;
+        if (!step()) continue;
+        // c в новую переменную, a × b, c обратно, сложить
+        parts.push(src.subarray(done, at), Buffer.from([0x21]), leb(vars), Buffer.from([0xfd, 0xe6, 0x01, 0x20]), leb(vars), Buffer.from([0xfd, 0xe4, 0x01])); done = p; found++;
+      }
+      if (p !== stop) throw new Error("openjpeg.wasm: a function was read wrong");
+      if (!parts.length) { bodies.push(src.subarray(from, stop)); continue; }
+      const now = Buffer.concat([leb(groups + 1), src.subarray(locals, code), Buffer.from([0x01, 0x7b]), ...parts, src.subarray(done, stop)]);
+      bodies.push(leb(now.length), now);
+    }
+    const all = Buffer.concat(bodies); out.push(Buffer.from([10]), leb(all.length), all);
+  }
+  const wasm = Buffer.concat(out);
+  if (found !== 6 || !WebAssembly.validate(wasm)) throw new Error("openjpeg.wasm is not what it was, check a JPEG 2000 scan on an iPhone");
+  return wasm;
+}
+const pdfWasm = await pdfFiles("wasm", ["jbig2.wasm", "openjpeg.wasm"], { "openjpeg.wasm": plainSimd });
+
+// Китайские, японские и корейские PDF без вшитого шрифта записаны в местных
+// кодировках: GBK, Big5, Shift-JIS и подобных. Таблицы к ним pdf.js тоже держит
+// отдельными файлами, и без них в такой книге не было ни одной буквы. Берём
+// ходовые (0,43 МБ), без редких. Uni…-UCS2-H не кладём: их заменяют
+// Uni…-UTF16-H, см. ErPdfData.
+const RARE_CMAPS = /UTF32|UTF8|UniJISX|UniJIS2004|UniJISPro|^78|^Add|^Ext|^NWP|^HK(?!scs)|^ETHK|^CNS|Johab|^GBT|^Hankaku|^Hiragana|^Katakana|^Roman|^WP-|^Uni(GB|CNS|JIS|KS)-UCS2-H\.|Adobe-\w+-\d\./;
+const pdfCmaps = await pdfFiles("cmaps", fs.readdirSync(path.join("node_modules", "pdfjs-dist", "cmaps")).filter((f) => f.endsWith(".bcmap") && !RARE_CMAPS.test(f)).sort());
 
 // Внутри pdf.js, epub.js и jszip есть ветки, которые создают <script> и
 // подгружают код по ссылке. В Obsidian они не выполняются никогда: воркер pdf.js
@@ -123,53 +237,87 @@ const neutralise = {
       code = code.split("document.createElement('script')").join("document.createElement('template')");
       code = code.split('doc.createElement("script")').join('doc.createElement("template")');
       code = code.split("doc.createElement('script')").join("doc.createElement('template')");
-      // Чужие библиотеки — без пробелов и переносов (как и воркер выше): наш
-      // код в src/ остаётся читаемым, а сборка — меньше 5 МБ.
-      code = (await esbuild.transform(code, { loader: "js", minifyWhitespace: true, legalComments: "inline", charset: "utf8" })).code;
       return { contents: code, loader: "js" };
     });
+  },
+};
+
+// Obsidian supplies these at runtime; bundling them would break the plugin.
+const external = [
+  "obsidian",
+  "electron",
+  "@codemirror/autocomplete",
+  "@codemirror/collab",
+  "@codemirror/commands",
+  "@codemirror/language",
+  "@codemirror/lint",
+  "@codemirror/search",
+  "@codemirror/state",
+  "@codemirror/view",
+  "@lezer/common",
+  "@lezer/highlight",
+  "@lezer/lr",
+  // Узловые модули перечислены явно: пакет builtin-modules каталог просит не
+  // использовать, а список нам нужен ровно затем, чтобы esbuild не пытался
+  // затащить серверные ветки библиотек в браузерную сборку.
+  "assert", "buffer", "child_process", "crypto", "events", "fs", "http",
+  "https", "net", "os", "path", "process", "querystring", "stream", "string_decoder",
+  "tls", "url", "util", "worker_threads", "zlib",
+];
+
+// Узловые модули и необязательное хранилище epub.js подменяются пустышкой.
+// Иначе в сборку попадает серверный код pdf.js (`require("fs")`) и ветки
+// localforage, которые в Obsidian никогда не выполняются, зато выглядят для
+// автопроверки каталога как доступ к файловой системе и загрузка скриптов.
+const alias = {
+  fs: "./build-stubs/empty.js",
+  http: "./build-stubs/empty.js",
+  https: "./build-stubs/empty.js",
+  url: "./build-stubs/empty.js",
+  zlib: "./build-stubs/empty.js",
+  stream: "./build-stubs/empty.js",
+  canvas: "./build-stubs/empty.js",
+  localforage: "./build-stubs/empty.js",
+};
+
+// Чужие библиотеки — pdf.js, epub.js, JSZip — собираются первыми и отдельно, без
+// пробелов и переносов, и вставляются в main.js готовым текстом. Если собрать их
+// вместе с нашим кодом, esbuild печатает всё заново с отступами: 0,4 МБ пробелов.
+// Наш код в main.js остаётся читаемым, а весь файл — меньше 5 МБ: больше
+// Obsidian Sync на тарифе Standard не синхронизирует.
+const VENDOR = { "pdfjs-dist/legacy/build/pdf.min.mjs": "pdfjs", epubjs: "epub", "jszip/dist/jszip": "jszip" };
+const vendorBuild = await esbuild.build({
+  stdin: {
+    contents: `export * as pdfjs from "pdfjs-dist/legacy/build/pdf.min.mjs";
+export * as epub from "epubjs";
+export * as jszip from "jszip/dist/jszip";`,
+    resolveDir: process.cwd(),
+    loader: "js",
+  },
+  bundle: true, write: false, external, alias, format: "cjs", target: "es2018", treeShaking: true,
+  minifyWhitespace: true, legalComments: "inline", charset: "utf8", plugins: [neutralise],
+});
+const vendorCode = `// node_modules: pdfjs-dist, epubjs, jszip, @xmldom/xmldom (${Object.values(VENDOR).join(", ")})
+var __erVendor = (function () { var module = { exports: {} }, exports = module.exports;
+${vendorBuild.outputFiles[0].text.trim()}
+return module.exports; })();
+`;
+const vendored = {
+  name: "vendored",
+  setup(build) {
+    build.onResolve({ filter: /^(pdfjs-dist|epubjs|jszip)(\/|$)/ }, (args) => {
+      if (!VENDOR[args.path]) throw new Error(`${args.path}: add it to VENDOR in esbuild.config.mjs`);
+      return { path: VENDOR[args.path], namespace: "vendor" };
+    });
+    build.onLoad({ filter: /.*/, namespace: "vendor" }, (args) => ({ contents: args.path === "pdfjs" ? "module.exports = __erVendor.pdfjs;" : `export default __erVendor.${args.path}.default;`, loader: "js" }));
   },
 };
 
 const ctx = await esbuild.context({
   entryPoints: ["src/main.js"],
   bundle: true,
-  // Obsidian supplies these at runtime; bundling them would break the plugin.
-  external: [
-    "obsidian",
-    "electron",
-    "@codemirror/autocomplete",
-    "@codemirror/collab",
-    "@codemirror/commands",
-    "@codemirror/language",
-    "@codemirror/lint",
-    "@codemirror/search",
-    "@codemirror/state",
-    "@codemirror/view",
-    "@lezer/common",
-    "@lezer/highlight",
-    "@lezer/lr",
-    // Узловые модули перечислены явно: пакет builtin-modules каталог просит не
-    // использовать, а список нам нужен ровно затем, чтобы esbuild не пытался
-    // затащить серверные ветки библиотек в браузерную сборку.
-    "assert", "buffer", "child_process", "crypto", "events", "fs", "http",
-    "https", "net", "os", "path", "process", "querystring", "stream", "string_decoder",
-    "tls", "url", "util", "worker_threads", "zlib",
-  ],
-  // Узловые модули и необязательное хранилище epub.js подменяются пустышкой.
-  // Иначе в сборку попадает серверный код pdf.js (`require("fs")`) и ветки
-  // localforage, которые в Obsidian никогда не выполняются, зато выглядят для
-  // автопроверки каталога как доступ к файловой системе и загрузка скриптов.
-  alias: {
-    fs: "./build-stubs/empty.js",
-    http: "./build-stubs/empty.js",
-    https: "./build-stubs/empty.js",
-    url: "./build-stubs/empty.js",
-    zlib: "./build-stubs/empty.js",
-    stream: "./build-stubs/empty.js",
-    canvas: "./build-stubs/empty.js",
-    localforage: "./build-stubs/empty.js",
-  },
+  external,
+  alias,
   format: "cjs",
   target: "es2018",
   logLevel: "info",
@@ -181,11 +329,11 @@ const ctx = await esbuild.context({
   // Русский и китайский текст — как есть, а не \uXXXX: шесть байт на букву
   // вместо двух-трёх, это ~0,6 МБ сборки.
   charset: "utf8",
-  banner: { js: banner },
-  plugins: [neutralise],
+  banner: { js: banner + vendorCode },
+  plugins: [vendored],
   minify: false,
   // Injected as a plain string literal; setupWorker() reads it as __PDF_WORKER_CODE__.
-  define: { __PDF_WORKER_CODE__: JSON.stringify(workerCode) },
+  define: { __PDF_WORKER_CODE__: JSON.stringify(workerCode), __PDF_WASM__: JSON.stringify(pdfWasm), __PDF_CMAPS__: JSON.stringify(pdfCmaps) },
 });
 
 if (prod) {

@@ -107,7 +107,8 @@ img.er-pdf-lazy:not([data-loaded="1"]) { background:color-mix(in srgb,var(--er-t
 .er-loc-clickable { cursor:pointer; border-radius:5px; padding:1px 6px; transition:background .13s,color .13s; }
 .er-loc-clickable:hover { color:var(--er-text); background:rgba(0,0,0,.06); }
 .er-gotopage-input { width:100%; box-sizing:border-box; margin:2px 0 14px; padding:8px 10px; font-size:15px; border:1px solid var(--background-modifier-border); border-radius:8px; background:var(--background-primary); color:var(--text-normal); }
-.er-pct { font-family:'Inter',system-ui,sans-serif; font-size:14px; font-weight:700; color:var(--er-accent); }
+/* One line, however narrow the pane is: the bar under the book has a fixed height. */
+.er-pct { font-family:'Inter',system-ui,sans-serif; font-size:14px; font-weight:700; color:var(--er-accent); max-width:100%; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .er-overlay { position:absolute; inset:0; background:rgba(0,0,0,.35); z-index:30; opacity:0; pointer-events:none; transition:opacity .2s; backdrop-filter:blur(3px); }
 .er-overlay.er-overlay-on { opacity:1; pointer-events:all; }
 .er-panel { position:absolute; top:0; right:0; bottom:0; width:300px; background:var(--er-ui); border-left:1px solid var(--er-border); z-index:40; overflow-y:auto; display:none; flex-direction:column; }
@@ -414,6 +415,7 @@ body:not(.is-mobile) .er-bot {
 /* Highlights list panel */
 .er-hl-item { display:flex; align-items:flex-start; gap:10px; padding:12px 14px 12px 16px; border-bottom:1px solid rgba(0,0,0,.05); cursor:pointer; transition:background .13s; }
 .er-hl-item:hover { background:rgba(0,0,0,.04); }
+.er-hl-item[draggable="true"] { -webkit-user-drag:element; }
 .er-hl-dot { width:10px; height:10px; border-radius:50%; margin-top:5px; flex-shrink:0; box-shadow:0 0 0 1px rgba(0,0,0,.1); }
 .er-hl-body { flex:1; min-width:0; display:flex; flex-direction:column; }
 .er-hl-text { font-family:'Inter',system-ui,sans-serif; font-size:12.5px; line-height:1.5; color:var(--er-text); opacity:.85; overflow-wrap:anywhere; }
@@ -862,6 +864,24 @@ body .er-eink.er-eink.er-eink .er-lh-btn.active { background: #000; color: #fff;
 .er-stats-bar:last-child.is-read .er-stats-fill { background: var(--text-accent); }
 .er-stats-legend { display: flex; justify-content: space-between; margin-top: 6px;
   font-size: 10px; color: var(--text-faint); }
+/* A page of a PDF that is damaged in the file. */
+.er-pdf-lost { margin: 1.5em 0; padding: 1em; border: 1px dashed currentColor; border-radius: 8px; text-align: center; opacity: .6; }
+/* The year, a square a day. */
+.er-year-box { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--background-modifier-border); }
+.er-year-box:first-child { margin-top: 0; padding-top: 0; border-top: none; }
+.er-year-books { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; color: var(--text-muted); }
+.er-year-num { font-weight: 600; color: var(--text-normal); font-variant-numeric: tabular-nums; }
+.er-year-bar { height: 6px; margin: 8px 0 0; border-radius: 3px; overflow: hidden; background: var(--background-modifier-border); }
+.er-year-bar > div { height: 100%; border-radius: 3px; background: var(--text-accent); }
+.er-year-books + .er-year, .er-year-bar + .er-year { margin-top: 16px; }
+.er-year { display: grid; grid-template-columns: repeat(var(--er-weeks), minmax(0, 1fr)); gap: 2px; }
+.er-year-month { grid-row: 1; padding-bottom: 2px; font-size: 10px; line-height: 1.2; color: var(--text-faint); white-space: nowrap; }
+.er-year-day { aspect-ratio: 1; border-radius: 2px; background: var(--background-modifier-border); }
+.er-year-day.is-1 { background: var(--text-accent); opacity: .3; }
+.er-year-day.is-2 { background: var(--text-accent); opacity: .55; }
+.er-year-day.is-3 { background: var(--text-accent); opacity: .78; }
+.er-year-day.is-4 { background: var(--text-accent); }
+.er-year-say { min-height: 16px; margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--text-muted); }
 .er-stats-empty { margin-top: 16px; padding-top: 14px;
   border-top: 1px solid var(--background-modifier-border);
   font-size: 12px; color: var(--text-muted); }
@@ -1064,6 +1084,10 @@ body .er-onb-tg.er-onb-tg.er-onb-tg { color: var(--text-on-accent); }
 
 /* ── Contents panel: filter, page/spread markers ───────────────────────────── */
 .er-toc-find { padding: 10px 14px 4px; }
+/* Title and search field of a panel: the list scrolls under them. */
+.er-pan-head { position: sticky; top: 0; z-index: 2; flex-shrink: 0; background: var(--er-ui); padding-bottom: 4px; }
+.er-pan-head .er-pan-title { position: static; }
+.er-toc-side .er-pan-head { position: static; background: none; }
 .er-toc-find-input { width: 100%; box-sizing: border-box; padding: 8px 10px;
   border-radius: 8px; border: 1px solid var(--er-border);
   background: var(--er-ui); color: var(--er-text);
@@ -1173,6 +1197,7 @@ body .er-onb-tg.er-onb-tg.er-onb-tg { color: var(--text-on-accent); }
 }
 .er-panel-link-strong { font-weight: 600; }
 .er-panel-link-spaced { margin-top: 8px; }
+.er-clips-link { position: relative; z-index: 1; margin: -34px 16px 0; padding: 12px 4px; line-height: 1.4; text-align: center; }
 .er-inline-link { cursor: pointer; text-decoration: underline; color: var(--er-accent); }
 
 /* Translation dialog. */
@@ -1269,9 +1294,17 @@ body .er-fullscreen-container.er-fullscreen-container.er-fullscreen-container.mo
    under the clock on any phone with a taller one (S26 Ultra, cut-out screens).
    Measured on Android 14, Obsidian 1.14.4: header 0–40, content from 40. */
 body .modal.modal.modal.er-fullscreen-modal > .modal-header { display: none; }
-.modal.er-fullscreen-modal .modal-content.er-fullscreen-content,
-.is-phone .modal.er-fullscreen-modal .modal-content.er-fullscreen-content,
-.is-tablet .modal.er-fullscreen-modal .modal-content.er-fullscreen-content {
+/* Cupertino also gives every dialog on an iPhone `margin: 0 8px 8px` (four classes
+   and a tag). The window is centred in its container, so 8px under it moved the
+   whole book 4px up and showed a strip of the notes below it. */
+body .modal.modal.modal.modal.er-fullscreen-modal { margin: 0; }
+/* And a theme can have its own phone rule on top of that. Cupertino 4.1.2 writes
+   `body:is(.mod-macos, …).is-phone .modal:not(…) .modal-content { padding: 0 16px }`:
+   five classes and a tag. Obsidian marks an iPhone as mod-macos and an Android
+   phone as mod-linux, so only iPhones lost the status-bar padding: the toolbar with
+   the way out sat under the clock and could not be tapped (reader report, 30.12.2026).
+   Repeating .modal outranks it. */
+body .modal.modal.modal.er-fullscreen-modal .modal-content.er-fullscreen-content {
   padding: 0;
   padding-top: max(
     var(--safe-area-inset-top, 0px),
@@ -1334,6 +1367,15 @@ body .er-fullscreen-content.er-fullscreen-content.er-fullscreen-content { overfl
   body .er-mview.er-mview.er-mview,
   body .er-fullscreen-content.er-fullscreen-content.er-fullscreen-content { overflow: clip; }
 }
+/* Never taller than its tab. "hidden" let the reader shrink to what is left
+   under the tab's header; with "clip" its smallest height is its content again,
+   and in scrolling mode, or in a window made lower, the page number and the
+   arrows ended up below the edge. */
+body .er-view.er-view.er-view { min-height: 0; }
+/* The frame around the page. Obsidian paints every tab with its own colour
+   (.workspace-split.mod-root .view-content), so in a light Obsidian a dark or a
+   sepia page stood in a white frame between dark bars. */
+body .er-view.er-own-paper.er-view { background: var(--er-ui); }
 .er-veil {
   position: absolute;
   inset: 0;
@@ -1881,29 +1923,47 @@ body .er-fullscreen-content.er-fullscreen-content.er-fullscreen-content { overfl
 }
 .er-flow .er-fb2-ref:hover { border-bottom-style: solid; }
 
-/* The way back out of the endnotes. Floats over the page rather than pushing
-   the text around, and sits above the bottom bar so it never covers the page
-   controls. Disappears the moment it is used. */
+/* An empty mark of a place (where links and notes lead) takes no part in the
+   layout. Standing before a heading at the top of a chapter, it made Chromium
+   move that heading to the next column and back at every new layout: a note
+   opened one page too late. */
+.er-flow span[data-er-id]:empty { position: absolute; }
+
+/* The way back out of the endnotes. Stands in the bar under the book, in place
+   of the page number, so it never covers the note itself. Disappears the moment
+   it is used. */
 .er-note-back {
   position: absolute;
   left: 50%;
-  bottom: calc(58px + 14px + var(--safe-area-inset-bottom, 0px));
+  bottom: calc(5px + min(var(--safe-area-inset-bottom, 0px), 96px));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 7px;
-  padding: 8px 14px;
-  min-height: 44px;
+  padding: 0 16px;
+  height: 40px;
+  width: max-content;
+  max-width: calc(100% - 104px);
   box-sizing: border-box;
   border-radius: 999px;
-  background: var(--er-ui);
+  background: var(--er-bg);
   color: var(--er-text);
   border: 1px solid var(--er-border);
-  box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
   font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
   cursor: pointer;
-  z-index: 6;
+  z-index: 26;
   animation: er-note-back-in .18s cubic-bezier(0.23, 1, 0.32, 1);
+}
+.er-has-back .er-bot-center { visibility: hidden; }
+/* No bar there (full screen, or the page number moved to the top): the empty
+   margin under the last line, no taller than that margin. */
+.er-loc-top .er-note-back, .er-fs.er-chrome-off .er-note-back {
+  height: 24px;
+  padding: 0 12px;
+  font-size: 12px;
+  bottom: calc(1px + min(var(--safe-area-inset-bottom, 0px), 96px));
 }
 .er-note-back svg { width: 15px; height: 15px; }
 .er-note-back:active { transform: translateX(-50%) scale(0.97); }
@@ -1912,10 +1972,18 @@ body .er-fullscreen-content.er-fullscreen-content.er-fullscreen-content { overfl
   from { opacity: 0; transform: translateX(-50%) translateY(6px); }
   to   { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
-.er-eink .er-note-back { animation: none; box-shadow: none; }
+/* After a jump by hand, where the bar has room: beside the page number. */
+.er-note-back.er-back-side { left: 60px; max-width: 40%; transform: none; animation-name: er-back-side-in; }
+.er-note-back.er-back-side:active { transform: scale(0.97); }
+@keyframes er-back-side-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: none; }
+}
+.er-eink .er-note-back { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .er-note-back { animation: none; }
   .er-note-back:active { transform: translateX(-50%); }
+  .er-note-back.er-back-side:active { transform: none; }
 }
 
 /* Continuous scrolling instead of pages. The clip becomes the scroller, so the
@@ -1924,7 +1992,9 @@ body .er-fullscreen-content.er-fullscreen-content.er-fullscreen-content { overfl
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
-  scroll-behavior: smooth;
+  /* No scroll-behavior here. With "smooth" a jump to the saved place only began
+     where it should have landed: the place was read off half-way and saved. A
+     page turn asks for the motion itself. */
 }
 .er-clip.er-clip-scroll .er-flow {
   /* Nothing is translated in this mode; the browser owns the motion. */
@@ -1933,9 +2003,6 @@ body .er-clip.er-clip.er-clip.er-clip-scroll .er-flow { transform: none; }
 /* Page-turn arrows still work (a screenful at a time) but the side click zones
    would fight the scroll, so they are off here. */
 .er-navclick .er-clip-scroll { cursor: auto; }
-@media (prefers-reduced-motion: reduce) {
-  .er-clip.er-clip-scroll { scroll-behavior: auto; }
-}
 /* Свой ползунок. Читалка красит страницу своей бумагой, и стандартный ползунок
    темы на светлых темах сливался с ней полностью — люди писали, что на светлой
    его просто нет. Цвет берётся от текста книги, поэтому виден и на белом, и на
@@ -2141,7 +2208,7 @@ body .er-lib-as-view.er-lib-as-view.er-lib-as-view .view-content { padding: 0; }
    way back are its business, not ours. What is left is the home indicator at
    the foot, which sits over content Obsidian knows nothing about. */
 @media (max-width: 600px) {
-  .er-lib-grid { padding-bottom: calc(32px + var(--safe-area-inset-bottom, 0px)); }
+  .er-lib-grid { padding-bottom: calc(24px + max(var(--safe-area-inset-bottom, 0px), var(--view-bottom-spacing, 0px))); }
 
   /* The cover-fit button has no hover to hide behind on a touch screen, so it
      sat at nearly full strength on top of every cover. Small and quiet: it is a
@@ -2208,6 +2275,10 @@ body .er-lib-as-view.er-lib-as-view.er-lib-as-view .view-content { padding: 0; }
 .er-fs .er-pbar { position: absolute; left: 0; right: 0; top: max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px), var(--er-extra-top, 0px)); z-index: 26; }
 .er-fs.er-chrome-off .er-top { transform: translateY(-110%); opacity: 0; pointer-events: none; }
 .er-fs.er-chrome-off .er-bot { transform: translateY(110%); opacity: 0; pointer-events: none; }
+/* The page ends above the phone's own strip at the foot of the screen. With a
+   bar under the book the bar takes care of it; without one the last line went
+   under the page number and under the way back from a note. */
+.er-fs .er-area:not(.er-area-scroll), .er-loc-top .er-area:not(.er-area-scroll) { padding-bottom: min(var(--safe-area-inset-bottom, 0px), 96px); }
 .er-fs-loc { display: none; }
 .er-fs .er-fs-loc { display: block; position: absolute; right: 14px; bottom: calc(6px + min(var(--safe-area-inset-bottom, 0px), 96px)); z-index: 5;
   font-size: 11px; font-variant-numeric: tabular-nums; color: var(--er-muted, var(--text-muted)); opacity: .75; pointer-events: none; }
@@ -2244,11 +2315,20 @@ body .er-flow.er-flow.er-flow p.er-pdf-folio { text-align: center; }
 .er-flow .er-pdf-orig-text h3, .er-flow .er-pdf-orig-text h4 { margin: 0; padding: 0; height: 0; line-height: 0; font-size: 0; }
 .er-flow .er-pdf-orig .er-pdf-page-img { border-radius: 4px; }
 
+/* Lists of a Word document: the marker stands to the left of the lines. */
+.er-flow p.er-li { text-indent: 0; margin-bottom: .3em; }
+.er-flow p.er-verse { text-indent: 0; margin-bottom: 0; text-align: start; hyphens: none; -webkit-hyphens: none; }
+.er-flow p.er-verse-new { margin-top: 1em; }
+.er-flow p.er-li-1 { margin-left: 1.4em; }
+.er-flow p.er-li-2 { margin-left: 2.8em; }
+.er-flow p.er-li-3 { margin-left: 4.2em; }
+.er-flow .er-li-mark { opacity: .75; }
+
 /* A highlight with a comment: a small speech mark at its end. */
 .er-flow .er-hl.er-hl-cmt-end::after { content: ""; display: inline-block; width: .55em; height: .55em; margin-left: .18em;
   vertical-align: super; border-radius: 50% 50% 50% 0; background: var(--er-accent, var(--interactive-accent)); opacity: .85; }
 /* The comment shown at the top of the highlight bar. */
-.er-hl-popup.er-hl-popup-cmt { flex-wrap: wrap; max-width: min(340px, calc(100% - 16px)); }
+.er-hl-popup.er-hl-popup-cmt { flex-wrap: wrap; max-width: min(360px, calc(100% - 16px)); }
 .er-hl-cmtview { flex: 1 0 100%; order: -1; margin: 0 0 6px; padding: 6px 9px; border-radius: 8px; cursor: pointer;
   font-size: 12.5px; line-height: 1.45; color: var(--er-text); background: color-mix(in srgb, var(--er-accent) 10%, transparent);
   border-left: 2px solid var(--er-accent); max-height: 7.5em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -2342,6 +2422,18 @@ body .er-flow.er-flow.er-flow .callout-title-inner { color: var(--er-text); }
 .er-flow .callout-icon svg { width: 1em; height: 1em; }
 body .er-flow.er-flow.er-flow .callout-icon svg { color: var(--er-accent); }
 .er-flow .callout-content p { margin: .3em 0 0; }
+/* Drawings from the book: usually black lines on nothing, invisible on a dark
+   page. One without colours is turned light, a coloured one gets a white sheet. */
+body .er-dark-paper .er-flow img.er-svg-pic,
+body.theme-dark .er-plain-paper .er-flow img.er-svg-pic { background: #fff; border-radius: 6px; }
+body .er-dark-paper .er-flow img.er-svg-pic.er-svg-mono,
+body.theme-dark .er-plain-paper .er-flow img.er-svg-pic.er-svg-mono { background: none; filter: invert(.88); }
+body .er-lightbox img[src^="data:image/svg"] { background: #fff; }
+/* Links in the reader's own colours: Obsidian's come from its theme, and on a
+   light page over a dark Obsidian they were hard to read. */
+body .er-flow.er-flow.er-flow a.internal-link,
+body .er-flow.er-flow.er-flow a.external-link { color: var(--er-accent); }
+body .er-flow.er-flow.er-flow mark:not(.er-hl) { background: rgba(255, 208, 0, .45); color: inherit; }
 
 /* ── 4.0: notes that point into the book ── an empty span drawn by CSS, so the
    paragraph's text is untouched. */
@@ -2492,6 +2584,7 @@ body .er-ai-modal.er-ai-modal.er-ai-modal input.er-ai-input { border: none; back
 .er-topup-modal .er-topup-go { width: 100%; }
 .er-topup-modal .er-topup-status { margin-top: 12px; min-height: 1.4em; color: var(--text-muted); font-size: 13px; line-height: 1.45; }
 .er-topup-modal .er-topup-mail { margin: 0 0 14px; }
+.er-topup-modal .er-topup-law { margin-top: 10px; font-size: 12px; line-height: 1.45; color: var(--text-faint); }
 .er-topup-modal .er-topup-mail-hint { font-size: 13px; line-height: 1.45; margin-bottom: 8px; }
 
 /* ── 5.0 polish ─────────────────────────────────────────────────────────────
@@ -2568,7 +2661,7 @@ body .er-lib-compact.er-lib-compact.er-lib-compact .er-lib-chips { display:flex;
 
 /* ── PDF: «вёрстка кривая?» — one-time offer of the original-pages mode ──── */
 .er-pdf-hint { position:absolute; left:50%; bottom:calc(14px + env(safe-area-inset-bottom, 0px)); transform:translate(-50%, 8px); z-index:40;
-  display:flex; align-items:center; gap:10px; padding:8px 8px 8px 14px; border-radius:12px; max-width:calc(100% - 24px);
+  display:flex; align-items:center; gap:10px; padding:8px 8px 8px 14px; border-radius:12px; width:max-content; max-width:calc(100% - 24px);
   background:var(--background-primary); color:var(--text-normal); border:1px solid var(--background-modifier-border);
   box-shadow:0 8px 24px rgba(0,0,0,.18); font-size:13px; opacity:0; transition:opacity .2s, transform .2s; }
 .er-pdf-hint.is-on { opacity:1; transform:translate(-50%, 0); }
@@ -2715,3 +2808,92 @@ body.is-mobile.is-mobile.is-mobile .modal.er-wn2-modal.er-wn3-detail.er-wn3-deta
 .er-ai-modal button.er-ai-cmds:hover { color: var(--interactive-accent); background: var(--background-modifier-hover); }
 .er-ai-modal button.er-ai-cmds svg { width: 16px; height: 16px; }
 .er-ai-prompts-input { width: 100%; min-width: 240px; font-size: 13px; }
+
+/* ── 5.1.0 ── */
+/* A footnote shown beside its number. */
+.er-fn-shade { position: absolute; inset: 0; z-index: 44; }
+.er-fn { position: absolute; z-index: 45; display: flex; flex-direction: column; box-sizing: border-box;
+  max-height: min(60%, 440px); overflow: hidden; background: var(--er-ui); color: var(--er-text);
+  border: 1px solid var(--er-border); border-radius: 14px; box-shadow: 0 10px 34px rgba(0, 0, 0, .28); outline: none; }
+.er-fn-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 18px 4px; line-height: 1.55;
+  user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
+.er-fn-body p, .er-fn-body h1, .er-fn-body h2, .er-fn-body h3, .er-fn-body h4 { margin: 0 0 .6em; padding: 0; font-size: 1em; line-height: inherit; text-indent: 0; }
+.er-fn-body img { max-width: 100%; height: auto; }
+.er-fn-body a[data-er-ref] { color: var(--er-accent); cursor: pointer; }
+.er-fn-no { color: var(--er-muted); text-decoration: none; pointer-events: none; }
+.er-fn-more { color: var(--er-muted); margin: -.4em 0 .6em; }
+.er-fn-foot { flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 8px 8px 12px; }
+.er-fn-foot button { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border: none; box-shadow: none;
+  background: transparent; color: var(--er-muted); font-size: 13px; border-radius: 9px; cursor: pointer; }
+.er-fn-foot button svg { width: 16px; height: 16px; }
+.er-fn-foot .er-fn-x { width: 34px; padding: 0; justify-content: center; }
+.er-fn-foot button:focus-visible { outline: 2px solid var(--er-accent); outline-offset: 1px; }
+@media (hover: hover) { .er-fn-foot button:hover { background: var(--er-border); color: var(--er-text); } }
+.er-fn.er-fn-low { left: 10px; right: 10px; bottom: calc(max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom, 0px)) + 14px); max-height: 56%; }
+.er-fn.er-fn-low .er-fn-foot button { height: 44px; font-size: 14px; }
+.er-fn.er-fn-low .er-fn-foot .er-fn-x { width: 44px; }
+.er-eink .er-fn { box-shadow: none; border-width: 2px; }
+.er-fn-go .er-fn-ic { display: inline-flex; }
+/* The shelf and the stars of a book. */
+.er-lib-stars { margin-top: 3px; font-size: 12px; line-height: 1.2; letter-spacing: 1px; color: #d99a1c; }
+.er-eink .er-lib-stars { color: inherit; }
+/* Highlights from KOReader and Kindle */
+.er-clips-modal { width: min(520px, 94vw); }
+.er-clips-modal .er-confirm-title { font-size: 1.05em; font-weight: 700; margin-bottom: 14px; padding-right: 24px; }
+.er-clips-book { margin: -8px 0 14px; color: var(--text-muted); }
+.er-clips-found { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px 14px; margin-bottom: 16px; border-radius: 10px; background: var(--background-secondary); }
+.er-clips-found > div { flex: 1 1 200px; line-height: 1.45; }
+.er-clips-found button { width: auto; }
+.er-clips-how > div { margin-bottom: 12px; line-height: 1.5; }
+.er-clips-how > div > div { color: var(--text-muted); font-size: .92em; }
+.er-clips-busy { min-height: 72px; color: var(--text-muted); line-height: 1.5; }
+.er-clips-list { max-height: 46vh; overflow: auto; }
+.er-clips-row { padding: 10px 0; border-bottom: 1px solid var(--background-modifier-border); }
+.er-clips-row:last-child { border-bottom: none; }
+.er-clips-name { font-weight: 600; line-height: 1.4; }
+.er-clips-say { color: var(--text-muted); font-size: .92em; line-height: 1.5; }
+.er-clips-row button { width: auto; margin-top: 8px; }
+.er-clips-miss { margin-top: 6px; font-size: .92em; }
+.er-clips-miss summary { cursor: pointer; color: var(--text-muted); }
+.er-clips-miss > div { margin-top: 8px; padding-left: 10px; border-left: 2px solid var(--background-modifier-border); line-height: 1.5; user-select: text; }
+.er-clips-miss > div > div { color: var(--text-muted); font-size: .92em; }
+.er-clips-miss > div > .er-clips-note { color: var(--text-normal); }
+.er-clips-modal .er-clips-auto { display: flex; align-items: flex-start; gap: 8px; margin: 14px 0 4px; line-height: 1.45; cursor: pointer; }
+.er-clips-modal .er-clips-auto input { flex: none; margin: 3px 0 0; }
+.er-shelf-modal { width: min(440px, 94vw); }
+.er-shelf-modal .er-confirm-title { font-size: 1.05em; font-weight: 700; margin-bottom: 14px; padding-right: 24px; }
+/* A quote as a picture. */
+.er-card-modal { width: min(480px, 94vw); }
+.er-card-view { display: flex; justify-content: center; }
+.er-card-view canvas { display: block; max-width: 100%; max-height: min(44vh, 420px); border-radius: 10px; box-shadow: 0 0 0 1px var(--background-modifier-border); }
+.er-card-note { margin-top: 8px; text-align: center; font-size: .9em; color: var(--text-muted); }
+.er-card-note:empty { display: none; }
+.er-card-probe { color: var(--er-text); background-color: var(--er-bg); }
+.er-card-modal input.er-card-cap { width: 100%; }
+.er-shelf-lbl { font-size: .85em; color: var(--text-muted); margin: 14px 0 8px; }
+.er-shelf-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.er-shelf-modal button.er-shelf-btn { width: auto; min-height: 36px; padding: 6px 14px; border-radius: 999px; }
+.er-shelf-modal button.er-shelf-btn.er-shelf-on { background: var(--interactive-accent); color: var(--text-on-accent); }
+.er-shelf-stars { display: flex; gap: 4px; }
+.er-shelf-modal button.er-shelf-star { width: 46px; height: 46px; padding: 0; font-size: 28px; line-height: 1; background: transparent; box-shadow: none; border: none; color: var(--text-faint); }
+.er-shelf-modal button.er-shelf-star.er-shelf-on { color: #e0a11b; }
+.er-shelf-modal button:focus-visible { outline: 2px solid var(--interactive-accent); outline-offset: 1px; }
+
+/* ── A low screen: a phone lying on its side, a flat window ──────────────────
+   The library's header took two thirds of the height and the books were seen
+   through a slit. The tools stand in one row, the shelves in another that moves
+   sideways. The list ends above Obsidian's own floating bar. */
+@media (max-height: 480px) {
+  .er-lib-hdr { padding-top: 6px; padding-bottom: 8px; gap: 8px; flex-wrap: nowrap; }
+  .er-lib-brand, .er-lib-count { display: none; }
+  .er-lib-search { height: 36px; flex: 1 1 160px; min-width: 120px; }
+  .er-lib-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 8px 0 6px; }
+  .er-lib-chips::-webkit-scrollbar { display: none; }
+  .er-lib-chip { flex: none; }
+  .er-lib-grid { padding-top: 12px; padding-bottom: calc(24px + max(var(--safe-area-inset-bottom, 0px), var(--view-bottom-spacing, 0px))); }
+  /* The list of notes was squeezed to nothing between the field and two buttons. */
+  .er-setup-modal .er-setup-lead { display: none; }
+  .er-setup-modal .modal-content > * { flex-shrink: 0; }
+  .er-setup-modal .er-setup-list { min-height: 104px; }
+  .er-setup-modal .er-setup-foot { flex-direction: row; margin-top: 10px; padding-top: 10px; }
+}
